@@ -208,6 +208,9 @@
       inset: 0;
       background: radial-gradient(#c7cfd6 1px, transparent 1px) 0 0/18px 18px;
     }
+    .map {
+      background-color: #eef3f7;
+    }
     #canvas {
       height: 100%;
       width: 100%;
@@ -2949,6 +2952,10 @@
         $("notice").textContent = "Track exceeds the 12 MB limit.";
         return;
       }
+      // WebKit can reject File.arrayBuffer while offline, even for a File
+      // constructed here. Keep the original GPX bytes through the outbox write.
+      const bytes = Promise.resolve(new TextEncoder().encode(xml).buffer);
+      snapshots.set(file, bytes);
       detailSeg = [];
       showPage("planner");
       if (targetId && state.routes?.some((r) => r.id === targetId)) {
@@ -2966,6 +2973,7 @@
         const dt = new DataTransfer();
         dt.items.add(file);
         $("actual").files = dt.files;
+        snapshots.set($("actual").files[0], bytes);
         await preview(file, "Recorded drive");
         $("record").scrollIntoView({ block: "center" });
       } else {
