@@ -6,6 +6,14 @@ Home uses raised tabs, translucent cards and a dashed planning button. Map keeps
 
 The driver view is served at /drive.html. Home, Map, Trails, Plan and Drives share one navigation bar. The local preview uses a vector basemap for the Ocala sample. The map credit must stay visible. The sample track is synthetic and does not establish permission or passability. Outside Ocala the local preview uses a coordinate grid. The interactive Map and Plan views can display worldwide tiles after opt-in. Map is the saved-trail browser and navigation view. Plan is the workspace for drawings and GPX imports. Drives is a personal journal with Driven and Drawn filters. Keep private records scoped to the active driver across all views.
 
+## Map and Plan
+
+Use the same floating search field in Map and Plan. The search bar stays clear of the right-side buttons for Layers, My location, Fit and zoom. Let the bottom panel collapse without ending the current drawing, navigation or recording. The map keeps its attribution visible. Allow room for a phone keyboard and respect reduced motion and transparency settings.
+
+Parse decimal and degrees, minutes and seconds (DMS) coordinates on the device. Search only the active driver's saved trails. A pin previews a location. Only **Start here** or **Add point** writes that location into the drawing. Dismissing the picker by tapping the map must leave the route untouched.
+
+A driver can explicitly send a place name via the server's search endpoint to [OpenStreetMap Nominatim](https://nominatim.openstreetmap.org/). Do not send keystrokes, trail lists or coordinates to the geocoder. Online map layers remain a separate preference.
+
 ## Map credit
 
 [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright), data under [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). The locally drawn ocala.svg uses an extract from 2026-12-27 for 29.11–29.21 N and 81.91–81.70 W. Coordinates are linearly projected and the SVG is aligned with the GPX preview. No external map requests are required on the driver page.

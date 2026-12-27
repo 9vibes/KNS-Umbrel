@@ -4,7 +4,7 @@ services:
       APP_HOST: kunas-fieldbook_server_1
       APP_PORT: 3000
   data_init:
-    image: ghcr.io/9vibes/kunas-fieldbook:0.4.0@sha256:789e2a118c8552bb9d9e92c280b869138a8d7a20276a10442c2a7420e3ad1863
+    image: ghcr.io/9vibes/kunas-fieldbook:0.5.0@sha256:3ef755d33fa76aaafc2034083027e21b720e654b531f34808d7d88e31e84621c
     user: "0:0"
     command: [node, /app/boot.mjs, init]
     network_mode: none
@@ -16,7 +16,7 @@ services:
     volumes:
       - ${APP_DATA_DIR}/data:/data
   server:
-    image: ghcr.io/9vibes/kunas-fieldbook:0.4.0@sha256:789e2a118c8552bb9d9e92c280b869138a8d7a20276a10442c2a7420e3ad1863
+    image: ghcr.io/9vibes/kunas-fieldbook:0.5.0@sha256:3ef755d33fa76aaafc2034083027e21b720e654b531f34808d7d88e31e84621c
     user: "1000:1000"
     init: true
     restart: unless-stopped

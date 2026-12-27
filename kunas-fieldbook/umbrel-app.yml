@@ -3,7 +3,7 @@ id: kunas-fieldbook
 name: Fieldbook
 tagline: Map, plan and record private off-road trails
 category: productivity
-version: "0.4.0"
+version: "0.5.0"
 port: 28117
 storage:
   dataRoot: data
@@ -21,7 +21,9 @@ description: >-
   the saved track without turn instructions or road routing.
 
 
-  Street and topo layers send the area in view to their map providers.
+  Search your own trails and coordinates locally. Online place search sends
+  your query to OpenStreetMap. Street and topo layers send the area in view
+  to their map providers.
   Open Fieldbook before going offline and reconnect in the same browser to sync.
   Verify trail access and conditions independently. Requires x86-64 Umbrel.
 developer: 9vibes
@@ -31,16 +33,18 @@ submission: https://github.com/9vibes/KNS-Umbrel
 repo: https://github.com/9vibes/KNS-Umbrel
 support: https://github.com/9vibes/KNS-Umbrel/issues
 gallery:
+  - https://raw.githubusercontent.com/9vibes/KNS-Umbrel/master/kunas-fieldbook/planner.png
+  - https://raw.githubusercontent.com/9vibes/KNS-Umbrel/master/kunas-fieldbook/layers.png
+  - https://raw.githubusercontent.com/9vibes/KNS-Umbrel/master/kunas-fieldbook/coordinates.png
   - https://raw.githubusercontent.com/9vibes/KNS-Umbrel/master/kunas-fieldbook/sign-in.png
   - https://raw.githubusercontent.com/9vibes/KNS-Umbrel/master/kunas-fieldbook/home.png
-  - https://raw.githubusercontent.com/9vibes/KNS-Umbrel/master/kunas-fieldbook/planner.png
 releaseNotes: >-
-  Open Fieldbook to a new sign-in and registration page, or explore as a guest.
-  Sign in with your Fieldbook email or username. Use Remember me on a personal device.
-  Light and dark themes follow your device until you choose one with the sun or moon.
-  Home now puts saved trails, drives, planning and recording within one tap.
-  Translucent map panels keep your route visible as you navigate.
-  Update in place to keep your existing accounts, trails and logs.
+  Search directly on Map and Plan. Paste decimal coordinates or degrees,
+  minutes and seconds, find a saved trail or choose Search places online.
+  Preview a pin and use Start here or Add point to draw through exact locations.
+  Layers, My location, Fit and zoom are grouped on the right.
+  Collapse the floating panel to see more of your route.
+  Update in place to keep existing accounts, trails and logs.
 dependencies: []
 path: ""
 defaultUsername: ""

@@ -12,18 +12,35 @@ Use the sun or moon to switch themes. Your browser remembers this choice. On pho
 
 ![Fieldbook home](home.png)
 
+## Search on Map or Plan
+
+Tap the search bar or press **/** on a keyboard. Use arrow keys and Enter to select a result. Escape closes search. Type the name of a saved trail to open its details in Map, or enter coordinates in either format.
+
+| Format | Example |
+| --- | --- |
+| Decimal latitude, longitude | `38.573, -109.55` |
+| Degrees, minutes and seconds | `38°34′22.8″N 109°33′00″W` |
+
+Both examples lead to the same point in Moab, Utah. For decimal pairs, enter latitude first and use negative numbers for south and west. You can also use hemisphere letters. The map displays latitudes through approximately 85.05° north and south.
+
+Tap a result to place a temporary pin. **Start here** begins a new route in Plan. **Add point** adds the exact location to your current drawing. Use **×** to clear the pin. The arrow on the floating route panel collapses or expands it.
+
+Coordinate conversion and saved trail matching happen locally. Only **Search places online** sends your typed text through the Fieldbook server to OpenStreetMap. Keep private information out of online searches. Online map layers request tiles separately.
+
+![Coordinate search in Plan](coordinates.png)
+
 ## Browse and follow a trail
 
-**Map** shows every trail saved in your account with a readable GPX. **Fit** frames them together. Tap any line or starting point to see distance, surface, difficulty and access notes. **Trails** lets you search by name or conditions and select a trail even when lines overlap. Close the trail card to return to the full map.
+**Map** shows every trail saved in your account with a readable GPX. **Fit trails** frames them together. Tap any line or starting point to see distance, surface, difficulty and access notes. **Trails** lets you search by name or conditions and select a trail even when lines overlap. Close the trail card to return to the full map.
 
 - **Details** opens the track, sharing controls, drive logs and photo viewer.
 - Use **⇄** before starting to swap the start and finish. **Navigate** follows your position and shows the direction of the saved line, approximate distance remaining and distance from the trail. Drag to look around or tap **Recenter** to follow again.
 - Navigation does not record a drive. It ends if you hide the page. The indicator uses the closest part of the track, so overlapping lines, crossings and poor GPS reception can affect progress. Gaps between segments are excluded. There are no road directions or automatic detours. Check conditions and access separately.
-- Select **Local grid** to display tracks without online map requests. Street and topo providers receive your IP address and the viewed area when you enable online layers.
+- Use **Layers** at the top right to select **Local grid** to display tracks without online map requests. Street and topo providers receive your IP address and the viewed area when you enable online layers.
 
 ## Plan a trail
 
-Open **Plan** and choose **Draw trail** or **Import GPX**. Use **Go to** for decimal latitude and longitude, or **Locate** for your current position. When drawing, tap two or more points, undo any mistakes and tap **Finish**. Fieldbook connects points with straight lines. Review the surface, difficulty and access information before saving privately. You can browse saved trails on Map while an unfinished drawing stays in Plan.
+Open **Plan** and choose **Draw trail** or **Import GPX**. Use the search bar for exact coordinates or tap the crosshair for your current position. When drawing, tap two or more points, undo any mistakes and tap **Finish**. Fieldbook connects points with straight lines. Review the surface, difficulty and access information before saving privately. You can browse saved trails on Map while an unfinished drawing stays in Plan.
 
 ## My drives
 
@@ -52,7 +69,7 @@ From this directory in a fresh checkout on Linux AMD64 with Git and Docker, run 
 
 ```sh
 sh source/prepare.sh
-docker build -t ghcr.io/9vibes/kunas-fieldbook:0.4.0 source/context
+docker build -t ghcr.io/9vibes/kunas-fieldbook:0.5.0 source/context
 bash source/smoke.sh
 ```
 
