@@ -1,6 +1,6 @@
 #!/bin/bash
 set -euo pipefail
-img=ghcr.io/9vibes/kunas-fieldbook:0.2.1
+img=ghcr.io/9vibes/kunas-fieldbook:0.3.0
 url=http://127.0.0.1:28117
 docker run --rm --user 0:0 --network none --read-only -v fieldbook-test:/data "$img" node /app/boot.mjs init
 docker run -d --name fieldbook --init --read-only --tmpfs /tmp --cap-drop ALL --security-opt no-new-privileges:true -v fieldbook-test:/data -e ORIGIN="$url" -p 127.0.0.1:28117:3000 "$img"
@@ -11,6 +11,9 @@ probe(){
  grep -q 'Pine scrub loop' /tmp/planner
  grep -q "watchPosition" /tmp/planner
  grep -q "trailsPage" /tmp/planner
+ grep -q "drivesPage" /tmp/planner
+ grep -q "updateNavigation" /tmp/planner
+ grep -q "planActions" /tmp/planner
  curl -fsS "$url/leaflet/leaflet.js" -o /tmp/leaflet.js
  grep -q "Leaflet 1.9.4" /tmp/leaflet.js
  curl -fsS "$url/fieldbook.png" >/dev/null

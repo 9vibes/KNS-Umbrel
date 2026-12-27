@@ -1127,6 +1127,220 @@
         font-size: 9px;
       }
     }
+    #sheet {
+      width: min(394px, 95%);
+      max-height: min(49dvh, calc(100% - 86px));
+      overflow: auto;
+      padding: 15px 17px;
+      box-shadow: 0 5px 30px #20354b22;
+      border: 1px solid #fff;
+      overscroll-behavior: contain;
+    }
+    #sheet p {
+      font-size: 13px;
+      line-height: 1.42;
+      margin: 6px 0 9px;
+    }
+    #sheet p:empty,
+    #eyebrow:empty {
+      display: none;
+    }
+    .trailHeading {
+      min-width: 0;
+      flex: 1;
+    }
+    #atlasTitle {
+      display: block;
+      font-size: 19px;
+      line-height: 1.2;
+      letter-spacing: -0.55px;
+      overflow-wrap: anywhere;
+    }
+    #eyebrow,
+    #trailStats small {
+      display: block;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      font-size: 10px;
+      font-weight: 750;
+      color: #5c6e89;
+      margin-bottom: 4px;
+    }
+    #eyebrow {
+      color: #305fcf;
+    }
+    #sheet .round,
+    #reverseTrail {
+      flex: none;
+      border-radius: 50%;
+      height: 38px;
+      width: 38px;
+      padding: 0;
+      font-size: 22px;
+      background: #f3f6fb;
+    }
+    #trailStats {
+      display: grid;
+      grid-template-columns: 1.2fr 1fr 1fr;
+      gap: 6px;
+      margin: 12px 0;
+      padding: 11px 12px;
+      background: #f3f6fb;
+      border-radius: 13px;
+    }
+    #trailStats b {
+      font-size: 15px;
+      overflow-wrap: anywhere;
+    }
+    #trailActions,
+    #navActions {
+      align-items: center;
+    }
+    #progressBox {
+      margin: 12px 0;
+    }
+    #progressTrack {
+      height: 6px;
+      border-radius: 6px;
+      background: #e1e6ef;
+      overflow: hidden;
+      margin-bottom: 8px;
+    }
+    #progressBar {
+      height: 100%;
+      background: #386cf3;
+      width: 0;
+      transition: width 0.3s;
+    }
+    #navGap {
+      font-size: 12px;
+      font-weight: 650;
+      color: #435371;
+    }
+    #progressBox.off #navGap {
+      color: #aa4524;
+    }
+    #sheet .actions button,
+    #gps {
+      min-height: 44px;
+    }
+    #planExtras button {
+      margin: 9px auto 0;
+      padding: 5px;
+    }
+    #sheet.browse {
+      padding: 10px 16px;
+    }
+    #sheet.browse p {
+      margin: 0 0 4px;
+    }
+    .filters {
+      display: flex;
+      padding: 4px;
+      border-radius: 30px;
+      background: #e7ebf2;
+      gap: 3px;
+      width: max-content;
+      margin: 21px 0 13px;
+    }
+    .filters button {
+      min-width: 78px;
+      border-radius: 24px;
+      background: transparent;
+      border: none;
+      color: #45546d;
+    }
+    .filters button[aria-pressed="true"] {
+      color: #fff;
+      background: var(--ink);
+      box-shadow: 0 2px 5px #11192b26;
+    }
+    .recDot {
+      height: 9px;
+      width: 9px;
+      border-radius: 50%;
+      background: #ff6875;
+    }
+    #gps {
+      padding: 10px 16px;
+      border-radius: 25px;
+    }
+    #journalHelp {
+      margin-top: 15px;
+      max-width: 560px;
+    }
+    #backList {
+      flex: none;
+      border-radius: 18px;
+      padding: 7px 11px;
+    }
+    #editor .row h2 {
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+    #reviewActions {
+      margin-top: 9px;
+    }
+    #reviewActions button {
+      border-radius: 14px;
+      flex: 1;
+      padding: 8px 10px;
+    }
+    #picker {
+      display: none;
+    }
+    #summary {
+      white-space: pre-line;
+    }
+    #world .leaflet-tooltip {
+      border: 0;
+      border-radius: 16px;
+      padding: 5px 10px;
+      font: 700 11px system-ui;
+    }
+    #world .leaflet-tooltip:before {
+      border: none;
+    }
+    #world .leaflet-control-attribution {
+      font-size: 10px;
+    }
+    #atlas #world .leaflet-control-zoom a {
+      line-height: 31px;
+    }
+    #world .heading {
+      background: none;
+      border: 0;
+    }
+    #world .heading svg {
+      width: 26px;
+      height: 26px;
+      filter: drop-shadow(0 1px 2px #11192b6b);
+    }
+    @media (min-width: 921px) {
+      #sheet.selected {
+        left: 22px;
+        transform: none;
+        bottom: 38px;
+        width: 362px;
+      }
+      #sheet.browse {
+        bottom: 40px;
+      }
+    }
+    @media (max-width: 400px) {
+      #sheet {
+        padding: 13px;
+      }
+      #sheet .actions button {
+        font-size: 12px;
+      }
+      #trailStats b {
+        font-size: 14px;
+      }
+      #navGap {
+        font-size: 11px;
+      }
+    }
   </style>
   <header>
     <div class="brand">
@@ -1249,7 +1463,7 @@
       </div>
       <div class="metrics">
         <button id="openTrails"><b id="totalTrails">0</b>Saved trails</button
-        ><button id="openDrives"><b id="totalLogs">0</b>Drive logs</button
+        ><button id="openDrives"><b id="totalLogs">0</b>My drives</button
         ><button id="import">↑ Import GPX</button>
       </div>
       <div class="row">
@@ -1279,6 +1493,30 @@
       <div id="results" class="cards"></div>
     </div>
   </section>
+  <section class="screen" id="drivesPage" hidden>
+    <div class="shell">
+      <div class="row">
+        <div>
+          <small>DRIVER JOURNAL</small>
+          <h2>My drives</h2>
+        </div>
+        <button class="primary" id="gps">
+          <i class="recDot"></i> Record GPS
+        </button>
+      </div>
+      <div class="filters" aria-label="Filter my drives">
+        <button data-filter="all" aria-pressed="true">All</button>
+        <button data-filter="driven" aria-pressed="false">Driven</button>
+        <button data-filter="drawn" aria-pressed="false">Drawn</button>
+      </div>
+      <div class="row">
+        <small id="driveMatches"></small
+        ><button id="toPlan" class="link">Plan a trail ↗</button>
+      </div>
+      <div class="cards" id="myDrives"></div>
+      <p id="journalHelp"></p>
+    </div>
+  </section>
   <section id="atlas" hidden>
     <div id="world"></div>
     <div class="float top">
@@ -1289,21 +1527,70 @@
       ><button id="where" aria-label="Find coordinates">⌖ Go to</button
       ><button id="locate">◎ Locate</button><button id="extent">Fit</button>
     </div>
-    <div class="float bottom">
+    <div class="float bottom" id="sheet">
       <div class="row">
-        <strong id="atlasTitle">My trails</strong
-        ><button class="link" id="atlasList">Trails →</button>
+        <div class="trailHeading">
+          <small id="eyebrow"></small
+          ><strong id="atlasTitle">Saved trails</strong>
+        </div>
+        <button class="link" id="atlasList">Trails →</button>
+        <button
+          class="round"
+          id="closeTrail"
+          aria-label="Show all trails"
+          hidden
+        >
+          ×
+        </button>
       </div>
       <p id="readout" role="status"></p>
-      <p id="notice"></p>
-      <div class="actions" id="idle">
-        <button class="primary" id="drawNew">＋ Draw trail</button
-        ><button id="gps"><i></i> Record GPS</button>
+      <div id="trailStats" hidden>
+        <div><small>Distance</small><b id="trailLength"></b></div>
+        <div><small>Surface</small><b id="trailSurface"></b></div>
+        <div><small>Difficulty</small><b id="trailGrade"></b></div>
+      </div>
+      <div id="progressBox" hidden>
+        <div id="progressTrack"><div id="progressBar"></div></div>
+        <div class="row"><b id="navLeft"></b><span id="navGap"></span></div>
+      </div>
+      <p id="notice" role="status"></p>
+      <div id="trailActions" class="actions" hidden>
+        <button id="trailDetails">Details</button>
+        <button
+          id="reverseTrail"
+          title="Reverse direction"
+          aria-label="Reverse direction"
+        >
+          ⇄
+        </button>
+        <button class="primary" id="navigate">
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M12 2 22 22l-10-5-10 5Z" /></svg
+          >Navigate
+        </button>
+      </div>
+      <div id="navActions" class="actions" hidden>
+        <button id="centerNav">◎ Recenter</button
+        ><button class="primary" id="stopNav">End navigation</button>
+      </div>
+      <div id="planActions" class="actions" hidden>
+        <button class="primary" id="drawNew">＋ Draw trail</button>
+        <button id="uploadNew">↑ Import GPX</button
+        ><input
+          type="file"
+          accept=".gpx,application/gpx+xml"
+          id="file"
+          aria-label="Import GPX"
+          hidden
+        />
+      </div>
+      <div id="planExtras" hidden>
+        <button class="link" id="samplePlan">Try the Ocala sample →</button>
       </div>
       <div class="actions" id="editing" hidden>
-        <button id="discard">Discard</button><button id="undo">Undo</button
-        ><button id="pause">Pause</button
-        ><button class="primary" id="finish">Finish</button>
+        <button id="discard">Discard</button><button id="undo">Undo</button>
+        <button id="pause">Pause</button>
+        <button class="primary" id="finish">Finish</button>
       </div>
     </div>
   </section>
@@ -1426,16 +1713,16 @@
           </svg>
           &nbsp;<span id="panelTitle">Route planner</span>
         </h2>
-        <button id="new" title="New route" aria-label="New route">+</button>
+        <button id="backList">← Back</button>
       </div>
-      <select id="picker" aria-label="Saved routes" hidden></select>
+      <div class="actions" id="reviewActions" hidden>
+        <button id="navigateDetail">View on map</button
+        ><button id="logList">Drive history</button>
+      </div>
       <div id="edit" class="card">
-        <button class="wide" id="drawRoute">＋ Draw on map</button>
         <form id="create">
           <h2>Route details</h2>
-          <p>
-            Draw a trail, use the sample or import GPX. Routes start private.
-          </p>
+          <p>Review your track and add trail conditions before saving.</p>
           <label
             >Route name<input
               id="title"
@@ -1443,7 +1730,7 @@
               maxlength="100"
               value="Pine scrub loop"
           /></label>
-          <label>GPX track<input type="file" accept=".gpx" id="file" /></label>
+
           <div class="field">
             <label
               >Surface<select id="surface">
@@ -1491,7 +1778,7 @@
         </form>
         <section id="saved" hidden>
           <div class="row">
-            <h2>Route details</h2>
+            <h2 id="selectedName">Trail details</h2>
             <a id="full">Open map ↗</a>
           </div>
           <p id="summary"></p>
@@ -1591,6 +1878,7 @@
         </select></label
       >
       <p id="outbox"></p>
+      <button class="wide" id="retryProfile" hidden>Retry uploads</button>
     </div>
     <button class="wide primary" id="myRoutes">My routes</button>
     <button class="wide" id="logout">Sign out</button>
@@ -1815,11 +2103,18 @@
     function panel(history) {
       main.classList.remove("focus");
       $("focus").lastChild.textContent = "Full map";
-      $("panelTitle").textContent = history ? "Drives" : "Route planner";
+      $("panelTitle").textContent = history
+        ? "Drive history"
+        : route
+          ? "Trail details"
+          : "Trail planner";
+      $("logList").textContent = history ? "Trail details" : "Drive history";
       $("history").hidden = !history;
       $("edit").hidden = history;
-      $("planner").classList.toggle("active", !history);
-      $("drives").classList.toggle("active", history);
+      if (shared) {
+        $("planner").classList.toggle("active", !history);
+        $("drives").classList.toggle("active", history);
+      }
       $("editor").scrollTop = 0;
       main.scrollTop =
         history && innerWidth <= 920 ? $("details").offsetHeight : 0;
@@ -1830,8 +2125,7 @@
       $("date").focus();
       $("record").scrollIntoView({ block: "center" });
     };
-    $("planner").onclick = () => panel(false);
-    $("drives").onclick = () => panel(true);
+
     function paintMap(seg, xy, c, z, l, r, b, t, kind) {
       ocala = l >= -81.91 && r <= -81.7 && b >= 29.11 && t <= 29.21;
       $("credit").hidden = !ocala;
@@ -2003,6 +2297,9 @@
     $("units").value =
       localStorage.getItem("fieldbook-distance") === "mi" ? "mi" : "km";
     $("units").onchange = () => {
+      if (selected?.course)
+        $("trailLength").textContent = measure(selected.course.total / 1000);
+      if (editing()) updateDraft();
       localStorage.setItem("fieldbook-distance", $("units").value);
       document
         .querySelectorAll("[data-km]")
@@ -2073,7 +2370,12 @@
       "/" +
       encodeURIComponent(file) +
       (shared ? "?share=" + encodeURIComponent(share) : "");
+    let displayedLog = null;
     async function display(type, item) {
+      displayedLog = type === "summit_logs" ? item : null;
+      $("navigateDetail").textContent = displayedLog
+        ? "Map recording"
+        : "View on map";
       detailSeg = [];
       detailGroup?.clearLayers();
       $("path").replaceChildren();
@@ -2117,7 +2419,13 @@
       $("sharing").hidden = shared;
       $("saved").querySelector("hr").hidden = shared;
       $("logDrive").hidden = !route || shared;
-      $("picker").value = route?.id || "";
+      $("reviewActions").hidden = !route || shared;
+      $("selectedName").textContent = route?.name || "Trail details";
+      $("panelTitle").textContent = route
+        ? "Trail details"
+        : page === "drives"
+          ? "Review recording"
+          : "Trail planner";
       $("name").textContent = route?.name || val("title") || "New route";
       $("region").textContent = route
         ? route.public
@@ -2224,10 +2532,11 @@
       home: "landing",
       library: "trailsPage",
       atlasNav: "atlas",
-      planner: null,
-      drives: null,
+      planner: "atlas",
+      drives: "drivesPage",
     };
     let page = "",
+      surface = "",
       world,
       detail,
       detailGroup,
@@ -2236,6 +2545,68 @@
       editLayer,
       positionLayer,
       loadId = 0;
+    let selected = null,
+      guideLayer,
+      navWatch = null,
+      progressFix = null,
+      navArrow = null,
+      reverse = false;
+    let filter = "all";
+    function activity(r) {
+      const source = (r.description || "").split(/\r?\n/)[0].trim();
+      const drawn = source === "Drawn route",
+        recorded = source === "Recorded GPS";
+      const logs = (state.logs || []).filter((l) => l.trail === r.id);
+      return { drawn, recorded, logs, driven: recorded || logs.length > 0 };
+    }
+    function journal() {
+      if (!state.actor || shared) return [];
+      return (state.routes || []).filter((r) => {
+        const a = activity(r);
+        return a.driven || a.drawn;
+      });
+    }
+    function renderDrives() {
+      const all = journal(),
+        rows = all.filter((r) => filter === "all" || activity(r)[filter]);
+      for (const el of document.querySelectorAll("[data-filter]"))
+        el.setAttribute("aria-pressed", el.dataset.filter === filter);
+      $("driveMatches").textContent =
+        rows.length + " " + (rows.length === 1 ? "TRAIL" : "TRAILS");
+      $("myDrives").replaceChildren();
+      $("gps").textContent =
+        mode === "gps"
+          ? "Resume drive"
+          : mode === "draw"
+            ? "Finish plan"
+            : "Record GPS";
+      $("gps").prepend(
+        Object.assign(document.createElement("i"), { className: "recDot" }),
+      );
+      for (const r of rows) card($("myDrives"), r, true);
+      if (!state.actor)
+        button("myDrives", "Sign in to see your drives →", () =>
+          $("login").showModal(),
+        );
+      else if (!rows.length)
+        button(
+          "myDrives",
+          filter === "drawn" ? "Draw your first trail →" : "Record a drive →",
+          () => (filter === "drawn" ? showPage("planner") : $("gps").click()),
+        );
+      $("journalHelp").textContent = rows.length
+        ? ""
+        : all.length
+          ? "No trails match this filter."
+          : "Your drawings and GPS recordings appear here. Log a drive on an imported trail to include it.";
+      loadCollection(rows, false);
+    }
+    for (const el of document.querySelectorAll("[data-filter]"))
+      el.onclick = () => {
+        filter = el.dataset.filter;
+        renderDrives();
+      };
+    $("toPlan").onclick = () => showPage("planner");
     const tracks = new Map(),
       tiles = new Map();
     let pref = shared ? "grid" : localStorage.getItem("fb-layer") || "grid",
@@ -2365,38 +2736,414 @@
         paddingBottomRight: [split ? $("details").offsetWidth + 50 : 30, 85],
       });
     }
-    function showPage(key) {
-      if (key !== "atlasNav" && watch !== null) {
+    function switchScreen(key, next) {
+      if (watch !== null) {
         stopGPS();
         updateDraft();
-        $("notice").textContent = "Recording paused. Tap Resume to continue.";
       }
+      stopNavigation();
+      selected = null;
+      loadId++;
+      page = key;
+      surface = next;
+      for (const k of Object.keys(pages)) {
+        $(k).classList.toggle("active", key === k);
+        if (k === key) $(k).setAttribute("aria-current", "page");
+        else $(k).removeAttribute("aria-current");
+      }
+      for (const id of ["landing", "atlas", "drivesPage", "trailsPage"])
+        $(id).hidden = id !== next;
+      main.hidden = next !== "review";
+      $("atlas").hidden = !["browse", "plan", "recording"].includes(next);
+      if (location.hash !== "#" + key)
+        history.replaceState(null, "", "#" + key);
+    }
+    function showPage(key) {
       if (shared) {
         panel(key === "drives");
         return;
       }
-      page = key;
-      for (const [k, id] of Object.entries(pages)) {
-        if (id) $(id).hidden = k !== key;
-        $(k).classList.toggle("active", key === k);
-        $(k).setAttribute("aria-current", key === k ? "page" : "false");
-      }
-      main.hidden = !!pages[key];
-      if (!main.hidden) {
-        panel(key === "drives");
-        showDetail();
-      }
-      if (key === "atlasNav") openWorld();
+      const next =
+        key === "atlasNav" ? "browse" : key === "planner" ? "plan" : pages[key];
+      switchScreen(key, next);
+      if (next === "plan" || next === "browse") openWorld();
       if (key === "library" || key === "home") renderLists();
-      if (location.hash !== "#" + key)
-        history.replaceState(null, "", "#" + key);
+      if (key === "drives") renderDrives();
     }
     for (const key of Object.keys(pages)) $(key).onclick = () => showPage(key);
     function openTrail(r) {
-      detailSeg = [];
-      showPage("planner");
-      wrap(() => choose(r.id))();
+      switchScreen("atlasNav", "browse");
+      openWorld(true);
+      selectTrail(r);
     }
+    function openReview(key) {
+      queuedReview = null;
+      displayedLog = null;
+      $("navigateDetail").textContent = "View on map";
+      switchScreen(key, "review");
+      $("backList").textContent =
+        {
+          atlasNav: "← Map",
+          planner: "← Plan",
+          drives: "← Drives",
+          library: "← Trails",
+        }[key] || "← Back";
+      $("backList").onclick = () => {
+        if (key === "atlasNav" && route) openTrail(route);
+        else showPage(key);
+      };
+      detailSeg = [];
+      detailGroup?.clearLayers();
+      $("path").replaceChildren();
+      $("base").replaceChildren();
+      panel(false);
+    }
+    async function reviewTrail(r, key, log = null) {
+      openReview(key);
+      try {
+        await choose(r.id);
+        if (
+          surface === "review" &&
+          route?.id === r.id &&
+          key === "drives" &&
+          activity(r).logs.length
+        ) {
+          panel(true);
+          const recent = log || activity(r).logs.find((l) => l.gpx);
+          if (recent) await display("summit_logs", recent);
+        }
+      } catch (e) {
+        msg(e.message);
+      }
+    }
+    function samplePlan() {
+      if (mode) {
+        resumeDraft();
+        return;
+      }
+      $("create").reset();
+      track = demo;
+      $("title").value = "Pine scrub loop";
+      $("file").value = "";
+      openReview("planner");
+      wrap(() => choose(""))();
+    }
+    function importGPX() {
+      if (mode) {
+        resumeDraft();
+        return;
+      }
+      if (surface !== "plan") {
+        switchScreen("planner", "plan");
+        openWorld(true);
+      }
+      $("file").value = "";
+      $("file").click();
+    }
+    function resumeDraft() {
+      if (mode === "gps") {
+        switchScreen("drives", "recording");
+        openWorld();
+      } else showPage("planner");
+    }
+    $("samplePlan").onclick = samplePlan;
+    $("uploadNew").onclick = importGPX;
+    // Navigation follows the saved polyline. Never connect gaps between GPX segments.
+    function profile(segments, backwards) {
+      const ordered = backwards
+        ? segments
+            .slice()
+            .reverse()
+            .map((s) => s.slice().reverse())
+        : segments;
+      const legs = [];
+      let total = 0;
+      for (const [index, s] of ordered.entries()) {
+        for (let i = 1; i < s.length; i++) {
+          const a = L.latLng(s[i - 1]),
+            b = L.latLng(s[i]),
+            length = a.distanceTo(b);
+          if (length < 0.01) continue;
+          legs.push({ a, b, index, length, start: total });
+          total += length;
+        }
+      }
+      return { ordered, legs, total };
+    }
+    const deltaLon = (d) => ((d + 540) % 360) - 180;
+    function nearest(track, point, previous) {
+      const cos = Math.cos((point.lat * Math.PI) / 180);
+      let best = null;
+      for (const leg of track.legs) {
+        const x = deltaLon(leg.b.lng - leg.a.lng) * cos,
+          y = leg.b.lat - leg.a.lat;
+        const t = Math.max(
+          0,
+          Math.min(
+            1,
+            (deltaLon(point.lng - leg.a.lng) * cos * x +
+              (point.lat - leg.a.lat) * y) /
+              (x * x + y * y || 1),
+          ),
+        );
+        const snap = L.latLng(
+          leg.a.lat + t * y,
+          leg.a.lng + t * deltaLon(leg.b.lng - leg.a.lng),
+        );
+        const gap = point.distanceTo(snap),
+          along = leg.start + t * leg.length;
+        // Prefer nearby progress at a crossing or at a loop's common start/end.
+        const score =
+          gap +
+          (previous == null
+            ? 0
+            : Math.min(12, Math.abs(along - previous) * 0.06));
+        if (!best || score < best.score)
+          best = { gap, along, score, leg, snap };
+      }
+      return best;
+    }
+    function shortDistance(m) {
+      if ($("units").value === "mi")
+        return m < 160.934
+          ? Math.round(m * 3.28084) + " ft"
+          : measure(m / 1000);
+      return m < 1000 ? Math.round(m) + " m" : measure(m / 1000);
+    }
+    function updateNavigation(p) {
+      if (navWatch === null || !selected) return;
+      const { latitude, longitude, accuracy } = p.coords;
+      if (accuracy > 50) {
+        $("notice").textContent =
+          "Weak GPS signal · ±" +
+          Math.round(accuracy) +
+          " m. Waiting for a better fix.";
+        return;
+      }
+      position(p);
+      const course = selected.course,
+        near = nearest(course, L.latLng(latitude, longitude), progressFix);
+      if (!near) return;
+      const off = near.gap > Math.max(30, accuracy * 1.5),
+        remaining = Math.max(0, course.total - near.along);
+      if (!off) progressFix = near.along;
+      $("progressBox").classList.toggle("off", off);
+      $("navGap").textContent = shortDistance(near.gap) + " from trail";
+      $("navLeft").textContent = off
+        ? "Off trail"
+        : shortDistance(remaining) + " left";
+      $("progressBar").style.width =
+        (100 * (progressFix || 0)) / course.total + "%";
+      const end = remaining < Math.min(course.total * 0.15, 20) && !off;
+      $("readout").textContent = off
+        ? "Outside the saved track. Check your position."
+        : end
+          ? "Near the end of the trail."
+          : "Following segment " +
+            (near.leg.index + 1) +
+            " of " +
+            course.ordered.length +
+            " · North up";
+      $("notice").textContent =
+        "GPS ±" +
+        Math.round(accuracy) +
+        " m · " +
+        (reverse ? "Reverse" : "Forward") +
+        " · Keep screen awake";
+      // The arrow shows the saved direction on the route, not a shortcut to it.
+      navArrow?.remove();
+      const leg = near.leg;
+      const angle =
+        (Math.atan2(
+          deltaLon(leg.b.lng - leg.a.lng) *
+            Math.cos((latitude * Math.PI) / 180),
+          leg.b.lat - leg.a.lat,
+        ) *
+          180) /
+        Math.PI;
+      navArrow = L.marker(near.snap, {
+        interactive: false,
+        icon: L.divIcon({
+          className: "heading",
+          iconSize: [26, 26],
+          html:
+            '<svg viewBox="0 0 26 26" style="transform:rotate(' +
+            angle +
+            'deg)"><path d="M13 2 23 23 13 18 3 23Z" stroke="white" stroke-width="2.5" fill="#174dd0" stroke-linejoin="round"/></svg>',
+        }),
+      }).addTo(guideLayer);
+    }
+    function stopNavigation() {
+      if (navWatch !== null) navigator.geolocation.clearWatch(navWatch);
+      navWatch = null;
+      progressFix = null;
+      navArrow?.remove();
+      navArrow = null;
+      $("atlasNav").classList.remove("live");
+      $("navActions").hidden = $("progressBox").hidden = true;
+    }
+    function navigate() {
+      if (!selected?.course?.total || navWatch !== null || !canLocate()) return;
+      follow = true;
+      $("readout").textContent = "Waiting for your position…";
+      $("notice").textContent =
+        "Follow the marked track. No turn instructions.";
+      $("trailActions").hidden =
+        $("trailStats").hidden =
+        $("closeTrail").hidden =
+          true;
+      $("navActions").hidden = $("progressBox").hidden = false;
+      $("navLeft").textContent =
+        measure(selected.course.total / 1000) + " total";
+      $("navGap").textContent = "Locating…";
+      $("progressBar").style.width = "0%";
+      $("progressBox").classList.remove("off");
+      $("atlasNav").classList.add("live");
+      const watchId = navigator.geolocation.watchPosition(
+        (p) => {
+          if (navWatch === watchId) updateNavigation(p);
+        },
+        (e) => {
+          if (navWatch !== watchId) return;
+          if (e.code === 1) endNavigation();
+          gpsError(e);
+        },
+        options,
+      );
+      navWatch = watchId;
+    }
+    function endNavigation() {
+      stopNavigation();
+      if (selected) {
+        showSelection();
+        fitWorld();
+      }
+    }
+    function showSelection() {
+      const { r, segs } = selected,
+        course = (selected.course = profile(segs, reverse));
+      const info = r.description || "",
+        meta = activity(r);
+      $("sheet").className = "float bottom selected";
+      $("atlasTitle").textContent = r.name;
+      $("eyebrow").textContent =
+        (r.public ? "Public" : "Private") +
+        " · " +
+        (reverse ? "Reverse" : "Forward") +
+        " · " +
+        (meta.logs.length ? meta.logs.length + " logged" : "Saved trail");
+      if (selected.log)
+        $("eyebrow").textContent =
+          "Recording · " +
+          selected.log.date.slice(0, 10) +
+          " · " +
+          (reverse ? "Reverse" : "Forward");
+      $("atlasList").hidden = true;
+      $("notice").textContent = "";
+      $("closeTrail").hidden =
+        $("trailStats").hidden =
+        $("trailActions").hidden =
+          false;
+      $("navigate").disabled = !course.total;
+      $("reverseTrail").setAttribute("aria-pressed", reverse);
+      $("trailLength").textContent = course.total
+        ? measure(course.total / 1000)
+        : "—";
+      $("trailSurface").textContent =
+        info.match(/Segment \d+ • ([^\n•]+)/)?.[1]?.trim() || "Unknown";
+      $("trailGrade").textContent =
+        info.match(/Difficulty ([^\s•]+)/)?.[1] || "Unknown";
+      $("readout").textContent = course.total
+        ? info.includes("Synthetic Ocala")
+          ? "Synthetic example · Access unverified"
+          : info.match(/Access: [^\n]*/)?.[0] || "Access unverified"
+        : "No readable track. Open Details for this trail.";
+      guideLayer.clearLayers();
+      if (!course.total) return;
+      const lines = course.ordered;
+      L.polyline(lines, {
+        weight: 10,
+        color: "white",
+        interactive: false,
+      }).addTo(guideLayer);
+      L.polyline(lines, {
+        weight: 5.5,
+        color: "#386cf3",
+        interactive: false,
+      }).addTo(guideLayer);
+      const from = lines[0][0],
+        to = lines.at(-1).at(-1),
+        loop = L.latLng(from).distanceTo(to) < 20;
+      function marker(point, text, color) {
+        L.circleMarker(point, {
+          color: "white",
+          weight: 3,
+          radius: 8,
+          fillColor: color,
+          fillOpacity: 1,
+          interactive: false,
+        })
+          .bindTooltip(text, {
+            permanent: true,
+            direction: "top",
+            offset: [0, -8],
+          })
+          .addTo(guideLayer);
+      }
+      marker(from, loop ? "Start / Finish" : "Start", "#008875");
+      if (!loop) marker(to, "Finish", "#11192b");
+    }
+    async function selectTrail(r, segments, log = null) {
+      if (page !== "atlasNav" || surface !== "browse") return;
+      stopNavigation();
+      loadId++;
+      routesLayer.clearLayers();
+      guideLayer.clearLayers();
+      const item = (selected = { r, segs: segments || [], log });
+      reverse = false;
+      $("atlasTitle").textContent = r.name;
+      $("readout").textContent = "Opening trail…";
+      $("atlasList").hidden = true;
+      $("closeTrail").hidden = false;
+      if (!segments) item.segs = await routeGps(r);
+      if (selected !== item || surface !== "browse") return;
+      showSelection();
+      fitWorld();
+    }
+    $("closeTrail").onclick = () => showPage("atlasNav");
+    $("navigate").onclick = navigate;
+    $("reverseTrail").onclick = () => {
+      reverse = !reverse;
+      showSelection();
+    };
+    $("stopNav").onclick = endNavigation;
+    $("centerNav").onclick = () => {
+      follow = true;
+      if (positionLayer)
+        world.setView(
+          positionLayer.getLatLng(),
+          Math.max(16, world.getZoom()),
+          { animate: false },
+        );
+    };
+    $("trailDetails").onclick = () =>
+      reviewTrail(
+        selected.r,
+        selected.log ? "drives" : "atlasNav",
+        selected.log,
+      );
+    $("navigateDetail").onclick = () => {
+      if (!route) return;
+      if (displayedLog && detailSeg.length) {
+        const segments = detailSeg
+          .filter((s) => s.length > 1)
+          .map((s) => s.map(([x, y]) => [y, x]));
+        switchScreen("atlasNav", "browse");
+        openWorld(true);
+        selectTrail(route, segments, displayedLog);
+      } else openTrail(route);
+    };
+    $("logList").onclick = () => panel(!$("edit").hidden);
     function routeGps(r) {
       if (!tracks.has(r.id)) {
         const p = (async () => {
@@ -2411,13 +3158,12 @@
           );
           return [...xml.querySelectorAll("trkseg,rte")]
             .map((seg) => {
-              const pts = [...seg.querySelectorAll("trkpt,rtept")],
-                step = Math.max(1, Math.ceil(pts.length / 2500));
+              const pts = [...seg.querySelectorAll("trkpt,rtept")];
               return pts
-                .filter((p, i) => i % step === 0 || i === pts.length - 1)
+
                 .map((p) => [
-                  Number(p.getAttribute("lat")),
-                  Number(p.getAttribute("lon")),
+                  Number(p.getAttribute("lat") || "NaN"),
+                  Number(p.getAttribute("lon") || "NaN"),
                 ])
                 .filter(([y, x]) => Math.abs(y) <= 90 && Math.abs(x) <= 180);
             })
@@ -2430,20 +3176,39 @@
       }
       return tracks.get(r.id);
     }
-    function card(el, r) {
+    function card(el, r, personal = false) {
       const b = document.createElement("button"),
         label = document.createElement("span"),
         sub = document.createElement("small");
       label.textContent = r.name;
-      sub.textContent =
-        (r.public ? "Public" : "Private") +
-        " · " +
-        (state.logs || []).filter((l) => l.trail === r.id).length +
-        " drives";
+      const a = activity(r);
+      const source = a.drawn
+        ? "Drawn"
+        : a.recorded
+          ? "GPS recording"
+          : r.description?.includes("Synthetic Ocala")
+            ? "Sample"
+            : "Imported";
+      const count = a.logs.length;
+      sub.textContent = personal
+        ? [
+            a.drawn ? "Drawn" : a.recorded ? "Recorded" : "Driven",
+            count ? count + " drive" + (count === 1 ? "" : "s") : "",
+            a.logs[0]?.date?.slice(0, 10),
+          ]
+            .filter(Boolean)
+            .join(" · ")
+        : [
+            r.public ? "Public" : "Private",
+            source,
+            count ? count + " logged" : "",
+          ]
+            .filter(Boolean)
+            .join(" · ");
       label.append(sub);
       b.append(label);
       el.append(b);
-      b.onclick = () => openTrail(r);
+      b.onclick = () => (personal ? reviewTrail(r, "drives") : openTrail(r));
     }
     async function loadCollection(rows, drawLines) {
       const id = ++loadId;
@@ -2459,23 +3224,45 @@
           shown++;
           const color = palette[i % 4];
           if (drawLines) {
-            const open = () => openTrail(r),
-              popup = document.createElement("button");
-            popup.textContent = r.name + " →";
-            popup.onclick = open;
-            L.polyline(segs, { color, weight: 5, opacity: 0.88 })
-              .bindPopup(popup)
+            const open = () => selectTrail(r, segs);
+            const display = segs.map((s) =>
+              s.filter(
+                (_, i) =>
+                  i % Math.ceil(s.length / 2500) === 0 || i === s.length - 1,
+              ),
+            );
+            L.polyline(display, {
+              weight: 19,
+              opacity: 0,
+              bubblingMouseEvents: false,
+            })
+              .on("click", open)
+              .addTo(routesLayer);
+            L.polyline(display, {
+              color,
+              weight: 5,
+              opacity: 0.92,
+              bubblingMouseEvents: false,
+            })
+              .on("click", open)
               .addTo(routesLayer);
             L.circleMarker(segs[0][0], {
               color: "white",
               fillColor: color,
               fillOpacity: 1,
               radius: 9,
+              bubblingMouseEvents: false,
             })
-              .bindPopup(popup)
+              .on("click", open)
               .addTo(routesLayer);
           } else {
-            const b = $(page === "home" ? "recent" : "results").children[i];
+            const b = $(
+              page === "home"
+                ? "recent"
+                : page === "drives"
+                  ? "myDrives"
+                  : "results",
+            ).children[i];
             if (!b) continue;
             const bounds = L.latLngBounds(segs),
               c = bounds.getCenter(),
@@ -2502,6 +3289,11 @@
               line.setAttribute(
                 "points",
                 seg
+                  .filter(
+                    (_, i) =>
+                      i % Math.ceil(seg.length / 500) === 0 ||
+                      i === seg.length - 1,
+                  )
                   .map(([y, x]) =>
                     [40 + (x - c.lng) * scale, 40 - (y - c.lat) * scale].join(
                       ",",
@@ -2516,14 +3308,18 @@
         }
       }
       await Promise.all(Array.from({ length: 4 }, next));
-      if (drawLines && id === loadId && !mode) {
+      if (drawLines && id === loadId && surface === "browse" && !selected) {
         $("atlasTitle").textContent =
-          shown + " of " + rows.length + " trails on map";
+          shown === rows.length
+            ? shown + " saved trail" + (shown === 1 ? "" : "s")
+            : shown + " of " + rows.length + " trails on map";
         $("readout").textContent = rows.length
           ? shown === rows.length
-            ? "Tap a route to open it."
+            ? "Tap a trail for details and GPS navigation."
             : "Some trails have no available GPX."
-          : "Draw a route or record your first track.";
+          : state.actor
+            ? "Create your first trail in Plan."
+            : "Sign in to see your saved trails.";
         if (shown && !moved) fitWorld();
       }
     }
@@ -2541,7 +3337,7 @@
         ? "Welcome, " + state.username
         : "Your next drive";
       $("totalTrails").textContent = all.length;
-      $("totalLogs").textContent = state.logs?.length || 0;
+      $("totalLogs").textContent = journal().length;
       $("matches").textContent = rows.length + " TRAILS";
       const el = $(home ? "recent" : "results");
       el.replaceChildren();
@@ -2552,14 +3348,10 @@
             $("login").showModal(),
           );
         else if (!home && val("search")) el.textContent = "No matching trails.";
-        else button(el.id, "Start a trail on the map →", () => start("draw"));
+        else
+          button(el.id, "Create a trail in Plan →", () => showPage("planner"));
         if (!all.length)
-          button(el.id, "Explore the Ocala sample →", () => {
-            track = demo;
-            $("title").value = "Pine scrub loop";
-            showPage("planner");
-            return choose("");
-          });
+          button(el.id, "Explore the Ocala sample →", samplePlan);
       }
       loadCollection(rows, false);
     }
@@ -2570,11 +3362,7 @@
         () => showPage("library");
     $("openDrives").onclick = () => showPage("drives");
     $("mapList").onclick = $("allMap").onclick = () => showPage("atlasNav");
-    $("import").onclick = () => {
-      showPage("planner");
-      $("new").click();
-      $("file").click();
-    };
+    $("import").onclick = importGPX;
     let mode = "",
       parts = [],
       watch = null,
@@ -2582,41 +3370,61 @@
       follow = true,
       targetId = "",
       draftOwner = "";
+    function editing() {
+      return (
+        (surface === "plan" && mode === "draw") ||
+        (surface === "recording" && mode === "gps")
+      );
+    }
     function fitWorld() {
-      const group = mode ? editLayer : routesLayer;
-      if (group.getBounds().isValid())
-        world.fitBounds(group.getBounds(), {
-          paddingTopLeft: [38, 85],
-          paddingBottomRight: [38, 220],
-          maxZoom: 17,
-        });
+      const group = selected ? guideLayer : editing() ? editLayer : routesLayer;
+      if (!group || !group.getBounds().isValid()) return;
+      const side = selected && innerWidth > 920;
+      const bottom = side
+        ? 52
+        : Math.min(
+            $("sheet").offsetHeight + 56,
+            Math.max(80, world.getSize().y - 136),
+          );
+      world.invalidateSize();
+      world.fitBounds(group.getBounds(), {
+        animate: false,
+        paddingTopLeft: [side ? 430 : 40, 105],
+        paddingBottomRight: [40, bottom],
+        maxZoom: 17,
+      });
     }
     async function showGuide() {
       const r = state.routes?.find((r) => r.id === targetId);
       if (!r) return;
       const segs = await routeGps(r);
-      if (targetId === r.id && mode === "gps" && segs.length) {
+      if (
+        surface === "recording" &&
+        targetId === r.id &&
+        mode === "gps" &&
+        segs.length
+      )
         L.polyline(segs, {
           color: "#386cf3",
           weight: 5,
           dashArray: "9 7",
           interactive: false,
         }).addTo(routesLayer);
-      }
     }
-    function openWorld() {
+    function openWorld(skipPrompt = false) {
       if (!world) {
         world = mapAt("world");
         L.control.zoom().addTo(world);
         L.control.scale().addTo(world);
         routesLayer = L.featureGroup().addTo(world);
         editLayer = L.featureGroup().addTo(world);
+        guideLayer = L.featureGroup().addTo(world);
         world.on("dragstart zoomstart", () => {
           moved = true;
         });
         world.on("dragstart", () => (follow = false));
         world.on("click", (e) => {
-          if (mode === "draw") {
+          if (surface === "plan" && mode === "draw") {
             parts[0].push([e.latlng.lat, e.latlng.lng]);
             updateDraft();
           }
@@ -2624,17 +3432,61 @@
       }
       world.invalidateSize();
       routesLayer.clearLayers();
+      editLayer.clearLayers();
+      guideLayer.clearLayers();
+      positionLayer?.remove();
+      positionLayer = null;
       moved = false;
-      if (mode) {
+      $("notice").textContent = "";
+      $("sheet").className = "float bottom";
+      for (const id of [
+        "atlasList",
+        "closeTrail",
+        "navActions",
+        "progressBox",
+        "trailStats",
+        "trailActions",
+        "editing",
+        "planActions",
+        "planExtras",
+      ])
+        $(id).hidden = true;
+      $("eyebrow").textContent = "";
+      if (surface === "browse") {
+        $("atlasList").textContent = "Trails →";
+        $("atlasList").onclick = () => showPage("library");
+        $("sheet").classList.add("browse");
+        $("atlasList").hidden = false;
+        $("atlasTitle").textContent = "Saved trails";
+        $("readout").textContent = "Loading trails…";
+        if (!skipPrompt) loadCollection(state.routes || [], true);
+      } else if (editing()) {
         updateDraft();
         fitWorld();
-        showGuide();
+        if (mode === "gps") showGuide();
+      } else if (surface === "plan") {
+        $("eyebrow").textContent = "Trail planner";
+        $("atlasTitle").textContent = "Plan a new trail";
+        $("readout").textContent =
+          "Sketch on the map or bring in a GPX track. New trails start private.";
+        $("planActions").hidden = $("planExtras").hidden = false;
+        if (mode === "gps") {
+          $("planActions").hidden = $("planExtras").hidden = true;
+          $("readout").textContent =
+            "A GPS recording is paused. Finish it in Drives before you start a new trail.";
+          $("atlasList").hidden = false;
+          $("atlasList").textContent = "Resume drive";
+          $("atlasList").onclick = resumeDraft;
+        }
       } else {
-        $("atlasTitle").textContent = "My trails";
-        $("readout").textContent = "Loading trails…";
-        loadCollection(state.routes || [], true);
+        $("atlasTitle").textContent = "Record a drive";
+        $("readout").textContent = "Allow location access to start.";
       }
-      if (!localStorage.getItem("fb-layer") && !$("permission").open)
+      if (
+        (surface === "browse" || !skipPrompt) &&
+        !localStorage.getItem("fb-layer") &&
+        !$("permission").open
+      )
         askLayer("street");
     }
     $("extent").onclick = fitWorld;
@@ -2698,7 +3550,11 @@
           }
         } catch {}
       }
-      $("startGPS").textContent = mode ? "Resume trail" : "Record GPS";
+      $("startGPS").textContent = mode
+        ? mode === "gps"
+          ? "Resume drive"
+          : "Resume plan"
+        : "Record GPS";
     }
     function updateDraft() {
       persist();
@@ -2726,14 +3582,14 @@
             interactive: false,
           }).addTo(editLayer);
       }
-      $("idle").hidden = !!mode;
+      $("eyebrow").textContent = gps ? "Drives" : "Plan";
       $("editing").hidden = !mode;
       $("pause").hidden = !gps;
       $("undo").hidden = gps;
       $("pause").textContent = watch === null ? "Resume" : "Pause";
       $("undo").disabled = !pts.length;
       $("finish").disabled = !parts.some((s) => s.length > 1);
-      $("atlasNav").classList.toggle("live", watch !== null);
+      $("drives").classList.toggle("live", watch !== null);
       $("atlasTitle").textContent = gps
         ? watch === null
           ? "GPS paused"
@@ -2747,12 +3603,16 @@
         (gps
           ? "Keep screen awake."
           : "Tap map to add points. Straight lines only.");
-      $("startGPS").textContent = mode ? "Resume trail" : "Record GPS";
+      $("startGPS").textContent = mode
+        ? mode === "gps"
+          ? "Resume drive"
+          : "Resume plan"
+        : "Record GPS";
     }
     function stopGPS() {
       if (watch !== null) navigator.geolocation.clearWatch(watch);
       watch = null;
-      $("atlasNav").classList.remove("live");
+      $("drives").classList.remove("live");
     }
     function canLocate() {
       if (!isSecureContext || !navigator.geolocation) {
@@ -2760,7 +3620,7 @@
         if (location.protocol === "http:") {
           const a = document.createElement("a");
           a.id = "gpsLink";
-          a.href = "https://" + location.host + "/drive.html#atlasNav";
+          a.href = "https://" + location.host + "/drive.html#" + page;
           a.textContent = "Open secure Fieldbook";
           $("notice").append(a);
         }
@@ -2804,6 +3664,10 @@
     }
     const options = { enableHighAccuracy: true, maximumAge: 0, timeout: 20000 };
     $("locate").onclick = () => {
+      if (navWatch !== null) {
+        $("centerNav").click();
+        return;
+      }
       if (canLocate()) {
         follow = true;
         navigator.geolocation.getCurrentPosition(position, gpsError, options);
@@ -2846,39 +3710,46 @@
         $("login").showModal();
         return;
       }
-      if (page !== "atlasNav") showPage("atlasNav");
       if (mode) {
-        $("notice").textContent = "Finish or discard the current draft first.";
+        resumeDraft();
+        $("notice").textContent =
+          "Finish or discard this draft before starting another.";
         return;
       }
-      if (which === "gps" && !canLocate()) return;
-      loadId++;
-      routesLayer.clearLayers();
+      if (which === "draw") {
+        if (surface !== "plan") {
+          switchScreen("planner", "plan");
+          openWorld(true);
+        }
+      } else {
+        switchScreen("drives", "recording");
+        openWorld();
+        if (!canLocate()) return;
+      }
       mode = which;
       targetId = id;
       parts = [[]];
       $("notice").textContent = "";
+      $("planActions").hidden = $("planExtras").hidden = true;
+      updateDraft();
       if (which === "gps") {
         showGuide();
-        if ($("permission").open) {
+        if ($("permission").open)
           $("permission").addEventListener(
             "close",
             () => {
-              if (mode === "gps") recordGPS();
+              if (mode === "gps" && surface === "recording") recordGPS();
             },
             { once: true },
           );
-          updateDraft();
-        } else recordGPS();
-      } else updateDraft();
+        else recordGPS();
+      } else if (!localStorage.getItem("fb-layer") && !$("permission").open)
+        askLayer("street");
     }
-    $("drawNew").onclick =
-      $("startPlan").onclick =
-      $("planHere").onclick =
-      $("drawRoute").onclick =
-        () => start("draw");
+    $("startPlan").onclick = $("planHere").onclick = () => showPage("planner");
+    $("drawNew").onclick = () => start("draw");
     $("gps").onclick = $("startGPS").onclick = () =>
-      mode ? showPage("atlasNav") : start("gps");
+      mode ? resumeDraft() : start("gps");
     $("recordHere").onclick = () => start("gps", route.id);
     $("pause").onclick = () => {
       if (watch === null) recordGPS();
@@ -2899,14 +3770,14 @@
       targetId = "";
       editLayer?.clearLayers();
       $("editing").hidden = true;
-      $("idle").hidden = false;
+
       $("notice").textContent = "";
       $("startGPS").textContent = "Record GPS";
     }
     $("discard").onclick = () => {
       if (!parts.flat().length || confirm("Discard these unsaved points?")) {
         clearDraft();
-        openWorld();
+        showPage(page);
       }
     };
     let prepared = null;
@@ -2957,8 +3828,9 @@
       const bytes = Promise.resolve(new TextEncoder().encode(xml).buffer);
       snapshots.set(file, bytes);
       detailSeg = [];
-      showPage("planner");
+      openReview(mode === "gps" ? "drives" : "planner");
       if (targetId && state.routes?.some((r) => r.id === targetId)) {
+        panel(false);
         if (route?.id !== targetId) {
           try {
             await choose(targetId);
@@ -2977,6 +3849,7 @@
         await preview(file, "Recorded drive");
         $("record").scrollIntoView({ block: "center" });
       } else {
+        if (!prepared || track !== prepared) $("create").reset();
         track = file;
         $("file").value = "";
         $("title").value = title;
@@ -2986,7 +3859,11 @@
       prepared = file;
       $("region").textContent =
         mode === "gps" ? "Recorded drive" : "Drawn route";
-      msg("Review and save. Your draft stays on Map until queued.");
+      msg(
+        "Review and save. Your draft stays in " +
+          (mode === "gps" ? "Drives" : "Plan") +
+          " until queued.",
+      );
     });
     function queued(file) {
       if (file && prepared && file.name === prepared.name) {
@@ -2995,12 +3872,18 @@
       }
     }
     window.addEventListener("pagehide", () => {
+      if (navWatch !== null) endNavigation();
       if (watch !== null) {
         stopGPS();
         updateDraft();
       }
     });
     document.addEventListener("visibilitychange", () => {
+      if (document.hidden && navWatch !== null) {
+        endNavigation();
+        $("notice").textContent =
+          "Navigation stopped when the screen was hidden.";
+      }
       if (document.hidden && watch !== null) {
         stopGPS();
         updateDraft();
@@ -3008,32 +3891,28 @@
           "Recording paused when the screen was hidden. Tap Resume.";
       }
     });
-    async function refresh(id) {
+    async function refresh(id, keepReview = false) {
       state = await request("garage");
       restore();
       $("account").textContent = state.username || "Sign in";
-      const rows = state.routes || [];
-      $("picker").hidden = !rows.length;
-      $("picker").replaceChildren(
-        new Option("Choose route", ""),
-        ...rows.map((r) => new Option(r.name, r.id)),
-      );
-      await choose(id ?? rows[0]?.id);
-      if (page === "library" || page === "home") renderLists();
-      if (page === "atlasNav" && !mode) openWorld();
+      if (surface === "review") {
+        if (keepReview) return;
+        const r = state.routes?.find((r) => r.id === (id || route?.id));
+        if (r) await choose(r.id);
+        else if (!route) await choose("");
+        else showPage("library");
+      } else if (page === "home" || page === "library") renderLists();
+      else if (surface === "drivesPage") renderDrives();
+      else if (surface === "browse" && !selected) openWorld();
     }
-    $("picker").onchange = wrap(() => {
-      panel(false);
-      return choose(val("picker"));
-    });
-    $("new").onclick = wrap(() => {
-      panel(false);
-      return choose("");
-    });
+
     $("title").oninput = () =>
       ($("name").textContent = val("title") || "New route");
     $("file").onchange = wrap(async () => {
-      track = $("file").files[0] || demo;
+      if (!$("file").files[0]) return;
+      $("create").reset();
+      openReview("planner");
+      track = $("file").files[0];
       $("title").value =
         track === demo ? "Pine scrub loop" : track.name.replace(/\.gpx$/i, "");
       $("path").replaceChildren();
@@ -3054,11 +3933,12 @@
       if (!state.actor) return $("login").showModal();
       $("driver").textContent = state.username;
       $("routeCount").textContent = state.routes.length;
-      $("driveCount").textContent = state.logs.length;
+      $("driveCount").textContent = journal().length;
       $("profile").showModal();
       const pending = (await store("getAll")).filter(
         (j) => j.actor === state.actor,
       ).length;
+      $("retryProfile").hidden = !pending;
       $("outbox").textContent = pending
         ? pending + " uploads waiting on this device."
         : "All uploads synced.";
@@ -3120,10 +4000,12 @@
       document.body.classList.toggle("offline", !navigator.onLine);
       $("net").textContent = navigator.onLine ? "Online" : "Offline";
     }
+    let queuedReview = null;
     async function drain() {
       if (busy || !state.actor) return;
       busy = true;
       let id,
+        completed,
         failed = 0;
       try {
         const jobs = (await store("getAll"))
@@ -3142,15 +4024,28 @@
             const result = await request(job.path, "PUT", form, job.key);
             await store("delete", job.key);
             id = job.fields.trail || result.id;
+            if (job.key === queuedReview?.key)
+              completed = { id, logged: !!job.fields.trail };
           } catch (err) {
             failed++;
             msg("Saved on this device. " + err.message);
           }
         }
         if (id) {
-          await refresh(mode && targetId ? targetId : id);
-          if (page === "planner" && jobs.some((j) => j.fields.trail))
-            showPage("drives");
+          const reviewing =
+            completed &&
+            queuedReview.sequence === sequence &&
+            surface === "review" &&
+            !mode;
+          await refresh(reviewing ? completed.id : id, !reviewing);
+          if (completed) queuedReview = null;
+          if (reviewing && surface === "review") {
+            if (completed.logged) panel(true);
+            else if (route) {
+              const saved = route;
+              openTrail(saved);
+            }
+          }
         }
         $("retry").hidden = !failed;
         if (failed)
@@ -3192,7 +4087,7 @@
         await drain();
         throw Error("Retried the pending entry. No new entry was added.");
       }
-      await store("put", {
+      const job = {
         actor,
         path,
         fields: { author: actor, ...fields },
@@ -3200,10 +4095,12 @@
         key: Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) =>
           b.toString(16).padStart(2, "0"),
         ).join(""),
-      });
+      };
+      await store("put", job);
       $("retry").hidden = false;
       queued(submitted);
       msg("Queued on this device.");
+      queuedReview = { sequence, key: job.key };
       await drain();
     }
     $("create").onsubmit = wrap(async () => {
@@ -3274,6 +4171,22 @@
         btn.disabled = false;
       }
     });
+    $("retryProfile").onclick = wrap(async () => {
+      if (busy) return;
+      $("retryProfile").disabled = true;
+      try {
+        await drain();
+        const count = (await store("getAll")).filter(
+          (j) => j.actor === state.actor,
+        ).length;
+        $("retryProfile").hidden = !count;
+        $("outbox").textContent = count
+          ? count + " uploads waiting. Check your connection."
+          : "All uploads synced.";
+      } finally {
+        $("retryProfile").disabled = false;
+      }
+    });
     $("retry").onclick = wrap(drain);
     window.addEventListener("online", () => {
       network();
@@ -3283,17 +4196,18 @@
     network();
     wrap(async () => {
       if (shared) {
+        $("planner").lastChild.textContent = "Trail";
+        $("drives").lastChild.textContent = "Drive log";
         main.hidden = false;
-        $("home").hidden = $("atlasNav").hidden = $("drawRoute").hidden = true;
+        $("home").hidden = $("atlasNav").hidden = $("backList").hidden = true;
         $("account").textContent = "My planner";
         for (const id of [
           "library",
-          "new",
+
           "create",
           "record",
           "logDrive",
           "download",
-          "picker",
         ])
           $(id).hidden = true;
         $("panelTitle").textContent = "Shared route";
