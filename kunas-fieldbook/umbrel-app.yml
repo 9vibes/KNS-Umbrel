@@ -3,7 +3,7 @@ id: kunas-fieldbook
 name: Fieldbook
 tagline: Map, plan and record private off-road trails
 category: productivity
-version: "0.8.0"
+version: "0.8.1"
 port: 28117
 storage:
   dataRoot: data
@@ -13,7 +13,8 @@ description: >-
   surface and difficulty, choose a direction and follow the line using GPS.
   Draw a new trail or import GPX in Plan. My drives shows your own drawn routes,
   recordings and trails with drive logs. Open a trail in Trails to explore
-  its elevation profile, mark a spot with or without a photo or add a comment.
+  its location, difficulty, total time, drivetrain and elevation profile.
+  Add a waypoint with or without a photo or leave a comment.
   Use Filters to narrow Trails and My drives by surface, difficulty, distance,
   ascent and more.
 
@@ -36,21 +37,21 @@ submission: https://github.com/9vibes/KNS-Umbrel
 repo: https://github.com/9vibes/KNS-Umbrel
 support: https://github.com/9vibes/KNS-Umbrel/issues
 gallery:
+  - https://raw.githubusercontent.com/9vibes/KNS-Umbrel/master/kunas-fieldbook/detail.png
   - https://raw.githubusercontent.com/9vibes/KNS-Umbrel/master/kunas-fieldbook/sign-in.png
   - https://raw.githubusercontent.com/9vibes/KNS-Umbrel/master/kunas-fieldbook/filters.png
-  - https://raw.githubusercontent.com/9vibes/KNS-Umbrel/master/kunas-fieldbook/detail.png
   - https://raw.githubusercontent.com/9vibes/KNS-Umbrel/master/kunas-fieldbook/waypoint.png
   - https://raw.githubusercontent.com/9vibes/KNS-Umbrel/master/kunas-fieldbook/planner.png
   - https://raw.githubusercontent.com/9vibes/KNS-Umbrel/master/kunas-fieldbook/layers.png
 releaseNotes: >-
-  Press and hold on Map or a trail overview to drop a waypoint. A photo
-  is optional. Move a pin, rename it, change its icon or photo, or confirm
-  deletion. Changes to imported waypoints leave the original GPX intact.
+  Trail details now show the trailhead location under the name. Fieldbook
+  looks up the starting point on your Umbrel using bundled place data.
+  Nearby towns are marked “Near”.
 
 
-  Trails and My drives now have separate filters. Use the sidebar on a
-  large screen or tap Filters on your phone. The new sign-in artwork shows
-  a mountain trail at night. Back up Fieldbook data before upgrading.
+  Difficulty, total time and drivetrain join distance, ascent, descent and
+  high point. Time comes from recorded track segments. A dash means the
+  trail has no recorded value.
 dependencies: []
 path: ""
 defaultUsername: ""

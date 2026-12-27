@@ -20,6 +20,10 @@ Open a saved trail from Home, Trails or the map detail button. Keep the title re
 
 Use the same layer preference as Map for the overview and photo picker. The photo picker reads embedded GPS on the device and shows the selected coordinates before saving. Use the chart cursor when the image has no usable location. A manual adjustment during the read takes priority. Keep the photo location and trail point available as shortcuts. Show the selected icon on the movable pin, in the waypoint list and on photo markers in both maps. Re-encode the image on the device so its original metadata stays off the server. Store comments, cover changes and photo waypoints through the driver's existing upload queue.
 
+The header shows the saved location or a label for the track’s starting point. Resolve it locally on the server using the bundled Census Bureau and GeoNames data. The nearest populated place is marked “Near” when only a town center is known. Provide coordinates if the index does not match.
+
+Show distance, ascent, descent, high point, difficulty, total time and drivetrain together. Split the strip into four measurements and three trail attributes on smaller screens. Use the saved elapsed time in seconds over all recorded segments. Leave unavailable values as a dash. Do not estimate drive time or infer difficulty from the terrain.
+
 ## Waypoint editing and collection filters
 
 Hold a spot on Map or on the trail overview to place a waypoint. Panning and pinching cancel the hold. Choose a saved trail when the map has several and none is selected. Use **Add point** to start at the elevation cursor. Keep the name, icon and position editable with or without a photo. Require confirmation before deletion.

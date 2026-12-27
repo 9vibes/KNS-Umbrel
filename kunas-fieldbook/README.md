@@ -48,6 +48,12 @@ Use the sidebar on **Trails** or **Drives**, or tap **Filters** on your phone. S
 
 Open **Trails** and tap a saved trail. Use **Add cover** to choose a title image. Tap **View on map** to open the trail on the main map.
 
+Under the name, Fieldbook shows the trail’s saved location or looks up the start of the track on your Umbrel. No outside service receives the coordinates for this lookup. A label beginning with **Near** gives the closest town in the local index within 35 km. If a place is unavailable, Fieldbook shows the start coordinates when known.
+
+The summary adds **Difficulty**, **Total time** and **Drivetrain**. Difficulty and drivetrain come from the saved trail. Total time adds the recorded durations of all GPX segments, excluding gaps between segments. Selecting a segment changes the distance and elevations while the three trail-wide values stay visible. A dash means the value is unavailable.
+
+Place names use [U.S. Census Bureau boundaries](https://www.census.gov/geographies/mapping-files/time-series/geo/cartographic-boundary.html) and adapted [GeoNames](https://www.geonames.org/export/) data under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). See [offline place data](source/fieldbook-places/README.md) for coverage and rebuild instructions.
+
 ![Trail details with a sample route and elevation profile](detail.png)
 
 Slide a finger across **Elevation** or move your mouse over the chart. The blue dot follows that distance on the overview map. Select a segment to focus the map and see its distance, ascent, descent and high point. Heights come from the GPX. Gaps between segments contribute no distance or climb. Where the track has no heights, you can still follow distance on the map.
@@ -116,7 +122,7 @@ From this directory in a fresh checkout on Linux AMD64 with Git and Docker, run 
 
 ```sh
 sh source/prepare.sh
-docker build -t ghcr.io/9vibes/kunas-fieldbook:0.8.0 source/context
+docker build -t ghcr.io/9vibes/kunas-fieldbook:0.8.1 source/context
 bash source/smoke.sh
 ```
 
