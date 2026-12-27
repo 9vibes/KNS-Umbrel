@@ -1,0 +1,24 @@
+version: "3.7"
+services:
+  app_proxy:
+    environment:
+      APP_HOST: kunas-valhalla_server_1
+      APP_PORT: 8002
+  server:
+    image: python:3.14-trixie@sha256:1a2244eb9c1f40330594e20bc12c862ec8c3aba4ad6f8d027305f24e5330f561
+    init: true
+    restart: unless-stopped
+    working_dir: /maps
+    command: ["/bin/sh", "/app/start.sh"]
+    security_opt:
+      - no-new-privileges:true
+    cap_drop: [ALL]
+    cap_add: [CHOWN, SETUID, SETGID]
+    environment:
+      REGIONS: monaco
+      ELEVATION: "true"
+      UPDATE_DAYS: "7"
+      PYTHONDONTWRITEBYTECODE: "1"
+    volumes:
+      - ${APP_DATA_DIR}/data/app:/app:ro
+      - ${APP_DATA_DIR}/data/maps:/maps

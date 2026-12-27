@@ -1,0 +1,31 @@
+manifestVersion: 1
+id: kunas-valhalla
+name: Valhalla
+tagline: Route local trails and roads with Wanderer
+icon: https://raw.githubusercontent.com/9vibes/KNS-Umbrel/master/kunas-valhalla/icon.svg
+category: utilities
+version: "1.0.0"
+port: 28002
+description: >-
+  Plan walking, cycling and driving routes using OpenStreetMap data on your
+  Umbrel. This community package serves the route and elevation endpoints
+  used by Wanderer. Open the app to see map coverage and build progress.
+
+
+  The small default map covers Monaco only. Set REGIONS on the server service
+  to your Geofabrik region IDs before planning local routes. Larger maps can
+  require many gigabytes of RAM and disk. The first start downloads the engine,
+  maps and elevation data. Maps refresh every seven days by default.
+
+
+  Set VALHALLA_URL on Wanderer's web service to http://kunas-valhalla_server_1:8002
+  once your region is online. Wanderer is configured separately.
+developer: Valhalla
+website: https://valhalla.github.io/valhalla/
+submitter: 9vibes
+submission: https://github.com/9vibes/KNS-Umbrel
+repo: https://github.com/valhalla/valhalla
+support: https://github.com/9vibes/KNS-Umbrel/issues
+gallery: []
+releaseNotes: Initial KUNAS package with Valhalla 3.9.3, regional maps and cached terrain.
+dependencies: []

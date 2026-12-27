@@ -12,6 +12,10 @@ https://github.com/9vibes/KNS-Umbrel
 
 ## Apps
 
+- **[Valhalla](kunas-valhalla/)** (`kunas-valhalla`)
+  Local routing and elevation for Wanderer. Choose your region before use;
+  the starter map covers Monaco only.
+
 - **YuE2 GPU** (`kunas-yue`)
   Generate songs from lyrics and a style prompt using YuE2, with a browser
   studio, audio playback, and persistent scores/models/outputs. Requires an
