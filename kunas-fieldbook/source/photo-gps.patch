@@ -1,0 +1,109 @@
+diff --git a/web/.gitignore b/web/.gitignore
+index 6ab129e..362301c 100644
+--- a/web/.gitignore
++++ b/web/.gitignore
+@@ -20,2 +20,3 @@ playwright/.cache/
+ playwright/.auth
+-__debug_bin*
+\ No newline at end of file
++__debug_bin*
++/static/waypoints/
+diff --git a/web/package.json b/web/package.json
+index 6d374ab..33296a6 100644
+--- a/web/package.json
++++ b/web/package.json
+@@ -5,3 +5,5 @@
+   "scripts": {
++    "predev": "node scripts/waypoint-assets.mjs",
+     "dev": "vite dev",
++    "prebuild": "node scripts/waypoint-assets.mjs",
+     "build": "vite build",
+diff --git a/web/scripts/waypoint-assets.mjs b/web/scripts/waypoint-assets.mjs
+new file mode 100644
+index 0000000..fc8d139
+--- /dev/null
++++ b/web/scripts/waypoint-assets.mjs
+@@ -0,0 +1,47 @@
++// Generate the local assets for the standalone driver page from the same
++// locked dependencies and icon names as Wanderer's waypoint editor.
++import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
++import { icons } from "../src/lib/util/icon_util.ts";
++
++const out = "static/waypoints/";
++const fa = "node_modules/@fortawesome/fontawesome-free/";
++const exif = "node_modules/exifreader/";
++mkdirSync(out, { recursive: true });
++for (const [source, target] of [
++  [fa + "webfonts/fa-solid-900.woff2", "solid.woff2"],
++  [fa + "LICENSE.txt", "fontawesome-license.txt"],
++  [exif + "dist/exif-reader.js", "exif-reader.js"],
++  [exif + "LICENSE", "exifreader-license.txt"],
++])
++  copyFileSync(source, out + target);
++
++const metadata = JSON.parse(
++  readFileSync(fa + "metadata/icon-families.json", "utf8"),
++);
++const glyphs = new Map();
++for (const [key, entry] of Object.entries(metadata)) {
++  if (
++    !entry.familyStylesByLicense.free.some(
++      (s) => s.family === "classic" && s.style === "solid",
++    )
++  )
++    continue;
++  const glyph = String.fromCodePoint(parseInt(entry.unicode, 16));
++  for (const name of [key, ...(entry.aliases?.names || [])])
++    glyphs.set(name, glyph);
++}
++const catalog = Object.fromEntries(
++  icons.filter((id) => glyphs.has(id)).map((id) => [id, glyphs.get(id)]),
++);
++if (
++  !catalog.camera ||
++  !catalog.campground ||
++  Object.keys(catalog).length < 1300
++)
++  throw new Error("Missing waypoint icons");
++writeFileSync(
++  out + "symbols.js",
++  "// Font Awesome Free by Fonticons, Inc. See fontawesome-license.txt\nwindow.waypointSymbols = Object.freeze(" +
++    JSON.stringify(catalog) +
++    ");\n",
++);
+diff --git a/web/src/routes/api/v1/garage/+server.ts b/web/src/routes/api/v1/garage/+server.ts
+index e118b3d..ff3949a 100644
+--- a/web/src/routes/api/v1/garage/+server.ts
++++ b/web/src/routes/api/v1/garage/+server.ts
+@@ -27,3 +27,3 @@ export const GET: RequestHandler = async ({ locals }) => {
+       filter: pb.filter("trail.author = {:actor}", { actor }),
+-      fields: "id,trail,name,lat,lon,distance_from_start,photos",
++      fields: "id,trail,name,icon,lat,lon,distance_from_start,photos",
+       sort: "distance_from_start",
+diff --git a/web/src/routes/api/v1/garage/[id]/+server.ts b/web/src/routes/api/v1/garage/[id]/+server.ts
+index 5532139..54d5631 100644
+--- a/web/src/routes/api/v1/garage/[id]/+server.ts
++++ b/web/src/routes/api/v1/garage/[id]/+server.ts
+@@ -1,4 +1,6 @@
+ import { json, type RequestHandler } from '@sveltejs/kit';
++import { icons } from '#lib/util/icon_util.ts';
+ import { handleError } from '#lib/util/api_util.ts';
+ 
++const waypointIcons = new Set<string>(icons);
+ const fail = (message: string, status = 400) => json({ message }, { status });
+@@ -39,2 +41,5 @@ export const PUT: RequestHandler = async ({ locals, params, request }) => {
+         const collection = pb.collection(kind === 'comment' ? 'comments' : 'waypoints');
++        // Existing offline submissions predate icon selection.
++        const icon = String(input.get('icon') ?? 'camera');
++        if (kind === 'waypoint' && !waypointIcons.has(icon)) return fail('invalid_icon');
+         if (!text || text.length > (kind === 'comment' ? 1500 : 100)) return fail('invalid_text');
+@@ -53,3 +58,3 @@ export const PUT: RequestHandler = async ({ locals, params, request }) => {
+             data.set('name', text);
+-            data.set('icon', 'camera');
++            data.set('icon', icon);
+             data.set('photos', photo, 'fb' + key + '.jpg');
+@@ -65,3 +70,3 @@ export const PUT: RequestHandler = async ({ locals, params, request }) => {
+             const matches = kind === 'comment' ? saved.text === text :
+-                saved.name === text && saved.lat === Number(data.get('lat')) &&
++                saved.name === text && saved.icon === icon && saved.lat === Number(data.get('lat')) &&
+                 saved.lon === Number(data.get('lon')) && saved.photos?.[0]?.startsWith('fb' + key + '_');

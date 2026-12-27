@@ -1,4 +1,5 @@
 // Use the disposable local test server only. Generate a new driver for each run.
+import { runInNewContext } from "node:vm";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 
@@ -79,6 +80,35 @@ const jpeg = Buffer.from(
   "/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8UHRofHh0aHBwgJC4nICIsIxwcKDcpLDAxNDQ0Hyc5PTgyPC4zNDL/2wBDAQkJCQwLDBgNDRgyIRwhMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjL/wAARCAAIAAgDASIAAhEBAxEB/8QAFQABAQAAAAAAAAAAAAAAAAAAAAH/xAAUEAEAAAAAAAAAAAAAAAAAAAAA/8QAFQEBAQAAAAAAAAAAAAAAAAAABAX/xAAUEQEAAAAAAAAAAAAAAAAAAAAA/9oADAMBAAIRAxEAPwCADpj/2Q==",
   "base64",
 );
+// Exercise the same bundled browser code the image actually serves.
+const scripts = await Promise.all(
+  ["waypoints/exif-reader.js", "waypoints/symbols.js", "ui/waypoint.js"].map(
+    async (path) => {
+      const r = await fetch(new URL("/" + path, root));
+      assert(r.ok);
+      return r.text();
+    },
+  ),
+);
+const browser = { window: {}, ArrayBuffer, DataView, Uint8Array, TextDecoder };
+const locate = runInNewContext(
+  scripts.join("\n;\n") + "\n;waypointLocation",
+  browser,
+);
+assert(browser.window.waypointSymbols.campground);
+assert(Object.keys(browser.window.waypointSymbols).length > 1300);
+const exif = Buffer.from(
+  "RXhpZgAATU0AKgAAAAgAAYglAAQAAAABAAAAGgAAAAAABAABAAIAAAACUwAAAAACAAUAAAADAAAATAADAAIAAAACVwAAAAAEAAUAAAADAAAAZAAAACEAAAABAAAAHgAAAAEAAAAAAAAAAQAAADwAAAABAAAADwAAAAEAAAAAAAAAAQ==",
+  "base64",
+);
+const header = Buffer.from([255, 216, 255, 225, 0, 0]);
+header.writeUInt16BE(exif.length + 2, 4);
+const point = await locate(new Blob([header, exif, jpeg.subarray(2)]));
+assert.equal(point?.lat, -33.5);
+assert.equal(point?.lng, -60.25);
+assert.equal(await locate(new Blob([jpeg])), null);
+assert.equal(await locate(new Blob([jpeg.subarray(0, 7)])), null);
+console.log("Photo GPS, missing tags and icon catalog passed");
 for (const kind of ["comment", "cover", "waypoint"]) {
   const changeKey = randomUUID().replaceAll("-", "");
   const form = new FormData();
@@ -99,9 +129,18 @@ for (const kind of ["comment", "cover", "waypoint"]) {
       "point.jpg",
     );
   const save = () => api("garage/" + original, "PUT", form, changeKey);
+  if (kind === "waypoint") {
+    form.set("icon", "not-a-valid-icon");
+    await assert.rejects(save, /returned 400/);
+    form.set("icon", "campground");
+  }
   const created = await save();
   assert(created.id);
   assert.equal((await save()).id, created.id);
+  if (kind === "waypoint") {
+    form.set("icon", "camera");
+    await assert.rejects(save, /returned 409/);
+  }
 }
 const { routes, waypoints, comments } = await api("garage");
 const trail = routes.find((r) => r.id === original);
@@ -110,6 +149,7 @@ assert.equal(trail.photos.filter((name) => name.startsWith("fb")).length, 1);
 assert.equal(waypoints.length, 1);
 assert.equal(waypoints[0].photos.length, 1);
 assert.equal(waypoints[0].trail, original);
+assert.equal(waypoints[0].icon, "campground");
 assert.equal(waypoints[0].lat, 38.575);
 assert.equal(comments.length, 1);
 assert.equal(comments[0].text, "Lookout");

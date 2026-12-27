@@ -497,37 +497,296 @@
 .commentLine b {
   font-size: 13px;
 }
-#photoEditor {
-  width: min(470px, 94vw);
-  max-height: 93dvh;
+@font-face {
+  font-family: "Waypoint Symbols";
+  src: url(/waypoints/solid.woff2) format("woff2");
+  font-weight: 900;
+  font-display: block;
+}
+.pointSymbol {
+  font: 900 18px/1 "Waypoint Symbols";
+  font-style: normal;
+  display: inline-grid;
+  place-items: center;
+  pointer-events: none;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.waypointImage {
+  position: relative;
+  display: block;
+}
+.photoPin .waypointImage {
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+}
+.photoPin img {
+  display: block;
+}
+.pointRow .waypointImage {
+  flex: 0 0 52px;
+}
+.waypointImage .pointSymbol {
+  position: absolute;
+  bottom: -4px;
+  right: -6px;
+  border-radius: 50%;
+  background: #18191d;
+  color: #fff;
+  width: 22px;
+  height: 22px;
+  font-size: 11px;
+  border: 2px solid #fff;
+  box-shadow: 0 1px 5px #0003;
+}
+.pointRow .waypointImage .pointSymbol {
+  background: var(--solid);
+  color: var(--on-solid);
+  border-color: var(--surface);
+  width: 24px;
+  height: 24px;
+  font-size: 12px;
+}
+#photoEditor,
+#iconPicker {
+  outline: none;
+  width: min(460px, 94vw);
+  max-height: 94dvh;
+  overscroll-behavior: contain;
 }
 #photoEditor #pointMap {
-  height: clamp(175px, 29dvh, 284px);
-  margin-bottom: 8px;
+  height: clamp(158px, 28dvh, 270px);
+  margin: 12px 0 6px;
 }
-#photoEditor label {
-  display: block;
-  margin-top: 12px;
+#photoEditor .photoChoice {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 12px 8px 8px;
+  margin: 0;
+  background: var(--sunken);
+  border: 1px solid var(--edge);
+  border-radius: 16px;
+  cursor: pointer;
 }
-#locationHint,
-#photoPrivacy {
-  margin: 8px 0;
+#photoEditor .photoChoice:focus-within {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
 }
-#pointCoords {
-  display: block;
+#photoEditor #pointPhoto {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
+  opacity: 0;
+  z-index: 1;
+}
+.photoChoice svg {
+  width: 19px;
+  height: 19px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  color: var(--label);
+  flex: none;
+}
+#previewFrame {
+  height: 54px;
+  width: 58px;
+  display: grid;
+  place-items: center;
+  flex: none;
+  background: var(--soft);
   color: var(--ink);
-  font-variant-numeric: tabular-nums;
+  border-radius: 11px;
+  position: relative;
+  overflow: hidden;
+}
+#previewFrame svg {
+  width: 23px;
+  height: 23px;
 }
 #photoPreview {
   width: 100%;
-  height: 116px;
+  height: 100%;
   object-fit: cover;
-  border-radius: 12px;
-  margin: 12px 0 0;
+  position: absolute;
+  inset: 0;
+}
+.photoPrompt {
+  min-width: 0;
+  flex: 1;
+}
+.photoPrompt strong {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-weight: 600;
+  font-size: 14px;
+  color: var(--ink);
+}
+.photoPrompt small {
+  text-transform: none;
+  letter-spacing: normal;
+  display: block;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 450;
+  line-height: 1.45;
+  margin-top: 3px;
+}
+.locationRow {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+  min-height: 34px;
+  flex-wrap: wrap;
+}
+#pointCoords {
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+#pointReset {
+  padding: 6px 12px;
+  min-height: 34px;
+  font-size: 12px;
+  background: var(--soft);
+  border: 0;
+}
+#locationHint {
+  margin: 0;
+}
+#locationHint .offRoute {
+  color: var(--alert);
+  font-weight: 500;
+}
+.waypointFields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 60px;
+  gap: 10px;
+  margin: 12px 0;
+}
+#photoEditor .waypointFields > * {
+  color: var(--label);
+  font-size: 12px;
+  font-weight: 600;
+  display: grid;
+  grid-template-rows: auto 44px;
+  gap: 5px;
+  margin: 0;
+  padding: 0;
+}
+#photoEditor #pointName,
+#chooseIcon,
+#findIcon {
+  width: 100%;
+  background: var(--sunken);
+  border: 1px solid var(--edge);
+  border-radius: 13px;
+  min-height: 44px;
+  font-size: 16px;
+}
+#chooseIcon {
+  padding: 0;
+  justify-content: center;
+  gap: 6px;
+}
+#chooseIcon:after {
+  content: "";
+  width: 5px;
+  height: 5px;
+  border-right: 1.6px solid;
+  border-bottom: 1.6px solid;
+  transform: rotate(45deg) translateY(-1px);
+}
+#chooseIcon:hover,
+#pointReset:hover,
+#iconOptions button:hover {
+  background: var(--hover);
+}
+#photoPrivacy {
+  margin: 12px 0;
+  font-size: 11.5px;
+  line-height: 1.55;
 }
 #photoIssue {
   color: var(--alert);
   font-size: 13px;
+}
+#photoIssue:empty {
+  display: none;
+}
+#photoSave {
+  min-height: 44px;
+  margin: 0;
+}
+#iconTitle {
+  font-size: 18px;
+  margin: 0;
+  font-weight: 650;
+}
+#iconOptions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+  max-height: min(52dvh, 430px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 3px;
+  margin: 10px -3px 0;
+}
+#iconOptions button {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  border: 1px solid var(--edge);
+  border-radius: 13px;
+  padding: 10px;
+  background: var(--sunken);
+  justify-content: start;
+  white-space: normal;
+  min-height: 47px;
+  font-size: 12px;
+  line-height: 1.35;
+  font-weight: 500;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+#iconOptions .pointSymbol {
+  font-size: 16px;
+  width: 21px;
+  flex: none;
+}
+#iconOptions button[aria-pressed="true"] {
+  background: var(--solid);
+  color: var(--on-solid);
+}
+#iconEmpty {
+  color: var(--muted);
+  font-size: 13px;
+}
+@media (max-width: 370px) {
+  #pointCoords {
+    font-size: 11px;
+  }
+  #pointReset {
+    font-size: 11px;
+    padding: 5px 9px;
+  }
+  #iconOptions button {
+    padding: 8px;
+    gap: 6px;
+  }
 }
 #trailStatus {
   position: fixed;

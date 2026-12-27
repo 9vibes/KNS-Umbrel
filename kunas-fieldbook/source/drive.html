@@ -1286,6 +1286,9 @@
   <script src="/ui/uploads.js"></script>
   <link rel="stylesheet" href="/ui/trail.css" />
   <script src="/ui/elevation.js"></script>
+  <script src="/waypoints/exif-reader.js"></script>
+  <script src="/waypoints/symbols.js"></script>
+  <script src="/ui/waypoint.js"></script>
   <script src="/ui/trail.js"></script>
   <header>
     <div class="brand">
@@ -1663,31 +1666,78 @@
       <button class="link" id="photoCancel" type="button">Cancel</button>
     </div>
     <form id="photoForm">
+      <label class="photoChoice">
+        <input
+          id="pointPhoto"
+          type="file"
+          accept="image/*"
+          required
+          aria-label="Choose photo"
+        />
+        <span id="previewFrame">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M3 7h4l2-3h6l2 3h4v13H3Z" />
+            <circle cx="12" cy="13" r="4" />
+          </svg>
+          <img id="photoPreview" alt="Selected photo" hidden />
+        </span>
+        <span class="photoPrompt"
+          ><strong id="photoName">Choose a photo</strong
+          ><small id="photoSource" role="status"
+            >Use the photo’s GPS when available</small
+          ></span
+        >
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="m9 6 6 6-6 6" />
+        </svg>
+      </label>
       <div id="pointLocation">
         <div
           id="pointMap"
           class="inset"
           aria-label="Place a photo waypoint"
         ></div>
-        <p id="locationHint">
-          Tap the map or drag the pin to place your photo.
-        </p>
-        <output id="pointCoords"></output>
-        <label
-          >Waypoint name<input
-            id="pointName"
-            maxlength="100"
-            placeholder="Creek crossing"
-        /></label>
+        <div class="locationRow">
+          <output id="pointCoords"></output>
+          <button id="pointReset" type="button" hidden></button>
+        </div>
+        <p id="locationHint">Tap the map or drag the pin to adjust.</p>
+        <div class="waypointFields">
+          <label
+            >Waypoint name<input
+              id="pointName"
+              maxlength="100"
+              placeholder="Creek crossing"
+          /></label>
+          <div>
+            <span>Icon</span
+            ><button
+              type="button"
+              id="chooseIcon"
+              aria-haspopup="dialog"
+            ></button>
+          </div>
+        </div>
       </div>
-      <label
-        >Photo<input id="pointPhoto" type="file" accept="image/*" required
-      /></label>
-      <img id="photoPreview" alt="Selected photo" hidden />
       <p id="photoPrivacy"></p>
       <p id="photoIssue" role="alert"></p>
       <button class="primary wide" id="photoSave">Save waypoint</button>
     </form>
+  </dialog>
+  <dialog id="iconPicker" aria-labelledby="iconTitle">
+    <div class="row">
+      <h2 id="iconTitle">Waypoint icon</h2>
+      <button class="link" id="closeIcons" type="button">Cancel</button>
+    </div>
+    <input
+      type="search"
+      id="findIcon"
+      aria-label="Search icons"
+      placeholder="Search icons"
+      autocomplete="off"
+    />
+    <p id="iconEmpty" role="status" hidden>No icons found. Try another name.</p>
+    <div id="iconOptions" role="group" aria-label="Waypoint icons"></div>
   </dialog>
   <section class="screen" id="drivesPage" hidden>
     <div class="shell">

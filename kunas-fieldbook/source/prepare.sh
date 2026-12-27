@@ -9,6 +9,7 @@ git -C context checkout -q --detach "$base"
 git -C context apply ../fieldbook.patch ../session.patch
 git -C context apply ../cookies.patch
 git -C context apply ../trail-details.patch
+git -C context apply ../photo-gps.patch
 cp -R leaflet ui context/web/static/
 cp drive.html ocala.svg fieldbook.svg fieldbook.png context/web/static/
 cp Dockerfile boot.mjs context/

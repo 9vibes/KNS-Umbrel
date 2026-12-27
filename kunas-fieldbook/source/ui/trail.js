@@ -17,7 +17,18 @@ function setupTrailPage() {
     marker,
     photoURL,
     noticeTimer,
-    editKind;
+    editKind,
+    gpsPin,
+    manualPin,
+    placement,
+    selectedFile,
+    photoVersion = 0,
+    moveVersion = 0,
+    checking = false,
+    saving = false;
+  const iconPicker = setupIconPicker((name) => {
+    if (marker) marker.getElement().replaceChildren(pointSymbol(name));
+  });
   const plot = $("elevationPlot");
   const el = (type, label, style) => {
     const node = document.createElement(type);
@@ -60,10 +71,15 @@ function setupTrailPage() {
     image.src = src;
     return image;
   }
+  function thumbnail(src, w) {
+    const wrap = el("span", null, "waypointImage");
+    wrap.append(makeImage(src + "?thumb=300x300", w.name), pointSymbol(w.icon));
+    return wrap;
+  }
   function addMapPhotos(r, group, choose) {
     for (const w of photoPoints(r)) {
       const url = media("waypoints", w, w.photos.find(usable));
-      const image = makeImage(url + "?thumb=300x300", w.name);
+      const image = thumbnail(url, w);
       const pin = L.marker([w.lat, w.lon], {
         title: w.name,
         alt: w.name,
@@ -371,10 +387,7 @@ function setupTrailPage() {
             : "Saved waypoint",
         ),
       );
-      row.append(
-        src ? makeImage(src + "?thumb=300x300", title) : el("i", i + 1),
-        label,
-      );
+      row.append(src ? thumbnail(src, w) : el("i", i + 1), label);
       const move = () => {
         jump(w);
         if (!map.getBounds().contains([w.lat, w.lon]))
@@ -599,7 +612,23 @@ function setupTrailPage() {
       btn.disabled = false;
     }
   };
+  function disablePhotoControls() {
+    $("photoSave").disabled = checking || saving;
+    for (const id of [
+      "photoCancel",
+      "pointPhoto",
+      "pointName",
+      "chooseIcon",
+      "pointReset",
+    ])
+      $(id).disabled = saving;
+  }
   function resetPhoto() {
+    ++photoVersion;
+    $("iconPicker").close();
+    gpsPin = manualPin = placement = selectedFile = null;
+    checking = false;
+    disablePhotoControls();
     dispose(picker);
     picker = null;
     marker = null;
@@ -609,15 +638,76 @@ function setupTrailPage() {
     $("photoPreview").hidden = true;
     $("photoForm").reset();
   }
-  function place(p) {
-    const lng = p.wrap().lng;
-    marker.setLatLng([p.lat, lng]);
-    text("pointCoords", p.lat.toFixed(6) + ", " + lng.toFixed(6));
+  function place(p, source = "manual") {
+    if (!marker || saving) return;
+    const pin = L.latLng(p.lat, p.lng).wrap();
+    placement = source;
+    if (source === "trail") manualPin = null;
+    if (source === "manual") {
+      moveVersion++;
+      manualPin = pin;
+    }
+    marker.setLatLng(pin);
+    if (source === "gps")
+      picker.setView(pin, Math.max(15, picker.getZoom()), { animate: false });
+    else if (!picker.getBounds().pad(-0.12).contains(pin))
+      picker.panTo(pin, { animate: false });
+    text("pointCoords", pin.lat.toFixed(6) + ", " + pin.lng.toFixed(6));
+    const reset = $("pointReset");
+    reset.hidden = source === "trail" && !gpsPin;
+    const useGps = gpsPin && source !== "gps";
+    reset.textContent = useGps ? "Photo GPS" : "Trail point";
+    reset.onclick = () =>
+      place(useGps ? gpsPin : position, useGps ? "gps" : "trail");
+    const { gap } = nearest(course, pin);
+    const hint = $("locationHint");
+    hint.replaceChildren();
+    if (gap > 150)
+      hint.append(
+        el("strong", shortDistance(gap) + " off trail. ", "offRoute"),
+      );
+    hint.append("Tap the map or drag the pin to adjust.");
+    if (!checking && photoURL) {
+      text(
+        "photoSource",
+        source === "gps"
+          ? "Placed using photo GPS"
+          : source === "manual"
+            ? "Pin placed manually"
+            : gpsPin
+              ? "Placed at trail point"
+              : "No GPS found · Using trail point",
+      );
+    }
+  }
+  async function locatePhoto(file) {
+    const token = photoVersion,
+      edits = moveVersion;
+    checking = true;
+    disablePhotoControls();
+    text("photoSource", "Checking photo GPS…");
+    const coords = await waypointLocation(file);
+    if (token !== photoVersion || !marker || !$("photoEditor").open) return;
+    checking = false;
+    disablePhotoControls();
+    const outside = coords && Math.abs(coords.lat) > 85.05112878;
+    gpsPin = coords && !outside ? L.latLng(coords) : null;
+    // A drag or tap during an asynchronous read takes precedence.
+    if (gpsPin && edits === moveVersion) place(gpsPin, "gps");
+    else if (placement === "manual") place(marker.getLatLng(), "manual");
+    else place(position, "trail");
+    if (outside) text("photoSource", "Photo GPS is beyond the map limits");
   }
   function edit(kind) {
     resetPhoto();
     editKind = kind;
     const point = kind === "waypoint";
+    iconPicker.select("camera");
+    text("photoName", "Choose a photo");
+    text(
+      "photoSource",
+      point ? "Use the photo’s GPS when available" : "Choose a trail cover",
+    );
     $("pointLocation").hidden = !point;
     $("pointName").required = point;
     text("photoIssue", "");
@@ -625,7 +715,9 @@ function setupTrailPage() {
     text("photoSave", point ? "Save waypoint" : "Save cover");
     text(
       "photoPrivacy",
-      "Fieldbook removes photo metadata. " +
+      (point
+        ? "Fieldbook saves your pin and removes photo metadata. "
+        : "Fieldbook removes photo metadata. ") +
         (current.public
           ? "This trail is public."
           : state.links?.some((x) => x.trail === current.id)
@@ -645,16 +737,15 @@ function setupTrailPage() {
         title: "Move waypoint",
         icon: L.divIcon({
           className: "newPin",
-          html: $("coverButton").querySelector("svg").cloneNode(true),
+          html: pointSymbol(iconPicker.value()),
           iconSize: [36, 36],
           iconAnchor: [18, 43],
         }),
       }).addTo(picker);
-      const icon = marker.getElement().querySelector("svg");
-      icon.setAttribute("fill", "none");
-      icon.setAttribute("stroke", "currentColor");
-      icon.setAttribute("stroke-width", "2");
-      place(marker.getLatLng());
+      place(marker.getLatLng(), "trail");
+      marker.on("dragstart", () => {
+        moveVersion++;
+      });
       picker.on("click", (e) => place(e.latlng));
       marker.on("dragend", () => place(marker.getLatLng()));
     }
@@ -664,7 +755,7 @@ function setupTrailPage() {
   $("photoCancel").onclick = () => $("photoEditor").close();
   $("photoEditor").onclose = resetPhoto;
   $("photoEditor").oncancel = (e) => {
-    if ($("photoSave").disabled) e.preventDefault();
+    if (saving) e.preventDefault();
   };
   function previewIssue() {
     return navigator.onLine
@@ -676,6 +767,7 @@ function setupTrailPage() {
       $("pointPhoto").onchange();
   });
   $("pointPhoto").onchange = () => {
+    ++photoVersion;
     if (photoURL) URL.revokeObjectURL(photoURL);
     photoURL = null;
     const file = $("pointPhoto").files[0],
@@ -683,6 +775,18 @@ function setupTrailPage() {
     preview.removeAttribute("src");
     preview.hidden = true;
     text("photoIssue", "");
+    checking = false;
+    disablePhotoControls();
+    gpsPin = null;
+    const retry = selectedFile === file;
+    selectedFile = file;
+    if (marker && placement === "gps")
+      place(manualPin || position, manualPin ? "manual" : "trail");
+    text("photoName", "Choose a photo");
+    text(
+      "photoSource",
+      marker ? "Use the photo’s GPS when available" : "Choose a trail cover",
+    );
     if (!file) return;
     if (
       !/^image\/(jpeg|png|webp|heic|heif|avif)$/i.test(file.type) ||
@@ -695,6 +799,8 @@ function setupTrailPage() {
       $("pointPhoto").value = "";
       return;
     }
+    text("photoName", file.name || "Selected photo");
+    text("photoSource", "Tap to change photo");
     preview.onload = () => {
       preview.hidden = false;
     };
@@ -702,6 +808,10 @@ function setupTrailPage() {
       if (photoURL) text("photoIssue", previewIssue());
     };
     preview.src = photoURL = URL.createObjectURL(file);
+    if (marker) {
+      if (retry && placement === "manual") place(marker.getLatLng());
+      else locatePhoto(file);
+    }
   };
   // Store only decoded pixels. A camera file may contain a GPS tag that
   // differs from the location the driver explicitly selected on the map.
@@ -746,7 +856,9 @@ function setupTrailPage() {
       kind = editKind,
       btn = $("photoSave");
     if (btn.disabled || !target) return;
-    btn.disabled = $("photoCancel").disabled = true;
+    saving = true;
+    marker?.dragging.disable();
+    disablePhotoControls();
     try {
       const fields = { kind, trail: target.id };
       if (kind === "waypoint") {
@@ -757,6 +869,7 @@ function setupTrailPage() {
           lat: String(p.lat),
           lon: String(p.lng),
           distance_from_start: String(near.along),
+          icon: iconPicker.value(),
           text: val("pointName"),
         });
       }
@@ -767,7 +880,9 @@ function setupTrailPage() {
     } catch (error) {
       text("photoIssue", error.message);
     } finally {
-      btn.disabled = $("photoCancel").disabled = false;
+      saving = false;
+      marker?.dragging.enable();
+      disablePhotoControls();
     }
   };
   return {
