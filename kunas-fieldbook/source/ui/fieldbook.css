@@ -771,47 +771,34 @@ dialog .card {
   position: relative;
 }
 .night {
-  flex: none;
-  width: 55%;
+  order: 2;
+  width: 54%;
   position: relative;
   display: flex;
-  isolation: isolate;
-  align-items: center;
+  align-items: end;
   justify-content: center;
   text-align: center;
   color: white;
   overflow: hidden;
-  --cut: #0c1024;
-  background:
-    radial-gradient(ellipse 46% 52% at 13% 14%, #282879bd, transparent 95%),
-    radial-gradient(ellipse 42% 37% at 87% 98%, #0d4453d6, transparent 95%),
-    radial-gradient(ellipse 38% 39% at 53% 54%, #502e805c, transparent 93%),
-    #070c19;
-}
-.night:before,
-.arcs {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  z-index: -1;
+  background: #0b0e16;
 }
 .night:before {
   content: "";
-  background: url(atlas.svg) 52% 50% / cover no-repeat;
-  opacity: 0.9;
+  position: absolute;
+  inset: 0 0 14%;
+  background: url(night-range.jpg) center center/contain no-repeat;
+  mask-image: linear-gradient(transparent, #000 7%, #000 91%, transparent);
 }
-.night > div {
-  padding: 24px;
-  text-shadow: 0 3px 18px #0007;
+.welcomeText {
+  position: relative;
+  width: 100%;
+  padding: 10px 26px clamp(26px, 6dvh, 85px);
 }
-.night .brand,
 .entryWrap > .brand {
+  display: flex;
   justify-content: center;
-}
-.night .brand {
-  font-size: clamp(40px, 3.9vw, 60px);
-  margin-bottom: 12px;
+  font-size: clamp(30px, 2.7vw, 42px);
+  margin-bottom: 24px;
 }
 .night h2 {
   font: 700 clamp(32px, 2.95vw, 46px)/1.2 var(--display);
@@ -855,9 +842,7 @@ dialog .card {
   width: 100%;
   max-width: 400px;
 }
-.entryWrap > .brand {
-  display: none;
-}
+
 #auth {
   background: var(--surface);
   border: 1px solid var(--edge);

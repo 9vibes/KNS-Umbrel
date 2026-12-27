@@ -1,0 +1,292 @@
+/* Collection views */
+.collectionLayout {
+  display: grid;
+  grid-template-columns: clamp(235px, 21vw, 296px) minmax(0, 1fr);
+  gap: clamp(20px, 2.25vw, 40px);
+  align-items: start;
+  margin-top: 24px;
+}
+.filterSide,
+.filterSheet {
+  background: var(--surface);
+  border: 1px solid var(--edge);
+  border-radius: 21px;
+  box-shadow: var(--shadow);
+}
+.filterSide {
+  padding: 20px;
+  position: sticky;
+  top: 16px;
+  overflow: auto;
+  max-height: calc(100dvh - 135px);
+  scrollbar-width: thin;
+}
+.filterBody {
+  display: grid;
+  gap: 17px;
+}
+.filterTitle,
+.collectionTools,
+.pointEntry,
+.pointActions,
+.rangePair {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.filterTitle h3,
+#chooseTitle,
+#deleteTitle {
+  font: 650 18px/1.3 var(--font);
+  margin: 0;
+  letter-spacing: -0.035em;
+}
+.filterTitle button.link {
+  font-size: 12px;
+  padding: 3px 5px;
+  min-height: 30px;
+  color: var(--muted);
+}
+.filterBody label,
+.filterBody legend {
+  display: grid;
+  margin: 0;
+  gap: 7px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0;
+  color: var(--label);
+}
+.filterBody fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.filterBody legend {
+  padding: 0;
+  margin: 0 0 7px;
+}
+.filterBody legend:has(span) {
+  display: block;
+}
+.filterBody select,
+.filterBody input[type="number"],
+#targetTrail {
+  background: var(--sunken);
+  border: 1px solid var(--edge);
+  min-width: 0;
+  min-height: 40px;
+  font-size: 13px;
+  border-radius: 11px;
+  padding: 8px 10px;
+}
+.filterBody .onlyPhotos {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.onlyPhotos input[type="checkbox"] {
+  width: 17px;
+  min-height: 17px;
+  height: 17px;
+  accent-color: var(--solid);
+}
+.terrainChoices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.terrainChoices label {
+  position: relative;
+  cursor: pointer;
+}
+.terrainChoices input {
+  position: absolute;
+  opacity: 0;
+  inset: 0;
+  margin: 0;
+  cursor: pointer;
+  min-height: 0;
+  height: 100%;
+}
+.terrainChoices span {
+  border-radius: 30px;
+  display: block;
+  background: var(--soft);
+  color: var(--label);
+  padding: 8px 12px;
+  font-weight: 500;
+}
+.terrainChoices input:checked + span,
+.showFilters.applied {
+  background: var(--solid);
+  color: var(--on-solid);
+}
+.terrainChoices input:focus-visible + span {
+  outline: 2px solid var(--ink);
+  outline-offset: 1px;
+}
+.filterBody .rangePair {
+  gap: 6px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.collectionMain {
+  min-width: 0;
+}
+.collectionTools {
+  margin: 0 0 16px;
+}
+.collectionTools #search,
+.collectionTools #driveSearch {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  width: 100%;
+  max-width: none;
+  padding: 12px 16px;
+  background: var(--surface);
+  border: 1px solid var(--edge);
+  border-radius: 14px;
+  font-size: 14px;
+  min-height: 46px;
+}
+.filterSide .seeFiltered,
+.collectionTools .showFilters {
+  display: none;
+}
+.collectionMain .cards {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 275px), 1fr));
+}
+.collectionMain .cards button {
+  align-items: center;
+}
+.collectionMain small.routeMetrics {
+  color: var(--label);
+  font-size: 12px;
+}
+.collectionMain .filters {
+  margin: 0 0 14px;
+}
+#trailPage .pointEntry {
+  border-top: 1px solid var(--edge);
+}
+#trailPage .pointEntry .pointRow {
+  padding: 12px 4px 12px 0;
+  border-top: 0;
+  min-width: 0;
+}
+#trailPage .pointEdit {
+  font-size: 12px;
+  min-height: 36px;
+  background: var(--soft);
+  padding: 8px 13px;
+  border: 0;
+}
+.waypointTip {
+  color: var(--muted);
+  margin: 10px 0 0;
+  font-size: 12px;
+}
+.savedPin {
+  cursor: pointer;
+  background: #1a1a1d;
+}
+.savedPin .pointSymbol {
+  font-size: 15px;
+}
+#world,
+#trailInset {
+  -webkit-touch-callout: none;
+}
+#photoEditor #removePoint,
+#photoEditor #removePicture {
+  color: var(--alert);
+  font-size: 13px;
+  flex: none;
+}
+#photoEditor #removePicture {
+  margin: 5px auto 0;
+  min-height: 30px;
+}
+#confirmDelete {
+  background: #b92d24;
+  color: white;
+  border-color: transparent;
+}
+#deleteText {
+  overflow-wrap: anywhere;
+  font-size: 14px;
+  line-height: 1.65;
+  color: var(--label);
+  margin: 14px 0 22px;
+}
+#chooseTrail select {
+  font-size: 16px;
+}
+#editShownPoint {
+  margin-top: 10px;
+}
+#trailPage .pointEntry .pointRow span {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 900px) {
+  .collectionLayout {
+    display: block;
+    margin-top: 17px;
+  }
+  .filterSide {
+    display: none;
+  }
+  .collectionTools .showFilters {
+    display: flex;
+    padding: 11px 15px;
+    min-height: 44px;
+    font-size: 13px;
+  }
+  .collectionTools #search,
+  .collectionTools #driveSearch {
+    font-size: 16px;
+  }
+  .collectionTools input::placeholder {
+    font-size: 13px;
+  }
+  #driveSheet,
+  #trailSheet {
+    width: min(94%, 420px);
+    max-height: 90dvh;
+    padding-bottom: 0;
+    overscroll-behavior: contain;
+  }
+  .filterSheet .seeFiltered {
+    position: sticky;
+    bottom: 0;
+    min-height: 44px;
+    margin-bottom: 12px;
+    box-shadow: 0 0 0 10px var(--surface);
+  }
+  .filterBody select,
+  .filterBody input[type="number"] {
+    font-size: 16px;
+  }
+  .terrainChoices span {
+    padding: 10px 14px;
+  }
+}
+@media (max-width: 520px) {
+  .collectionMain .cards {
+    grid-template-columns: 1fr;
+  }
+  .collectionMain .cards button {
+    padding: 13px !important;
+    min-height: 100px !important;
+  }
+  .collectionMain .cards svg {
+    flex: none;
+    width: 68px;
+    height: 68px;
+  }
+}
+#atlas #notice.pointSaved{color:var(--ok)}

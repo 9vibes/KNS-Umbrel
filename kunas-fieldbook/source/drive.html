@@ -251,7 +251,7 @@
       overflow: auto;
       scrollbar-width: thin;
     }
-    aside {
+    aside#editor {
       left: 18px;
       width: var(--left);
     }
@@ -533,7 +533,7 @@
       .card {
         padding: 11px;
       }
-      aside {
+      aside#editor {
         left: 10px;
       }
       #details {
@@ -608,7 +608,7 @@
         flex: none;
         box-shadow: none;
       }
-      aside {
+      aside#editor {
         order: 2;
         margin: 0 10px 16px;
         padding-top: 4px;
@@ -1290,6 +1290,8 @@
   <script src="/waypoints/symbols.js"></script>
   <script src="/ui/waypoint.js"></script>
   <script src="/ui/trail.js"></script>
+  <script src="/ui/journal.js"></script>
+  <link rel="stylesheet" href="/ui/journal.css" />
   <header>
     <div class="brand">
       <svg
@@ -1500,17 +1502,40 @@
         <h2>Trails</h2>
         <button class="primary" id="planHere">＋ New trail</button>
       </div>
-      <input
-        id="search"
-        type="search"
-        placeholder="Search trails or conditions"
-        aria-label="Search trails"
-      />
-      <div class="row">
-        <small id="matches"></small
-        ><button class="link" id="mapList">View on map ↗</button>
+      <div class="collectionLayout">
+        <aside
+          class="filterSide"
+          id="trailSide"
+          aria-label="Filter trails"
+        ></aside>
+        <dialog
+          class="filterSheet"
+          id="trailSheet"
+          aria-label="Filter trails"
+        ></dialog>
+        <div class="collectionMain">
+          <div class="collectionTools">
+            <input
+              type="search"
+              id="search"
+              aria-label="Search trails or conditions"
+              placeholder="Search trails or conditions"
+            />
+            <button
+              id="trailFilters"
+              class="showFilters"
+              aria-haspopup="dialog"
+            >
+              Filters
+            </button>
+          </div>
+          <div class="row">
+            <small id="matches"></small
+            ><button class="link" id="mapList">View on map ↗</button>
+          </div>
+          <div id="results" class="cards"></div>
+        </div>
       </div>
-      <div id="results" class="cards"></div>
     </div>
   </section>
   <section id="trailPage" class="screen" hidden aria-labelledby="trailName">
@@ -1624,13 +1649,14 @@
               <h2>Waypoints <span id="pointCount"></span></h2>
               <button
                 id="addWaypoint"
-                aria-label="Add photo waypoint"
+                aria-label="Add waypoint"
                 class="primary"
               >
                 <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" /></svg>Add
-                photo
+                point
               </button>
             </div>
+            <p class="waypointTip">Press and hold the map to drop a pin.</p>
             <div id="waypointList"></div>
           </section>
           <section class="trailCard">
@@ -1691,6 +1717,9 @@
           <path d="m9 6 6 6-6 6" />
         </svg>
       </label>
+      <button id="removePicture" type="button" class="link" hidden>
+        Remove photo
+      </button>
       <div id="pointLocation">
         <div
           id="pointMap"
@@ -1721,8 +1750,29 @@
       </div>
       <p id="photoPrivacy"></p>
       <p id="photoIssue" role="alert"></p>
-      <button class="primary wide" id="photoSave">Save waypoint</button>
+      <div class="pointActions">
+        <button class="link" type="button" id="removePoint" hidden>
+          Delete
+        </button>
+        <button class="primary wide" id="photoSave">Save waypoint</button>
+      </div>
     </form>
+  </dialog>
+  <dialog id="deletePoint" aria-labelledby="deleteTitle">
+    <h2 id="deleteTitle">Delete waypoint?</h2>
+    <p id="deleteText"></p>
+    <div class="pointActions">
+      <button id="keepPoint" autofocus>Cancel</button
+      ><button id="confirmDelete">Delete waypoint</button>
+    </div>
+  </dialog>
+  <dialog id="chooseTrail" aria-labelledby="chooseTitle">
+    <div class="row">
+      <h2 id="chooseTitle">Add waypoint</h2>
+      <button class="link" id="cancelTrail">Cancel</button>
+    </div>
+    <label>Save to trail<select id="targetTrail"></select></label>
+    <button class="primary wide" id="placeOnTrail">Continue</button>
   </dialog>
   <dialog id="iconPicker" aria-labelledby="iconTitle">
     <div class="row">
@@ -1750,17 +1800,46 @@
           <i class="recDot"></i> Record GPS
         </button>
       </div>
-      <div class="filters" aria-label="Filter my drives">
-        <button data-filter="all" aria-pressed="true">All</button>
-        <button data-filter="driven" aria-pressed="false">Driven</button>
-        <button data-filter="drawn" aria-pressed="false">Drawn</button>
+      <div class="collectionLayout">
+        <aside
+          class="filterSide"
+          id="driveSide"
+          aria-label="Filter drives"
+        ></aside>
+        <dialog
+          class="filterSheet"
+          id="driveSheet"
+          aria-label="Filter drives"
+        ></dialog>
+        <div class="collectionMain">
+          <div class="collectionTools">
+            <input
+              type="search"
+              id="driveSearch"
+              aria-label="Search drives or notes"
+              placeholder="Search drives or notes"
+            />
+            <button
+              id="driveFilters"
+              class="showFilters"
+              aria-haspopup="dialog"
+            >
+              Filters
+            </button>
+          </div>
+          <div class="filters" aria-label="Filter my drives">
+            <button data-filter="all" aria-pressed="true">All</button>
+            <button data-filter="driven" aria-pressed="false">Driven</button>
+            <button data-filter="drawn" aria-pressed="false">Drawn</button>
+          </div>
+          <div class="row">
+            <small id="driveMatches"></small
+            ><button id="toPlan" class="link">Plan a trail ↗</button>
+          </div>
+          <div class="cards" id="myDrives"></div>
+          <p id="journalHelp"></p>
+        </div>
       </div>
-      <div class="row">
-        <small id="driveMatches"></small
-        ><button id="toPlan" class="link">Plan a trail ↗</button>
-      </div>
-      <div class="cards" id="myDrives"></div>
-      <p id="journalHelp"></p>
     </div>
   </section>
   <section id="atlas" hidden>
@@ -2486,72 +2565,13 @@
       <button class="link" id="exitPhoto">Close</button>
     </div>
     <img id="large" alt="Drive photo" />
+    <button id="editShownPoint" class="wide" hidden>Edit waypoint</button>
   </dialog>
 
   <dialog id="login" aria-labelledby="authTitle">
     <div class="access">
       <div class="night">
-        <svg
-          class="arcs"
-          viewBox="0 0 800 900"
-          preserveAspectRatio="xMidYMid slice"
-          aria-hidden="true"
-        >
-          <defs>
-            <radialGradient id="halo">
-              <stop stop-color="#acbaff" />
-              <stop offset=".22" stop-color="#839dff" stop-opacity=".65" />
-              <stop offset="1" stop-color="#5366e8" stop-opacity="0" />
-            </radialGradient>
-          </defs>
-          <g
-            fill="none"
-            stroke="#96a2ff"
-            stroke-opacity=".45"
-            stroke-width="1.1"
-          >
-            <path id="leg1" d="M-26 308 Q314 5 692 189" />
-            <path id="leg2" d="M85 563 Q446 693 855 539" />
-            <path id="leg3" d="M787 343 Q758 530 504 767" />
-            <path d="M-22 404 Q48 578 240 666 M504 767 Q786 650 932 526" />
-          </g>
-          <g class="tracers" fill="none" stroke="#c0d7ff" stroke-width="1.8">
-            <use href="#leg1" />
-            <use href="#leg2" />
-            <use href="#leg3" />
-          </g>
-          <g fill="url(#halo)">
-            <circle r="18" cx="692" cy="189" />
-            <circle r="15" cx="240" cy="666" />
-            <circle r="15" cx="787" cy="343" />
-            <circle r="16" cx="504" cy="767" />
-            <circle r="16" cx="85" cy="563" />
-          </g>
-        </svg>
-        <div>
-          <div class="brand">
-            <svg
-              class="mark"
-              viewBox="0 0 24 24"
-              aria-hidden="true"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.85"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-            >
-              <path
-                d="M1 19 9 4l4.8 9L17 7l6 12h-8l-2-4-2 4H1Z"
-                fill="currentColor"
-                stroke="none"
-              />
-              <path
-                d="M6.8 20 10 16H8l2.3-3"
-                stroke="var(--cut)"
-                stroke-width="1.6"
-              /></svg
-            >fieldbook
-          </div>
+        <div class="welcomeText">
           <h2>your trails. your way.</h2>
           <p>
             Plan off-road routes, record drives and follow your saved trails.
@@ -3133,6 +3153,10 @@
       localStorage.getItem("fieldbook-distance") === "mi" ? "mi" : "km";
     $("units").onchange = () => {
       trailView.units();
+      trailFilters.units();
+      driveFilters.units();
+      if (page === "library" && surface === "trailsPage") renderLists();
+      if (surface === "drivesPage") renderDrives();
       if (selected?.course)
         $("trailLength").textContent = measure(selected.course.total / 1000);
       if (editing()) updateDraft();
@@ -3159,7 +3183,11 @@
           location.replace("/drive.html");
         };
     $("exitPhoto").onclick = () => $("picture").close();
-    $("picture").onclose = () => $("large").removeAttribute("src");
+    $("picture").onclose = () => {
+      $("large").removeAttribute("src");
+      $("editShownPoint").hidden = true;
+      $("editShownPoint").onclick = null;
+    };
 
     async function request(path, method = "GET", body, key) {
       const headers = {};
@@ -3397,6 +3425,7 @@
       detailGroup,
       detailSeg = [],
       routesLayer,
+      waypointLayer,
       editLayer,
       positionLayer,
       loadId = 0;
@@ -3407,6 +3436,8 @@
       navArrow = null,
       reverse = false;
     let filter = "all";
+    const trailFilters = journalFilters("trail", renderLists),
+      driveFilters = journalFilters("drive", renderDrives);
     function activity(r) {
       const source = (r.description || "").split(/\r?\n/)[0].trim();
       const drawn = source === "Drawn route",
@@ -3423,7 +3454,9 @@
     }
     function renderDrives() {
       const all = journal(),
-        rows = all.filter((r) => filter === "all" || activity(r)[filter]);
+        rows = driveFilters.apply(
+          all.filter((r) => filter === "all" || activity(r)[filter]),
+        );
       for (const el of document.querySelectorAll("[data-filter]"))
         el.setAttribute("aria-pressed", el.dataset.filter === filter);
       $("driveMatches").textContent =
@@ -3443,6 +3476,8 @@
         button("myDrives", "Sign in to see your drives →", () =>
           $("login").showModal(),
         );
+      else if (!rows.length && all.length)
+        button("myDrives", "No matches · Reset filters", driveFilters.clear);
       else if (!rows.length)
         button(
           "myDrives",
@@ -3454,7 +3489,7 @@
         : all.length
           ? "No trails match this filter."
           : "Your drawings and GPS recordings appear here. Log a drive on an imported trail to include it.";
-      loadCollection(rows, false);
+      loadCollection(rows, false, all);
     }
     for (const el of document.querySelectorAll("[data-filter]"))
       el.onclick = () => {
@@ -3463,6 +3498,7 @@
       };
     $("toPlan").onclick = () => showPage("planner");
     const tracks = new Map(),
+      summaries = new Map(),
       tiles = new Map();
     let pref = shared ? "grid" : localStorage.getItem("fb-layer") || "grid",
       pendingLayer;
@@ -3924,7 +3960,8 @@
           : info.match(/Access: [^\n]*/)?.[0] || "Access unverified"
         : "No readable track. Open Details for this trail.";
       guideLayer.clearLayers();
-      trailView.addMapPhotos(r, guideLayer);
+      waypointLayer.clearLayers();
+      trailView.addMapPhotos(r, waypointLayer, null, segs);
       if (!course.total) return;
       const lines = course.ordered;
       L.polyline(lines, {
@@ -3964,6 +4001,7 @@
       stopNavigation();
       loadId++;
       routesLayer.clearLayers();
+      waypointLayer.clearLayers();
       guideLayer.clearLayers();
       mapTools.reset();
       const item = (selected = { r, segs: segments || [], log });
@@ -4041,15 +4079,33 @@
             })
             .filter((s) => s.length > 1);
           data.waypoints = [...xml.querySelectorAll("wpt")]
-            .map((p) => ({
+            .map((p, index) => ({
+              source: r.gpx + ":" + index,
               lat: Number(p.getAttribute("lat") || "NaN"),
               lon: Number(p.getAttribute("lon") || "NaN"),
               name: p.querySelector("name")?.textContent?.trim() || "",
             }))
             .filter((w) => Math.abs(w.lat) <= 90 && Math.abs(w.lon) <= 180);
+          // GPX segments may be separated by a long, undriven gap.
+          // Use the same legs as the elevation profile for filtering and cards.
+          if (data.length && tracks.get(r.id) === p) {
+            let distance = 0,
+              elevation_gain = 0;
+            for (const seg of data)
+              for (let i = 1; i < seg.length; i++) {
+                const a = seg[i - 1],
+                  b = seg[i];
+                const length = L.latLng(a).distanceTo(L.latLng(b));
+                if (length < 0.01) continue;
+                distance += length;
+                if (Number.isFinite(a[2]) && Number.isFinite(b[2]))
+                  elevation_gain += Math.max(0, b[2] - a[2]);
+              }
+            summaries.set(r.id, { distance, elevation_gain });
+          }
           return data;
         })().catch(() => {
-          tracks.delete(r.id);
+          if (tracks.get(r.id) === p) tracks.delete(r.id);
           return [];
         });
         tracks.set(r.id, p);
@@ -4086,6 +4142,20 @@
             .filter(Boolean)
             .join(" · ");
       label.append(sub);
+      if (page !== "home" && r.distance > 0) {
+        const distance = document.createElement("small");
+        distance.className = "routeMetrics";
+        distance.textContent =
+          measure(r.distance / 1000) +
+          (r.elevation_gain > 0
+            ? " · ↑ " +
+              Math.round(
+                r.elevation_gain * ($("units").value === "mi" ? 3.28084 : 1),
+              ) +
+              ($("units").value === "mi" ? " ft" : " m")
+            : "");
+        label.append(distance);
+      }
       const cover = trailView.cover(r);
       if (cover && !personal) {
         const img = new Image();
@@ -4101,8 +4171,16 @@
       b.onclick = () =>
         personal ? reviewTrail(r, "drives") : trailView.open(r, page);
     }
-    async function loadCollection(rows, drawLines) {
-      const id = ++loadId;
+    async function loadCollection(rows, drawLines, collection = []) {
+      const id = ++loadId,
+        measured = summaries.size,
+        visible = rows.length;
+      // Finish measuring filtered-out trails too, in case a gap puts them
+      // outside the selected distance or ascent range on first load.
+      const displayed = new Set(rows.map((r) => r.id));
+      rows = rows.concat(
+        collection.filter((r) => !displayed.has(r.id) && !summaries.has(r.id)),
+      );
       let index = 0,
         shown = 0;
       async function next() {
@@ -4111,12 +4189,12 @@
             r = rows[i],
             segs = await routeGps(r);
           if (id !== loadId) return;
-          if (!segs.length) continue;
+          if (i >= visible || !segs.length) continue;
           shown++;
           const color = palette[i % 4];
           if (drawLines) {
             const open = () => selectTrail(r, segs);
-            trailView.addMapPhotos(r, routesLayer);
+            trailView.addMapPhotos(r, waypointLayer, null, segs);
             const display = segs.map((s) =>
               s.filter(
                 (_, i) =>
@@ -4200,6 +4278,10 @@
         }
       }
       await Promise.all(Array.from({ length: 4 }, next));
+      if (collection.length && id === loadId && summaries.size > measured) {
+        if (surface === "trailsPage") renderLists();
+        if (surface === "drivesPage") renderDrives();
+      }
       if (drawLines && id === loadId && surface === "browse" && !selected) {
         $("atlasTitle").textContent =
           shown === rows.length
@@ -4207,7 +4289,7 @@
             : shown + " of " + rows.length + " trails on map";
         $("readout").textContent = rows.length
           ? shown === rows.length
-            ? "Tap a trail for details and GPS navigation."
+            ? "Tap a trail for details. Hold the map to add a waypoint."
             : "Some trails have no available GPX."
           : state.actor
             ? "Create your first trail in Plan."
@@ -4218,16 +4300,11 @@
     function renderLists() {
       const home = page === "home",
         all = state.routes || [],
-        rows = home
-          ? all.slice(0, 3)
-          : all.filter((r) =>
-              (r.name + " " + r.description)
-                .toLowerCase()
-                .includes(val("search").toLowerCase()),
-            );
+        rows = home ? all.slice(0, 3) : trailFilters.apply(all);
       $("totalTrails").textContent = all.length;
       $("totalLogs").textContent = journal().length;
-      $("matches").textContent = rows.length + " TRAILS";
+      $("matches").textContent =
+        rows.length + (rows.length === 1 ? " TRAIL" : " TRAILS");
       const el = $(home ? "recent" : "results");
       el.replaceChildren();
       rows.forEach((r) => card(el, r));
@@ -4236,13 +4313,14 @@
           button(el.id, "Sign in to see your private trails →", () =>
             $("login").showModal(),
           );
-        else if (!home && val("search")) el.textContent = "No matching trails.";
+        else if (!home && all.length)
+          button(el.id, "No matches · Reset filters", trailFilters.clear);
         else
           button(el.id, "Create a trail in Plan →", () => showPage("planner"));
         if (!all.length)
           button(el.id, "Explore the Ocala sample →", samplePlan);
       }
-      loadCollection(rows, false);
+      loadCollection(rows, false, home ? [] : all);
     }
     $("search").oninput = renderLists;
     $("seeAll").onclick =
@@ -4304,6 +4382,8 @@
     function openWorld(skipPrompt = false) {
       if (!world) {
         world = mapAt("world");
+        waypointLayer = L.layerGroup().addTo(world);
+        trailView.bindHold(world);
         mapTools.bindMap(world);
         L.control.scale().addTo(world);
         routesLayer = L.featureGroup().addTo(world);
@@ -4323,6 +4403,7 @@
       }
       world.invalidateSize();
       routesLayer.clearLayers();
+      waypointLayer.clearLayers();
       editLayer.clearLayers();
       guideLayer.clearLayers();
       positionLayer?.remove();
@@ -4467,6 +4548,7 @@
         positionLayer = null;
         routesLayer?.clearLayers();
         tracks.clear();
+        summaries.clear();
         loadId++;
         draftOwner = draftKey();
         try {
@@ -4822,10 +4904,14 @@
           "Recording paused when the screen was hidden. Tap Resume.";
       }
     });
-    async function refresh(id, keepReview = false) {
+    async function refresh(id, keepReview = false, pointsChanged = false) {
       const currentSequence = sequence;
       const nextGarage = await request("garage");
       if (state.actor !== nextGarage.actor) {
+        trailFilters.reset();
+        driveFilters.reset();
+        tracks.clear();
+        summaries.clear();
         mapTools.reset();
         $("account").removeAttribute("data-pending");
         $("pendingUploads").replaceChildren();
@@ -4854,7 +4940,26 @@
       } else if (surface === "trailPage") trailView.refresh();
       else if (page === "home" || page === "library") renderLists();
       else if (surface === "drivesPage") renderDrives();
-      else if (surface === "browse" && !selected) openWorld();
+      else if (surface === "browse" && pointsChanged) {
+        if (selected)
+          selected.r =
+            state.routes.find((r) => r.id === selected.r.id) || selected.r;
+        waypointLayer.clearLayers();
+        const snapshot = state,
+          focused = selected,
+          version = loadId;
+        for (const r of focused ? [focused.r] : state.routes) {
+          const segs = await routeGps(r);
+          if (
+            snapshot !== state ||
+            focused !== selected ||
+            version !== loadId ||
+            surface !== "browse"
+          )
+            return;
+          trailView.addMapPhotos(r, waypointLayer, null, segs);
+        }
+      } else if (surface === "browse" && !selected) openWorld();
     }
 
     $("title").oninput = () =>
@@ -5054,6 +5159,8 @@
     }
     let queuedReview = null;
     const uploadErrors = new Map();
+    const pointConflict =
+      "This waypoint changed or was removed. Discard the pending change in your profile to reload the saved version.";
     let signInRequired = false;
     async function pendingJobs(actor) {
       return (await store("getAll"))
@@ -5089,7 +5196,9 @@
         title.textContent = kind
           ? {
               cover: "Cover photo",
-              waypoint: "Photo waypoint",
+              waypoint: job.fields.photos ? "Photo waypoint" : "Waypoint",
+              waypointEdit: "Waypoint change",
+              waypointDelete: "Waypoint removal",
               comment: "Comment",
             }[kind] +
             " · " +
@@ -5106,6 +5215,43 @@
         const stamp = document.createElement("small");
         stamp.textContent = new Date(job.time).toLocaleString();
         row.append(title, stamp, detail);
+        if (uploadErrors.get(job.key) === pointConflict) {
+          const discard = document.createElement("button");
+          discard.type = "button";
+          discard.textContent = "Discard pending change";
+          discard.onclick = wrap(async () => {
+            if (
+              busy ||
+              job.actor !== state.actor ||
+              uploadErrors.get(job.key) !== pointConflict
+            )
+              return;
+            if (
+              !confirm(
+                "Discard this unsynced waypoint change on this device? The saved trail will stay as it is.",
+              )
+            )
+              return;
+            await refresh(null, true, true);
+            if (
+              busy ||
+              job.actor !== state.actor ||
+              uploadErrors.get(job.key) !== pointConflict
+            )
+              return;
+            await store("delete", job.key);
+            uploadErrors.delete(job.key);
+            const pending = await pendingJobs(job.actor);
+            if (job.actor === state.actor) {
+              renderUploads(pending);
+              if (surface === "trailPage")
+                trailView.notice("Saved waypoints reloaded.");
+              if (surface === "browse")
+                $("notice").textContent = "Saved waypoints reloaded.";
+            }
+          });
+          row.append(discard);
+        }
         if (file?.bytes instanceof ArrayBuffer || file instanceof Blob) {
           const download = document.createElement("button");
           download.type = "button";
@@ -5152,7 +5298,9 @@
       }
     }
     async function syncUploads(actor, onlyKey) {
-      let id, completed;
+      let id,
+        completed,
+        pointsChanged = false;
       const jobs = await pendingJobs(actor);
       for (const job of jobs) {
         if (state.actor !== actor) return;
@@ -5175,6 +5323,7 @@
           signInRequired = false;
           uploadErrors.delete(job.key);
           id = job.fields.trail || result.id;
+          if (job.fields.kind?.startsWith("waypoint")) pointsChanged = true;
           if (job.key === queuedReview?.key)
             completed = {
               id,
@@ -5189,7 +5338,10 @@
               : err instanceof TypeError
                 ? "Couldn't reach Fieldbook. Check your connection and retry."
                 : err.message;
-          uploadErrors.set(job.key, problem);
+          const stalePoint =
+            ["waypointEdit", "waypointDelete"].includes(job.fields.kind) &&
+            [404, 409].includes(err.status);
+          uploadErrors.set(job.key, stalePoint ? pointConflict : problem);
           if (err.status === 401) {
             signInRequired = true;
             break;
@@ -5208,7 +5360,11 @@
         if (completed && queuedReview === completed.review) queuedReview = null;
         saved = "Saved to your server.";
         try {
-          await refresh(reviewing ? completed.id : id, !reviewing);
+          await refresh(
+            reviewing ? completed.id : id,
+            !reviewing,
+            pointsChanged,
+          );
           if (reviewing && surface === "review" && route?.id === completed.id) {
             if (completed.logged) panel(true);
             else openTrail(route);
@@ -5235,6 +5391,18 @@
       } else if (saved) msg(saved, true);
       if (surface === "trailPage" && (saved || failed))
         trailView.notice($("status").textContent);
+      if (surface === "browse" && (pointsChanged || failed)) {
+        const notice = $("notice");
+        notice.textContent = $("status").textContent;
+        if (!failed) {
+          notice.classList.add("pointSaved");
+          setTimeout(() => {
+            if (notice.textContent === "Saved to your server.")
+              notice.textContent = "";
+            notice.classList.remove("pointSaved");
+          }, 3000);
+        }
+      }
     }
     async function enqueue(path, fields) {
       const actor = state.actor,

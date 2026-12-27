@@ -18,6 +18,7 @@ function setupTrailPage() {
     photoURL,
     noticeTimer,
     editKind,
+    editingPoint,
     gpsPin,
     manualPin,
     placement,
@@ -58,7 +59,12 @@ function setupTrailPage() {
       (w) => w.trail === r.id && w.photos?.some(usable),
     );
   }
-  function enlarge(src, title) {
+  function enlarge(src, title, change) {
+    $("editShownPoint").hidden = !change;
+    $("editShownPoint").onclick = () => {
+      $("picture").close();
+      change();
+    };
     $("large").src = src;
     $("large").alt = title;
     text("caption", title);
@@ -76,26 +82,144 @@ function setupTrailPage() {
     wrap.append(makeImage(src + "?thumb=300x300", w.name), pointSymbol(w.icon));
     return wrap;
   }
-  function addMapPhotos(r, group, choose) {
-    for (const w of photoPoints(r)) {
-      const url = media("waypoints", w, w.photos.find(usable));
-      const image = thumbnail(url, w);
+  function pointsFor(r, track) {
+    const list = (state.waypoints || []).filter((w) => w.trail === r.id);
+    const skipped = new Set(
+      (state.skipped || [])
+        .filter((v) => v.trail === r.id)
+        .map((v) => v.source),
+    );
+    for (const w of track?.waypoints || []) {
+      if (skipped.has(w.source)) continue;
+      list.push({ ...w, icon: "location-dot" });
+    }
+    return list;
+  }
+  function addMapPhotos(r, group, choose, track = segments) {
+    for (const w of pointsFor(r, track)) {
+      const name = w.name || "Waypoint",
+        file = w.photos?.find(usable);
+      const url = file ? media("waypoints", w, file) : null;
       const pin = L.marker([w.lat, w.lon], {
-        title: w.name,
-        alt: w.name,
+        title: name,
+        alt: name,
         riseOnHover: true,
         icon: L.divIcon({
-          html: image,
-          className: "photoPin",
-          iconSize: [39, 39],
-          iconAnchor: [19, 46],
+          html: url ? thumbnail(url, w) : pointSymbol(w.icon),
+          className: url ? "photoPin" : "newPin savedPin",
+          iconSize: url ? [39, 39] : [34, 34],
+          iconAnchor: url ? [19, 46] : [17, 41],
         }),
       }).addTo(group);
+      const change = () => edit("waypoint", w, null, r, track);
       pin.on("click", () => {
         if (choose) choose(w);
-        enlarge(url, w.name);
+        if (url) enlarge(url, name, change);
+        else change();
       });
+      if (!url) pin.bindTooltip(el("span", name));
     }
+  }
+  function bindHold(m) {
+    const box = m.getContainer();
+    let timer = 0,
+      start = null,
+      suppress = 0;
+    const cancel = () => {
+      clearTimeout(timer);
+      timer = 0;
+      start = null;
+    };
+    function allowed() {
+      return (
+        state.actor &&
+        !shared &&
+        !document.querySelector("dialog[open]") &&
+        ((m === map && surface === "trailPage" && current) ||
+          (m === world &&
+            surface === "browse" &&
+            navWatch === null &&
+            !selected?.log))
+      );
+    }
+    function launch(p) {
+      cancel();
+      if (!allowed()) return;
+      suppress = performance.now() + 750;
+      if (m === map) return edit("waypoint", null, p);
+      const rows = selected ? [selected.r] : state.routes || [];
+      if (!rows.length) {
+        $("notice").textContent =
+          "Save a trail in Plan before adding waypoints.";
+        return;
+      }
+      const openAt = async (r) => {
+        const data = await routeGps(r);
+        if (allowed() && state.routes?.some((item) => item.id === r.id))
+          edit("waypoint", null, p, r, data);
+      };
+      if (rows.length === 1) return openAt(rows[0]);
+      const select = $("targetTrail");
+      select.replaceChildren(...rows.map((r) => new Option(r.name, r.id)));
+      $("cancelTrail").onclick = () => $("chooseTrail").close();
+      $("placeOnTrail").onclick = () => {
+        const r = rows.find((r) => r.id === select.value);
+        $("chooseTrail").close();
+        if (r) openAt(r);
+      };
+      $("chooseTrail").showModal();
+    }
+    const ignore = (e) =>
+      e.target.closest(
+        ".leaflet-control,.leaflet-marker-icon,.leaflet-popup,button,a,input",
+      );
+    box.addEventListener(
+      "pointerdown",
+      (e) => {
+        cancel();
+        suppress = 0;
+        if (e.button !== 0 || !e.isPrimary || !allowed() || ignore(e)) return;
+        start = { x: e.clientX, y: e.clientY };
+        const point = m.mouseEventToLatLng(e);
+        timer = setTimeout(() => launch(point), 580);
+      },
+      true,
+    );
+    box.addEventListener(
+      "pointermove",
+      (e) => {
+        if (start && Math.hypot(e.clientX - start.x, e.clientY - start.y) > 9)
+          cancel();
+      },
+      true,
+    );
+    for (const name of [
+      "pointerup",
+      "pointercancel",
+      "pointerleave",
+      "lostpointercapture",
+    ])
+      box.addEventListener(name, cancel, true);
+    m.on("movestart zoomstart unload", cancel);
+    box.addEventListener(
+      "contextmenu",
+      (e) => {
+        if (ignore(e) || !allowed()) return;
+        e.preventDefault();
+        if (performance.now() > suppress) launch(m.mouseEventToLatLng(e));
+      },
+      true,
+    );
+    box.addEventListener(
+      "click",
+      (e) => {
+        if (performance.now() < suppress) {
+          e.stopImmediatePropagation();
+          e.preventDefault();
+        }
+      },
+      true,
+    );
   }
   function notice(message) {
     clearTimeout(noticeTimer);
@@ -137,7 +261,8 @@ function setupTrailPage() {
     const part = selectedSection?.index ?? -1;
     const bounds = L.latLngBounds(part === -1 ? segments : [segments[part]]);
     if (part === -1)
-      for (const w of photoPoints(current)) bounds.extend([w.lat, w.lon]);
+      for (const w of pointsFor(current, segments))
+        bounds.extend([w.lat, w.lon]);
     m.fitBounds(bounds, {
       paddingTopLeft: [28, 48],
       paddingBottomRight: [50, 28],
@@ -347,30 +472,14 @@ function setupTrailPage() {
     pins.clearLayers();
     list.replaceChildren();
     addMapPhotos(current, pins, jump);
-    const points = (state.waypoints || []).filter(
-      (w) => w.trail === current.id,
-    );
-    for (const w of segments.waypoints || []) {
-      if (
-        points.some(
-          (v) =>
-            Math.abs(v.lat - w.lat) < 0.000001 &&
-            Math.abs(v.lon - w.lon) < 0.000001,
-        )
-      )
-        continue;
-      const near = course.total
-        ? nearest(course, L.latLng(w.lat, w.lon))
-        : null;
-      points.push({ ...w, distance_from_start: near?.along });
-    }
+    const points = pointsFor(current, segments);
+    for (const w of points)
+      if (w.source && course.total)
+        w.distance_from_start = nearest(course, L.latLng(w.lat, w.lon)).along;
     text("pointCount", points.length);
     if (!points.length)
       list.append(
-        el(
-          "p",
-          "Select a spot on the elevation chart, then add a photo to mark it on the map.",
-        ),
+        el("p", "Mark a crossing, campsite or lookout with an icon or photo."),
       );
     points.sort((a, b) => a.distance_from_start - b.distance_from_start);
     points.forEach((w, i) => {
@@ -387,7 +496,9 @@ function setupTrailPage() {
             : "Saved waypoint",
         ),
       );
-      row.append(src ? thumbnail(src, w) : el("i", i + 1), label);
+      const symbol = el("i");
+      symbol.append(pointSymbol(w.icon));
+      row.append(src ? thumbnail(src, w) : symbol, label);
       const move = () => {
         jump(w);
         if (!map.getBounds().contains([w.lat, w.lon]))
@@ -395,7 +506,7 @@ function setupTrailPage() {
       };
       row.onclick = () => {
         move();
-        if (src) enlarge(src, title);
+        if (src) enlarge(src, title, () => edit("waypoint", w));
         else {
           $("trailInset").scrollIntoView({ block: "center" });
           L.popup()
@@ -404,19 +515,12 @@ function setupTrailPage() {
             .openOn(map);
         }
       };
-      if (!src)
-        L.circleMarker([w.lat, w.lon], {
-          radius: 5,
-          fillColor: "#15171c",
-          fillOpacity: 1,
-          color: "#fff",
-          weight: 2,
-          bubblingMouseEvents: false,
-        })
-          .addTo(pins)
-          .bindTooltip(el("span", title))
-          .on("click", () => row.click());
-      list.append(row);
+      const entry = el("div", null, "pointEntry"),
+        modify = el("button", "Edit", "pointEdit");
+      modify.setAttribute("aria-label", "Edit " + title);
+      modify.onclick = () => edit("waypoint", w);
+      entry.append(row, modify);
+      list.append(entry);
     });
   }
   function refreshPage() {
@@ -547,6 +651,7 @@ function setupTrailPage() {
     course = profile(segments, false);
     sections = elevationSections(course);
     map = makeMap("trailInset");
+    bindHold(map);
     fit(map);
     setTiles(map, pref);
     pins = L.layerGroup().addTo(map);
@@ -620,11 +725,15 @@ function setupTrailPage() {
       "pointName",
       "chooseIcon",
       "pointReset",
+      "removePoint",
+      "removePicture",
     ])
       $(id).disabled = saving;
   }
   function resetPhoto() {
     ++photoVersion;
+    editingPoint = null;
+    $("deletePoint").close();
     $("iconPicker").close();
     gpsPin = manualPin = placement = selectedFile = null;
     checking = false;
@@ -658,8 +767,10 @@ function setupTrailPage() {
     const useGps = gpsPin && source !== "gps";
     reset.textContent = useGps ? "Photo GPS" : "Trail point";
     reset.onclick = () =>
-      place(useGps ? gpsPin : position, useGps ? "gps" : "trail");
-    const { gap } = nearest(course, pin);
+      place(useGps ? gpsPin : editingPoint.origin, useGps ? "gps" : "trail");
+    const gap = editingPoint.line.total
+      ? nearest(editingPoint.line, pin).gap
+      : 0;
     const hint = $("locationHint");
     hint.replaceChildren();
     if (gap > 150)
@@ -695,43 +806,96 @@ function setupTrailPage() {
     // A drag or tap during an asynchronous read takes precedence.
     if (gpsPin && edits === moveVersion) place(gpsPin, "gps");
     else if (placement === "manual") place(marker.getLatLng(), "manual");
-    else place(position, "trail");
+    else place(editingPoint.origin, "trail");
     if (outside) text("photoSource", "Photo GPS is beyond the map limits");
   }
-  function edit(kind) {
+  function edit(kind, w = null, at = null, r = current, track = segments) {
+    if (!r || !state.actor || shared || saving) return;
     resetPhoto();
     editKind = kind;
     const point = kind === "waypoint";
-    iconPicker.select("camera");
-    text("photoName", "Choose a photo");
+    const line = point ? profile(track || [], false) : null;
+    const start = w ? L.latLng(w.lat, w.lon) : at || position;
+    const snap =
+      point && line.total
+        ? nearest(line, L.latLng(start.lat, start.lng))
+        : null;
+    const origin = at || w ? snap?.snap || start : start;
+    editingPoint = {
+      r,
+      w,
+      line,
+      origin,
+      start,
+      at,
+      actor: state.actor,
+      clear: false,
+    };
+    iconPicker.select(w?.icon || (at ? "location-dot" : "camera"));
+    $("pointPhoto").required = !point;
+    text("photoName", point ? "Add a photo (optional)" : "Choose a photo");
     text(
       "photoSource",
       point ? "Use the photo’s GPS when available" : "Choose a trail cover",
     );
+    $("pointName").value = w?.name || "";
     $("pointLocation").hidden = !point;
     $("pointName").required = point;
+    $("removePoint").hidden = !w;
+    $("removePicture").hidden = true;
     text("photoIssue", "");
-    text("photoTitle", point ? "Photo waypoint" : "Trail cover");
-    text("photoSave", point ? "Save waypoint" : "Save cover");
+    text(
+      "photoTitle",
+      !point ? "Trail cover" : w ? "Edit waypoint" : "New waypoint",
+    );
+    text(
+      "photoSave",
+      !point ? "Save cover" : w ? "Save changes" : "Save waypoint",
+    );
     text(
       "photoPrivacy",
-      (point
-        ? "Fieldbook saves your pin and removes photo metadata. "
-        : "Fieldbook removes photo metadata. ") +
-        (current.public
+      (point ? "Save to " + r.name + ". " : "") +
+        (r.public
           ? "This trail is public."
-          : state.links?.some((x) => x.trail === current.id)
-            ? "Anyone with your trail link may see this photo."
-            : "Photos follow this trail’s sharing settings."),
+          : state.links?.some((x) => x.trail === r.id)
+            ? "People with your trail link may see this."
+            : "") +
+        " Photo metadata is removed.",
     );
+    const existing = w?.photos?.find(usable);
+    if (existing) {
+      text("photoName", "Change photo");
+      text("photoSource", "Keep the current photo or choose another");
+      $("photoPreview").src =
+        media("waypoints", w, existing) + "?thumb=300x300";
+      $("photoPreview").hidden = false;
+      $("removePicture").hidden = false;
+    }
     $("photoEditor").showModal();
     $("photoEditor").scrollTop = 0;
     if (point) {
       picker = makeMap("pointMap");
-      fit(picker);
+      if (!w && !at && r === current) fit(picker);
+      else
+        picker.setView(
+          start,
+          Math.max(15, (surface === "browse" ? world : map)?.getZoom() || 15),
+          { animate: false },
+        );
       setTiles(picker, pref);
-      lines(picker, selectedSection.index);
-      marker = L.marker([position.lat, position.lng], {
+      if (track?.length) {
+        L.polyline(track, {
+          color: "white",
+          weight: 8,
+          interactive: false,
+        }).addTo(picker);
+        L.polyline(track, {
+          color: "#306beb",
+          weight: 4.5,
+          interactive: false,
+        }).addTo(picker);
+      }
+      marker = L.marker([start.lat, start.lng], {
         draggable: true,
         autoPan: true,
         title: "Move waypoint",
@@ -742,7 +906,7 @@ function setupTrailPage() {
           iconAnchor: [18, 43],
         }),
       }).addTo(picker);
-      place(marker.getLatLng(), "trail");
+      place(start, w || at ? "manual" : "trail");
       marker.on("dragstart", () => {
         moveVersion++;
       });
@@ -750,6 +914,38 @@ function setupTrailPage() {
       marker.on("dragend", () => place(marker.getLatLng()));
     }
   }
+  $("removePicture").onclick = () => {
+    const context = editingPoint;
+    if (!context || saving) return;
+    context.clear = !!context.w?.photos?.length;
+    $("pointPhoto").value = "";
+    $("pointPhoto").onchange();
+    $("removePicture").hidden = true;
+    text("photoName", "Add a photo (optional)");
+    text(
+      "photoSource",
+      context.clear
+        ? "Photo will be removed on save"
+        : "Use the photo’s GPS when available",
+    );
+  };
+  $("removePoint").onclick = () => {
+    if (!editingPoint?.w || saving) return;
+    text(
+      "deleteText",
+      "Remove “" +
+        (editingPoint.w.name || "Waypoint") +
+        "” and its photo from " +
+        editingPoint.r.name +
+        "? The original GPX stays unchanged.",
+    );
+    $("deletePoint").showModal();
+  };
+  $("keepPoint").onclick = () => $("deletePoint").close();
+  $("confirmDelete").onclick = () => {
+    $("deletePoint").close();
+    savePoint(true);
+  };
   $("coverButton").onclick = () => edit("cover");
   $("addWaypoint").onclick = () => edit("waypoint");
   $("photoCancel").onclick = () => $("photoEditor").close();
@@ -781,8 +977,8 @@ function setupTrailPage() {
     const retry = selectedFile === file;
     selectedFile = file;
     if (marker && placement === "gps")
-      place(manualPin || position, manualPin ? "manual" : "trail");
-    text("photoName", "Choose a photo");
+      place(manualPin || editingPoint.origin, manualPin ? "manual" : "trail");
+    text("photoName", marker ? "Add a photo (optional)" : "Choose a photo");
     text(
       "photoSource",
       marker ? "Use the photo’s GPS when available" : "Choose a trail cover",
@@ -799,6 +995,7 @@ function setupTrailPage() {
       $("pointPhoto").value = "";
       return;
     }
+    $("removePicture").hidden = !marker;
     text("photoName", file.name || "Selected photo");
     text("photoSource", "Tap to change photo");
     preview.onload = () => {
@@ -850,31 +1047,64 @@ function setupTrailPage() {
     snapshots.set(file, Promise.resolve(bytes));
     return file;
   }
-  $("photoForm").onsubmit = async (e) => {
+  $("photoForm").onsubmit = (e) => {
     e.preventDefault();
-    const target = current,
-      kind = editKind,
-      btn = $("photoSave");
-    if (btn.disabled || !target) return;
+    savePoint(false);
+  };
+  async function savePoint(remove) {
+    const context = editingPoint;
+    if (
+      checking ||
+      saving ||
+      !context ||
+      context.actor !== state.actor ||
+      (remove && !context.w)
+    )
+      return;
+    const { r: target, w, line } = context;
     saving = true;
     marker?.dragging.disable();
     disablePhotoControls();
     try {
-      const fields = { kind, trail: target.id };
-      if (kind === "waypoint") {
+      const fields = {
+        kind: remove ? "waypointDelete" : w ? "waypointEdit" : editKind,
+        trail: target.id,
+      };
+      if (w) {
+        if (w.source) fields.source = w.source;
+        else Object.assign(fields, { target: w.id, revision: w.updated });
+      }
+      if (!remove && editKind === "waypoint") {
         const p = marker.getLatLng();
         if (!val("pointName")) throw Error("Give the waypoint a name.");
-        const near = nearest(course, p, position.distance);
+        const near = line.total
+          ? nearest(line, p, w?.distance_from_start ?? position?.distance)
+          : null;
         Object.assign(fields, {
           lat: String(p.lat),
           lon: String(p.lng),
-          distance_from_start: String(near.along),
+          distance_from_start: String(near?.along || 0),
           icon: iconPicker.value(),
           text: val("pointName"),
         });
+        if (context.clear) fields.clearPhoto = "true";
       }
-      fields.photos = await photoFile();
-      if (current?.id !== target.id) return;
+      if (!remove && (editKind === "cover" || $("pointPhoto").files.length))
+        fields.photos = await photoFile();
+      if (context !== editingPoint || context.actor !== state.actor) return;
+      if (
+        w &&
+        (await pendingJobs(state.actor)).some(
+          (j) =>
+            j.fields.trail === target.id &&
+            (w.source
+              ? j.fields.source === w.source
+              : j.fields.target === w.id),
+        )
+      )
+        throw Error(
+          "A change to this waypoint is pending. Sync it before making another change.",
+        );
       await enqueue("garage/" + target.id, fields);
       $("photoEditor").close();
     } catch (error) {
@@ -884,7 +1114,7 @@ function setupTrailPage() {
       marker?.dragging.enable();
       disablePhotoControls();
     }
-  };
+  }
   return {
     open,
     close,
@@ -892,6 +1122,7 @@ function setupTrailPage() {
     refresh: refreshPage,
     cover,
     addMapPhotos,
+    bindHold,
     units() {
       if (map) {
         chart(selectedSection, ratio, false);

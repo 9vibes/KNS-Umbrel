@@ -49,7 +49,7 @@ cookie += "; pb_auth=other_session; meilisearch_token=other_session";
 const { actor } = await api("garage");
 assert(actor);
 const track =
-  '<?xml version="1.0" encoding="UTF-8"?><gpx version="1.1" creator="Fieldbook" xmlns="http://www.topografix.com/GPX/1/1"><trk><trkseg><trkpt lat="38.57" lon="-109.55"/><trkpt lat="38.58" lon="-109.56"/></trkseg></trk></gpx>';
+  '<?xml version="1.0" encoding="UTF-8"?><gpx version="1.1" creator="Fieldbook" xmlns="http://www.topografix.com/GPX/1/1"><wpt lat="38.575" lon="-109.555"><name>Lookout</name></wpt><trk><trkseg><trkpt lat="38.57" lon="-109.55"/><trkpt lat="38.58" lon="-109.56"/></trkseg></trk></gpx>';
 async function upload(key, xml) {
   const form = new FormData();
   form.append("author", actor);
@@ -157,3 +157,42 @@ assert.equal(comments[0].trail, original);
 console.log(
   "Trail cover, photo waypoint and comment with repeated saves passed",
 );
+
+async function pointChange(kind, extras) {
+  const form = new FormData();
+  for (const [field, value] of Object.entries({
+    kind,
+    author: actor,
+    trail: original,
+    text: "Camp",
+    icon: "flag",
+    lat: "38.57",
+    lon: "-109.55",
+    distance_from_start: "0",
+    ...extras,
+  }))
+    form.append(field, value);
+  const key = randomUUID().replaceAll("-", "");
+  const save = () => api("garage/" + original, "PUT", form, key);
+  const { id } = await save();
+  assert(id);
+  assert.equal((await save()).id, id);
+  return id;
+}
+const target = await pointChange("waypoint");
+const getPoint = async () =>
+  (await api("garage")).waypoints.find((w) => w.id === target);
+const before = await getPoint();
+assert.equal(before.photos.length, 0);
+await pointChange("waypointEdit", {
+  target,
+  revision: before.updated,
+  text: "Gate",
+});
+const after = await getPoint();
+assert.equal(after.name, "Gate");
+await pointChange("waypointDelete", { target, revision: after.updated });
+assert.equal(await getPoint(), undefined);
+await pointChange("waypointDelete", { source: trail.gpx + ":0" });
+assert.equal((await api("garage")).skipped.length, 1);
+console.log("Photo-free waypoints, editing, deletion and GPX overrides passed");
