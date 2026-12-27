@@ -12,6 +12,10 @@ https://github.com/9vibes/KNS-Umbrel
 
 ## Apps
 
+- **[Fieldbook](kunas-fieldbook/README.md)** (`kunas-fieldbook`)
+  Plan off-road routes, import GPX tracks and save private drive logs with
+  photos and offline retries. Available for AMD64 Umbrel hosts.
+
 - **YuE2 GPU** (`kunas-yue`)
   Generate songs from lyrics and a style prompt using YuE2, with a browser
   studio, audio playback, and persistent scores/models/outputs. Requires an
@@ -80,5 +84,5 @@ https://github.com/9vibes/KNS-Umbrel
 
 ## Repository purpose
 
-This repo contains only Umbrel app-store metadata and installable app packages.
-Application source code lives in each app's own repo.
+This repo contains Umbrel store metadata and installable app packages.
+Fieldbook includes its source changes and build workflow here.

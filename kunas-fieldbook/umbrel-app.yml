@@ -1,0 +1,39 @@
+manifestVersion: 1
+id: kunas-fieldbook
+name: Fieldbook
+tagline: Plan off-road routes and keep a private 4×4 drive log
+category: productivity
+version: "0.1.0"
+port: 28117
+storage:
+  dataRoot: data
+icon: https://raw.githubusercontent.com/9vibes/KNS-Umbrel/master/kunas-fieldbook/source/fieldbook.png
+description: >-
+  Open Fieldbook through Umbrel and choose Sign in, then Create account.
+  Use a separate driver password. This preview runs on Intel and AMD machines.
+
+
+  Start with the sample loop or import a GPX file. Inspect segments, record
+  surface and clearance, and save private routes. Add a photo or note to
+  each drive. If the connection drops, keep the planner open and reconnect
+  to sync queued logs from the same browser.
+
+
+  The Ocala example is synthetic. Other areas use a coordinate grid.
+  Check access and conditions independently before driving.
+developer: 9vibes
+website: https://github.com/9vibes/KNS-Umbrel/tree/master/kunas-fieldbook
+submitter: 9vibes
+submission: https://github.com/9vibes/KNS-Umbrel
+repo: https://github.com/9vibes/KNS-Umbrel
+support: https://github.com/9vibes/KNS-Umbrel/issues
+gallery:
+  - https://raw.githubusercontent.com/9vibes/KNS-Umbrel/master/kunas-fieldbook/planner.png
+releaseNotes: >-
+  First Umbrel preview with a phone-friendly map, GPX import and export,
+  a route library, protected drive photos and retryable offline saves.
+dependencies: []
+path: ""
+defaultUsername: ""
+defaultPassword: ""
+permissions: []
