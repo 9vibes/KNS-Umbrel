@@ -1,0 +1,122 @@
+diff --git a/web/src/lib/server/request_body.ts b/web/src/lib/server/request_body.ts
+index c8b786f..6c64bf5 100644
+--- a/web/src/lib/server/request_body.ts
++++ b/web/src/lib/server/request_body.ts
+@@ -104,2 +104,4 @@ async function requestLimit(url: URL, request: Request): Promise<{ limit: number
+     if (multipart && request.method === "PUT" && path === "/api/v1/trail/upload") return { limit: await trackBodyLimit(), upload: true };
++    if (multipart && request.method === "PUT" && /^\/api\/v1\/garage\/[a-zA-Z0-9]{15}$/.test(path))
++        return { limit: Math.min(13 << 20, uploadBodyLimit(BODY_SIZE_LIMIT)), upload: true };
+     // A gpx part is parsed here too; the body also carries photos.
+diff --git a/web/src/routes/api/v1/garage/+server.ts b/web/src/routes/api/v1/garage/+server.ts
+index 70f8b83..e118b3d 100644
+--- a/web/src/routes/api/v1/garage/+server.ts
++++ b/web/src/routes/api/v1/garage/+server.ts
+@@ -10,3 +10,3 @@ export const GET: RequestHandler = async ({ locals }) => {
+   const filter = pb.filter("author = {:actor}", { actor });
+-  const [routes, logs] = await Promise.all([
++  const [routes, logs, waypoints, comments] = await Promise.all([
+     pb
+@@ -16,3 +16,3 @@ export const GET: RequestHandler = async ({ locals }) => {
+         sort: "-created",
+-        fields: "id,name,gpx,description,public",
++        fields: "id,name,gpx,description,public,photos,thumbnail,created",
+       }),
+@@ -25,2 +25,13 @@ export const GET: RequestHandler = async ({ locals }) => {
+       }),
++    pb.collection("waypoints").getFullList({
++      filter: pb.filter("trail.author = {:actor}", { actor }),
++      fields: "id,trail,name,lat,lon,distance_from_start,photos",
++      sort: "distance_from_start",
++    }),
++    pb.collection("comments").getFullList({
++      filter: pb.filter("trail.author = {:actor}", { actor }),
++      expand: "author",
++      fields: "id,trail,author,text,created,expand.author.username",
++      sort: "-created",
++    }),
+   ]);
+@@ -31,3 +42,3 @@ export const GET: RequestHandler = async ({ locals }) => {
+   return json(
+-    { actor, username: locals.user?.username, routes, logs, links },
++    { actor, username: locals.user?.username, routes, logs, links, waypoints, comments },
+     opts,
+diff --git a/web/src/routes/api/v1/garage/[id]/+server.ts b/web/src/routes/api/v1/garage/[id]/+server.ts
+new file mode 100644
+index 0000000..5532139
+--- /dev/null
++++ b/web/src/routes/api/v1/garage/[id]/+server.ts
+@@ -0,0 +1,74 @@
++import { json, type RequestHandler } from '@sveltejs/kit';
++import { handleError } from '#lib/util/api_util.ts';
++
++const fail = (message: string, status = 400) => json({ message }, { status });
++const receipt = (id: string) => json({ id }, { headers: { 'Cache-Control': 'private, no-store' } });
++
++// The driver's outbox sends the same operation key after an interrupted save.
++// Write photo and coordinates together so a failed request cannot leave a bare pin.
++export const PUT: RequestHandler = async ({ locals, params, request }) => {
++    const actor = locals.user?.actor;
++    if (!actor) return fail('Unauthorized', 401);
++    const trail = params.id!;
++    const key = request.headers.get('Idempotency-Key') || '';
++    if (!/^[A-Za-z0-9]{15}$/.test(trail) || !/^[a-f0-9]{32}$/.test(key)) return fail('invalid_request');
++    const { pb } = locals;
++    try {
++        const route = await pb.collection('trails').getOne(trail, { fields: 'id,author,photos' });
++        if (route.author !== actor) return fail('Not found', 404);
++        const input = await request.formData();
++        if (input.get('author') !== actor || input.get('trail') !== trail) return fail('wrong_driver', 403);
++        const kind = input.get('kind');
++        if (!['cover', 'waypoint', 'comment'].includes(String(kind))) return fail('invalid_kind');
++        const photo = input.get('photos');
++        const text = String(input.get('text') || '').trim();
++        if (kind !== 'comment' && (!(photo instanceof File) || photo.type !== 'image/jpeg' || !photo.size || photo.size > 12000000))
++            return fail('invalid_photo');
++        if (kind === 'cover' && photo instanceof File) {
++            const photos: string[] = (route.photos ?? []).filter((name: string) => !name.startsWith('wanderer_route_placeholder_'));
++            const prefix = 'fb' + key;
++            if (photos.some(name => name.startsWith(prefix + '_'))) return receipt(trail);
++            const data = new FormData();
++            data.set('photos+', photo, prefix + '.jpg');
++            data.set('thumbnail', String(photos.length));
++            const updated = await pb.collection('trails').update(trail, data);
++            if (!updated.photos?.some((name: string) => name.startsWith(prefix + '_'))) return fail('cover_missing', 500);
++            return receipt(updated.id);
++        }
++        const id = key.slice(0, 15);
++        const collection = pb.collection(kind === 'comment' ? 'comments' : 'waypoints');
++        if (!text || text.length > (kind === 'comment' ? 1500 : 100)) return fail('invalid_text');
++        const data = new FormData();
++        data.set('id', id);
++        data.set('author', actor);
++        data.set('trail', trail);
++        if (kind === 'comment') data.set('text', text);
++        else if (photo instanceof File) {
++            for (const [field, min, max] of [['lat', -90, 90], ['lon', -180, 180], ['distance_from_start', 0, 1e10]] as const) {
++                const raw = input.get(field);
++                const value = Number(raw);
++                if (!raw || !Number.isFinite(value) || value < min || value > max) return fail('invalid_location');
++                data.set(field, String(value));
++            }
++            data.set('name', text);
++            data.set('icon', 'camera');
++            data.set('photos', photo, 'fb' + key + '.jpg');
++        }
++        // A repeated create cannot replace an existing record. Check the original
++        // after a conflict, including the owner and the trail it belongs to.
++        try {
++            const saved = await collection.create(data);
++            return receipt(saved.id);
++        } catch (error) {
++            const saved = await collection.getOne(id).catch(() => null);
++            if (!saved) throw error;
++            const matches = kind === 'comment' ? saved.text === text :
++                saved.name === text && saved.lat === Number(data.get('lat')) &&
++                saved.lon === Number(data.get('lon')) && saved.photos?.[0]?.startsWith('fb' + key + '_');
++            if (saved.author !== actor || saved.trail !== trail || !matches) return fail('conflict', 409);
++            return receipt(id);
++        }
++    } catch (error) {
++        return handleError(error);
++    }
++};

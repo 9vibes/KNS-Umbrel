@@ -1284,6 +1284,9 @@
   <script src="/ui/coordinates.js"></script>
   <script src="/ui/map-tools.js"></script>
   <script src="/ui/uploads.js"></script>
+  <link rel="stylesheet" href="/ui/trail.css" />
+  <script src="/ui/elevation.js"></script>
+  <script src="/ui/trail.js"></script>
   <header>
     <div class="brand">
       <svg
@@ -1507,6 +1510,185 @@
       <div id="results" class="cards"></div>
     </div>
   </section>
+  <section id="trailPage" class="screen" hidden aria-labelledby="trailName">
+    <div class="trailWrap">
+      <div class="trailHero">
+        <img id="trailCover" alt="" hidden />
+        <div class="trailBar">
+          <button id="trailBack" class="onPhoto">
+            <svg viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7" /></svg
+            >Trails
+          </button>
+          <button id="coverButton" class="onPhoto">
+            <svg viewBox="0 0 24 24">
+              <path
+                d="M3 6h4l2-3h6l2 3h4a1 1 0 0 1 1 1v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V7a1 1 0 0 1 1-1Z"
+              />
+              <circle cx="12" cy="13" r="4" /></svg
+            ><span id="coverLabel">Add cover</span>
+          </button>
+        </div>
+        <div class="heroBottom">
+          <div>
+            <span id="trailMeta"></span>
+            <h1 id="trailName" tabindex="-1"></h1>
+          </div>
+          <div class="heroActions">
+            <button class="onPhoto" id="trailManage">
+              Drive log &amp; sharing
+            </button>
+            <button id="trailFull">
+              View on map<svg viewBox="0 0 24 24">
+                <path d="M5 19 19 5M6 5h13v13" />
+              </svg>
+            </button>
+          </div>
+        </div>
+      </div>
+      <div id="trailSummary" class="trailCard">
+        <div>
+          <svg viewBox="0 0 24 24">
+            <circle cx="5" cy="6" r="3" />
+            <circle cx="19" cy="18" r="3" />
+            <path d="M8 6h9a3 3 0 0 1 0 6H7a3 3 0 0 0 0 6h9" /></svg
+          ><span>Distance<b id="statDistance">—</b></span>
+        </div>
+        <div>
+          <svg viewBox="0 0 24 24"><path d="m2 17 7-7 5 5 8-10m-8 0h8v8" /></svg
+          ><span>Ascent<b id="statUp">—</b></span>
+        </div>
+        <div>
+          <svg viewBox="0 0 24 24"><path d="m2 6 7 7 5-5 8 10m-8 0h8v-8" /></svg
+          ><span>Descent<b id="statDown">—</b></span>
+        </div>
+        <div>
+          <svg viewBox="0 0 24 24">
+            <path d="m1 19 9-15 5 8 3-4 5 11ZM7 9l3 2 3-2" /></svg
+          ><span>High point<b id="statHigh">—</b></span>
+        </div>
+      </div>
+      <div class="trailGrid">
+        <div class="trailCard profileCard">
+          <div class="trailBar">
+            <h2>Route overview</h2>
+            <button class="miniAction" id="fitTrail">
+              <svg viewBox="0 0 24 24">
+                <path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6" /></svg
+              >Fit
+            </button>
+          </div>
+          <div
+            id="trailInset"
+            class="inset"
+            aria-label="Trail overview map"
+          ></div>
+          <div class="trailBar chartHeading">
+            <h2>Elevation</h2>
+            <output id="cursorStats"></output>
+          </div>
+          <div
+            id="elevationPlot"
+            tabindex="0"
+            role="slider"
+            aria-label="Position along trail"
+            aria-valuemin="0"
+            aria-valuemax="100"
+            aria-valuenow="0"
+          >
+            <svg
+              id="heightGraph"
+              viewBox="0 0 1000 160"
+              preserveAspectRatio="none"
+              aria-hidden="true"
+            ></svg>
+            <span id="axisHigh" aria-hidden="true"></span
+            ><span id="axisLow" aria-hidden="true"></span>
+            <div id="heightCursor"></div>
+            <span id="noHeight"></span>
+          </div>
+          <div class="trailBar chartAxis">
+            <span id="profileStart"></span><span id="segmentAt"></span
+            ><span id="profileEnd"></span>
+          </div>
+          <div id="segmentTabs" aria-label="Choose an elevation segment"></div>
+          <p id="profileHint">
+            Slide along the chart to follow the route on the map.
+          </p>
+        </div>
+        <div class="trailSide">
+          <section class="trailCard">
+            <div class="trailBar">
+              <h2>Waypoints <span id="pointCount"></span></h2>
+              <button
+                id="addWaypoint"
+                aria-label="Add photo waypoint"
+                class="primary"
+              >
+                <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" /></svg>Add
+                photo
+              </button>
+            </div>
+            <div id="waypointList"></div>
+          </section>
+          <section class="trailCard">
+            <h2>Trail details</h2>
+            <div id="trailNotes"></div>
+          </section>
+          <section class="trailCard">
+            <h2>Comments <span id="commentCount"></span></h2>
+            <form id="commentForm">
+              <textarea
+                id="commentText"
+                aria-label="Add a trail comment"
+                placeholder="Add a comment…"
+                required
+                maxlength="1500"
+                rows="2"
+              ></textarea
+              ><button class="primary" type="submit">Post</button>
+            </form>
+            <div id="commentList"></div>
+          </section>
+        </div>
+      </div>
+      <div id="trailStatus" hidden role="status">
+        <span id="trailMessage"></span
+        ><button id="trailDismiss" aria-label="Dismiss">×</button>
+      </div>
+    </div>
+  </section>
+  <dialog id="photoEditor" aria-labelledby="photoTitle">
+    <div class="row">
+      <h2 id="photoTitle">Photo waypoint</h2>
+      <button class="link" id="photoCancel" type="button">Cancel</button>
+    </div>
+    <form id="photoForm">
+      <div id="pointLocation">
+        <div
+          id="pointMap"
+          class="inset"
+          aria-label="Place a photo waypoint"
+        ></div>
+        <p id="locationHint">
+          Tap the map or drag the pin to place your photo.
+        </p>
+        <output id="pointCoords"></output>
+        <label
+          >Waypoint name<input
+            id="pointName"
+            maxlength="100"
+            placeholder="Creek crossing"
+        /></label>
+      </div>
+      <label
+        >Photo<input id="pointPhoto" type="file" accept="image/*" required
+      /></label>
+      <img id="photoPreview" alt="Selected photo" hidden />
+      <p id="photoPrivacy"></p>
+      <p id="photoIssue" role="alert"></p>
+      <button class="primary wide" id="photoSave">Save waypoint</button>
+    </form>
+  </dialog>
   <section class="screen" id="drivesPage" hidden>
     <div class="shell">
       <div class="row">
@@ -2577,7 +2759,9 @@
                       (29.18 - y / 10000).toFixed(5) +
                       '" lon="' +
                       (-81.823 + x / 10000).toFixed(5) +
-                      '"/>',
+                      '"><ele>' +
+                      Math.round(25 + 12 * Math.sin(x / 47) + y / 24) +
+                      "</ele></trkpt>",
                   )
                   .join("") +
                 "</trkseg>",
@@ -2898,6 +3082,7 @@
     $("units").value =
       localStorage.getItem("fieldbook-distance") === "mi" ? "mi" : "km";
     $("units").onchange = () => {
+      trailView.units();
       if (selected?.course)
         $("trailLength").textContent = measure(selected.course.total / 1000);
       if (editing()) updateDraft();
@@ -3147,6 +3332,7 @@
       }
       await display("trails", route);
     }
+    const trailView = setupTrailPage();
     const pages = {
       home: "landing",
       library: "trailsPage",
@@ -3279,6 +3465,7 @@
       localStorage.setItem("fb-layer", mode);
       mapTools.syncLayer(pref);
       $("notice").textContent = "";
+      trailView.layer();
       setTiles(world, pref);
       setTiles(detail, pref);
       showDetail();
@@ -3355,6 +3542,7 @@
       });
     }
     function switchScreen(key, next) {
+      if (surface === "trailPage") trailView.close();
       mapTools.reset();
       if (watch !== null) {
         stopGPS();
@@ -3370,7 +3558,13 @@
         if (k === key) $(k).setAttribute("aria-current", "page");
         else $(k).removeAttribute("aria-current");
       }
-      for (const id of ["landing", "atlas", "drivesPage", "trailsPage"])
+      for (const id of [
+        "landing",
+        "atlas",
+        "drivesPage",
+        "trailsPage",
+        "trailPage",
+      ])
         $(id).hidden = id !== next;
       main.hidden = next !== "review";
       $("atlas").hidden = !["browse", "plan", "recording"].includes(next);
@@ -3680,6 +3874,7 @@
           : info.match(/Access: [^\n]*/)?.[0] || "Access unverified"
         : "No readable track. Open Details for this trail.";
       guideLayer.clearLayers();
+      trailView.addMapPhotos(r, guideLayer);
       if (!course.total) return;
       const lines = course.ordered;
       L.polyline(lines, {
@@ -3750,11 +3945,9 @@
         );
     };
     $("trailDetails").onclick = () =>
-      reviewTrail(
-        selected.r,
-        selected.log ? "drives" : "atlasNav",
-        selected.log,
-      );
+      selected.log
+        ? reviewTrail(selected.r, "drives", selected.log)
+        : trailView.open(selected.r, "atlasNav");
     $("navigateDetail").onclick = () => {
       if (!route) return;
       if (displayedLog && detailSeg.length) {
@@ -3779,18 +3972,32 @@
             await res.text(),
             "application/xml",
           );
-          return [...xml.querySelectorAll("trkseg,rte")]
+          const data = [...xml.querySelectorAll("trkseg,rte")]
             .map((seg) => {
               const pts = [...seg.querySelectorAll("trkpt,rtept")];
               return pts
-
-                .map((p) => [
-                  Number(p.getAttribute("lat") || "NaN"),
-                  Number(p.getAttribute("lon") || "NaN"),
-                ])
+                .map((p) => {
+                  const elevation = p.querySelector("ele")?.textContent.trim();
+                  const h = elevation ? Number(elevation) : NaN;
+                  const coordinate = [
+                    Number(p.getAttribute("lat") || "NaN"),
+                    Number(p.getAttribute("lon") || "NaN"),
+                  ];
+                  // Leaflet coerces a null altitude to zero.
+                  if (Number.isFinite(h)) coordinate.push(h);
+                  return coordinate;
+                })
                 .filter(([y, x]) => Math.abs(y) <= 90 && Math.abs(x) <= 180);
             })
             .filter((s) => s.length > 1);
+          data.waypoints = [...xml.querySelectorAll("wpt")]
+            .map((p) => ({
+              lat: Number(p.getAttribute("lat") || "NaN"),
+              lon: Number(p.getAttribute("lon") || "NaN"),
+              name: p.querySelector("name")?.textContent?.trim() || "",
+            }))
+            .filter((w) => Math.abs(w.lat) <= 90 && Math.abs(w.lon) <= 180);
+          return data;
         })().catch(() => {
           tracks.delete(r.id);
           return [];
@@ -3829,9 +4036,20 @@
             .filter(Boolean)
             .join(" · ");
       label.append(sub);
+      const cover = trailView.cover(r);
+      if (cover && !personal) {
+        const img = new Image();
+        img.className = "routePhoto";
+        img.alt = "";
+        img.loading = "lazy";
+        img.src = media("trails", r, cover) + "?thumb=600x0";
+        img.onerror = () => img.remove();
+        b.append(img);
+      }
       b.append(label);
       el.append(b);
-      b.onclick = () => (personal ? reviewTrail(r, "drives") : openTrail(r));
+      b.onclick = () =>
+        personal ? reviewTrail(r, "drives") : trailView.open(r, page);
     }
     async function loadCollection(rows, drawLines) {
       const id = ++loadId;
@@ -3848,6 +4066,7 @@
           const color = palette[i % 4];
           if (drawLines) {
             const open = () => selectTrail(r, segs);
+            trailView.addMapPhotos(r, routesLayer);
             const display = segs.map((s) =>
               s.filter(
                 (_, i) =>
@@ -3886,7 +4105,7 @@
                   ? "myDrives"
                   : "results",
             ).children[i];
-            if (!b) continue;
+            if (!b || b.querySelector(".routePhoto")) continue;
             const bounds = L.latLngBounds(segs),
               c = bounds.getCenter(),
               scale =
@@ -4582,7 +4801,8 @@
         if (r) await choose(r.id);
         else if (!route) await choose("");
         else showPage("library");
-      } else if (page === "home" || page === "library") renderLists();
+      } else if (surface === "trailPage") trailView.refresh();
+      else if (page === "home" || page === "library") renderLists();
       else if (surface === "drivesPage") renderDrives();
       else if (surface === "browse" && !selected) openWorld();
     }
@@ -4815,7 +5035,17 @@
           title = document.createElement("strong"),
           detail = document.createElement("small");
         const file = job.fields.gpx;
-        title.textContent = job.fields.name || "Drive · " + job.fields.date;
+        const kind = job.fields.kind;
+        title.textContent = kind
+          ? {
+              cover: "Cover photo",
+              waypoint: "Photo waypoint",
+              comment: "Comment",
+            }[kind] +
+            " · " +
+            (state.routes.find((r) => r.id === job.fields.trail)?.name ||
+              "Trail")
+          : job.fields.name || "Drive · " + job.fields.date;
         detail.textContent =
           uploadErrors.get(job.key) ||
           (signInRequired
@@ -4953,6 +5183,8 @@
           (saved ? saved + " " : "") + $("outbox").textContent + " " + reason,
         );
       } else if (saved) msg(saved, true);
+      if (surface === "trailPage" && (saved || failed))
+        trailView.notice($("status").textContent);
     }
     async function enqueue(path, fields) {
       const actor = state.actor,
@@ -4989,7 +5221,8 @@
       $("retry").hidden = false;
       queued(submitted);
       msg(key === job.key ? "Queued on this device." : "Retrying this upload…");
-      if (sequence === reviewSequence) queuedReview = { sequence, key };
+      if (!fields.kind && sequence === reviewSequence)
+        queuedReview = { sequence, key };
       await drain(key);
     }
     $("create").onsubmit = wrap(async () => {

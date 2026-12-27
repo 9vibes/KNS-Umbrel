@@ -73,3 +73,47 @@ assert.notEqual(
 );
 assert.equal((await api("garage")).routes.length, 2);
 console.log("Private GPX import, retry and same-name second trail passed");
+
+// A solid-color 8 px JPEG keeps this test independent of camera files.
+const jpeg = Buffer.from(
+  "/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8UHRofHh0aHBwgJC4nICIsIxwcKDcpLDAxNDQ0Hyc5PTgyPC4zNDL/2wBDAQkJCQwLDBgNDRgyIRwhMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjL/wAARCAAIAAgDASIAAhEBAxEB/8QAFQABAQAAAAAAAAAAAAAAAAAAAAH/xAAUEAEAAAAAAAAAAAAAAAAAAAAA/8QAFQEBAQAAAAAAAAAAAAAAAAAABAX/xAAUEQEAAAAAAAAAAAAAAAAAAAAA/9oADAMBAAIRAxEAPwCADpj/2Q==",
+  "base64",
+);
+for (const kind of ["comment", "cover", "waypoint"]) {
+  const changeKey = randomUUID().replaceAll("-", "");
+  const form = new FormData();
+  for (const [field, value] of Object.entries({
+    author: actor,
+    trail: original,
+    kind,
+    text: "Lookout",
+    lat: "38.575",
+    lon: "-109.555",
+    distance_from_start: "710",
+  }))
+    form.append(field, value);
+  if (kind !== "comment")
+    form.append(
+      "photos",
+      new Blob([jpeg], { type: "image/jpeg" }),
+      "point.jpg",
+    );
+  const save = () => api("garage/" + original, "PUT", form, changeKey);
+  const created = await save();
+  assert(created.id);
+  assert.equal((await save()).id, created.id);
+}
+const { routes, waypoints, comments } = await api("garage");
+const trail = routes.find((r) => r.id === original);
+assert.equal(trail.public, false);
+assert.equal(trail.photos.filter((name) => name.startsWith("fb")).length, 1);
+assert.equal(waypoints.length, 1);
+assert.equal(waypoints[0].photos.length, 1);
+assert.equal(waypoints[0].trail, original);
+assert.equal(waypoints[0].lat, 38.575);
+assert.equal(comments.length, 1);
+assert.equal(comments[0].text, "Lookout");
+assert.equal(comments[0].trail, original);
+console.log(
+  "Trail cover, photo waypoint and comment with repeated saves passed",
+);
