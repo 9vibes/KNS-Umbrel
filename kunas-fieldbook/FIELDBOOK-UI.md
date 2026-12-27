@@ -14,6 +14,12 @@ Parse decimal and degrees, minutes and seconds (DMS) coordinates on the device. 
 
 A driver can explicitly send a place name via the server's search endpoint to [OpenStreetMap Nominatim](https://nominatim.openstreetmap.org/). Do not send keystrokes, trail lists or coordinates to the geocoder. Online map layers remain a separate preference.
 
+## Pending uploads
+
+Keep Fieldbook's login and search cookie names separate from Wanderer's on a shared host. When a server rejects an upload with a 401, stop the batch and offer **Sign in again**. Resume only the authenticated driver's uploads.
+
+The profile shows the current driver's pending trail and drive uploads with their local timestamps, failure details and a GPX export when available. Preserve the original bytes and operation key when retrying. Only match submissions from the same driver with the same endpoint, fields, file names and contents. A new import should be able to save independently while another is pending.
+
 ## Map credit
 
 [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright), data under [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). The locally drawn ocala.svg uses an extract from 2026-12-27 for 29.11–29.21 N and 81.91–81.70 W. Coordinates are linearly projected and the SVG is aligned with the GPX preview. No external map requests are required on the driver page.

@@ -3,7 +3,7 @@ id: kunas-fieldbook
 name: Fieldbook
 tagline: Map, plan and record private off-road trails
 category: productivity
-version: "0.5.0"
+version: "0.5.2"
 port: 28117
 storage:
   dataRoot: data
@@ -39,12 +39,13 @@ gallery:
   - https://raw.githubusercontent.com/9vibes/KNS-Umbrel/master/kunas-fieldbook/sign-in.png
   - https://raw.githubusercontent.com/9vibes/KNS-Umbrel/master/kunas-fieldbook/home.png
 releaseNotes: >-
-  Search directly on Map and Plan. Paste decimal coordinates or degrees,
-  minutes and seconds, find a saved trail or choose Search places online.
-  Preview a pin and use Start here or Add point to draw through exact locations.
-  Layers, My location, Fit and zoom are grouped on the right.
-  Collapse the floating panel to see more of your route.
-  Update in place to keep existing accounts, trails and logs.
+  Fieldbook now keeps its login separate from Wanderer on the same Umbrel.
+  After updating, open the same address in the same browser and sign in
+  to your existing Fieldbook account to resume pending uploads.
+  Fixed a GPX import bug that could skip a new trail while retrying a pending upload.
+  Retrying the same pending file and details now reuses its original upload.
+  Tap your initial to see pending uploads, check the reason for a failure or export a GPX.
+  Check Trails and your profile before importing a missing file again.
 dependencies: []
 path: ""
 defaultUsername: ""

@@ -42,6 +42,18 @@ Coordinate conversion and saved trail matching happen locally. Only **Search pla
 
 Open **Plan** and choose **Draw trail** or **Import GPX**. Use the search bar for exact coordinates or tap the crosshair for your current position. When drawing, tap two or more points, undo any mistakes and tap **Finish**. Fieldbook connects points with straight lines. Review the surface, difficulty and access information before saving privately. You can browse saved trails on Map while an unfinished drawing stays in Plan.
 
+## Recover a pending GPX
+
+**After upgrading from 0.5.0, sign in to Fieldbook once more.** Fieldbook now uses its own sign-in and search cookie names so that running Wanderer on another port of the same Umbrel does not replace your login.
+
+Keep your original GPX and the browser data on the device you used to import it. Open Fieldbook at the same address, sign in with the same driver account and tap your initial. A ring around it means an upload is pending.
+
+- Check **Trails** first. A previous retry may already have saved the trail.
+- If your session expired, choose **Sign in again** and use the same driver account. Fieldbook retries your pending uploads automatically.
+- If your GPX is pending, **Export GPX** saves a local copy of the original track. **Retry uploads** uses the original upload keys. Reopening Fieldbook while connected also retries pending uploads.
+- If the trail is missing from both places, import your original GPX again in **Plan**. An older version could skip a new file when retrying an unrelated upload.
+- Check the reason beside a failed upload. A different track can be saved while the first one is pending, even if both files have the same name. Changing a trail's details creates a separate submission.
+
 ## My drives
 
 **Drives** groups your own drawn trails, GPS recordings and logged drives by trail. Use **Driven** or **Drawn** to filter them. A trail can qualify for both. Imports without drive logs stay in Map and Trails. An existing trail with a drive log opens its history. Select **View track** on a recording, then **Map recording** to see that drive's actual GPX. Use **Show plan** to return to the planned line.
@@ -69,8 +81,8 @@ From this directory in a fresh checkout on Linux AMD64 with Git and Docker, run 
 
 ```sh
 sh source/prepare.sh
-docker build -t ghcr.io/9vibes/kunas-fieldbook:0.5.0 source/context
+docker build -t ghcr.io/9vibes/kunas-fieldbook:0.5.2 source/context
 bash source/smoke.sh
 ```
 
-The [build workflow](../.github/workflows/fieldbook.yml) checks startup and restart before publishing. Store installs pull the image pinned in docker-compose.yml.
+The [build workflow](../.github/workflows/fieldbook.yml) checks startup, private GPX import, retries and restart before publishing. Store installs pull the image pinned in docker-compose.yml.
