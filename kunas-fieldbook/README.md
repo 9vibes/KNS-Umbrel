@@ -46,11 +46,18 @@ Open **Trails** and tap a saved trail. Use **Add cover** to choose a title image
 
 Slide a finger across **Elevation** or move your mouse over the chart. The blue dot follows that distance on the overview map. Select a segment to focus the map and see its distance, ascent, descent and high point. Heights come from the GPX. Gaps between segments contribute no distance or climb. Where the track has no heights, you can still follow distance on the map.
 
-1. Move the dot to a spot you want to mark.
-2. Under **Waypoints**, tap **Add photo**. Tap the map or drag the pin to adjust the location.
-3. Name the waypoint, pick an image and tap **Save waypoint**. Tap the photo pin on either map to open the image.
+### Mark a spot with a photo
 
-Fieldbook saves a resized JPEG without the camera's location tags. The waypoint stores the location you picked. Review your trail's sharing settings before adding images or comments. To leave a note about the trail, write it under **Comments** and tap **Post**. Pending saves retry when you reconnect with the same account and browser. If your phone cannot open a photo offline, keep the photo editor open until the preview loads on reconnect, then save it.
+1. Under **Waypoints**, tap **Add photo** and choose a picture. Fieldbook reads the photo’s GPS on your device and moves the pin to that location. If the photo has no usable GPS, the pin starts at the blue dot you selected on the elevation chart.
+2. Check the coordinates. Tap the map or drag the pin to adjust it. **Trail point** moves the pin back to the chart position. **Photo GPS** returns it to the photo location. A warning appears more than 150 m from the trail. You can still save an off-trail waypoint.
+3. Name the waypoint. Tap the camera icon to choose a symbol or search for one. Try “camp”, “water crossing” or “4x4”.
+4. Tap **Save waypoint**. Tap the photo pin on the overview or full map to open it.
+
+![Pin placed from a sample photo](waypoint.png)
+
+Fieldbook saves the final pin, name, icon and a resized JPEG without the original camera metadata. The original file stays on your device. The selected location can reveal where a photo was taken. Check the pin and your trail’s sharing settings before saving. Online map layers request tiles for the visible area. Use **Local grid** to keep the area private from tile providers.
+
+To leave a note about the trail, write it under **Comments** and tap **Post**. Pending saves retry when you reconnect with the same account and browser. If your phone cannot open a photo offline, keep the photo editor open until the preview loads on reconnect, then save it.
 
 ## Plan a trail
 
@@ -95,8 +102,8 @@ From this directory in a fresh checkout on Linux AMD64 with Git and Docker, run 
 
 ```sh
 sh source/prepare.sh
-docker build -t ghcr.io/9vibes/kunas-fieldbook:0.6.1 source/context
+docker build -t ghcr.io/9vibes/kunas-fieldbook:0.7.0 source/context
 bash source/smoke.sh
 ```
 
-The [build workflow](../.github/workflows/fieldbook.yml) checks elevation calculations, startup, private GPX import, photo waypoints, covers, comments, retries and restart before publishing. Store installs pull the image pinned in docker-compose.yml.
+The [build workflow](../.github/workflows/fieldbook.yml) checks elevation calculations, startup, private GPX import, photo GPS, waypoint icons, covers, comments, retries and restart before publishing. Store installs pull the image pinned in docker-compose.yml.

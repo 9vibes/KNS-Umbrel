@@ -18,7 +18,11 @@ A driver can explicitly send a place name via the server's search endpoint to [O
 
 Open a saved trail from Home, Trails or the map detail button. Keep the title readable over a cover photo or the bundled mountain illustration. The overview map and elevation chart share one cursor. Touch, pointer, scroll wheel and keyboard controls move the cursor by distance. A segment selection changes the map bounds and the statistics. Keep missing elevation samples and segment boundaries visible as gaps.
 
-Use the same layer preference as Map for the overview and photo picker. Place a photo at the cursor by default and let the driver move its pin. Show photo markers in the overview and on the full map. Re-encode the image on the device so its original metadata stays off the server. Store comments, cover changes and photo waypoints through the driver's existing upload queue.
+Use the same layer preference as Map for the overview and photo picker. The photo picker reads embedded GPS on the device and shows the selected coordinates before saving. Use the chart cursor when the image has no usable location. A manual adjustment during the read takes priority. Keep the photo location and trail point available as shortcuts. Show the selected icon on the movable pin, in the waypoint list and on photo markers in both maps. Re-encode the image on the device so its original metadata stays off the server. Store comments, cover changes and photo waypoints through the driver's existing upload queue.
+
+## Waypoint assets
+
+The driver page uses the existing [ExifReader 4.55.1](https://github.com/mattiasw/ExifReader/tree/v4.55.1) library under MPL 2.0. [Font Awesome Free](https://fontawesome.com/license/free) by Fonticons, Inc. supplies the solid icon font under the SIL OFL. The build copies the locked packages’ browser assets and license notices to `/waypoints/` and generates the search catalog from the supported Wanderer names. Use Node 24 with `npm run dev` or `npm run build` to generate them. The picker needs no external script, font or geocoder.
 
 ## Pending uploads
 

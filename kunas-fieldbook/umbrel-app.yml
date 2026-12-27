@@ -3,7 +3,7 @@ id: kunas-fieldbook
 name: Fieldbook
 tagline: Map, plan and record private off-road trails
 category: productivity
-version: "0.6.1"
+version: "0.7.0"
 port: 28117
 storage:
   dataRoot: data
@@ -35,17 +35,18 @@ repo: https://github.com/9vibes/KNS-Umbrel
 support: https://github.com/9vibes/KNS-Umbrel/issues
 gallery:
   - https://raw.githubusercontent.com/9vibes/KNS-Umbrel/master/kunas-fieldbook/detail.png
+  - https://raw.githubusercontent.com/9vibes/KNS-Umbrel/master/kunas-fieldbook/waypoint.png
   - https://raw.githubusercontent.com/9vibes/KNS-Umbrel/master/kunas-fieldbook/planner.png
   - https://raw.githubusercontent.com/9vibes/KNS-Umbrel/master/kunas-fieldbook/layers.png
-  - https://raw.githubusercontent.com/9vibes/KNS-Umbrel/master/kunas-fieldbook/coordinates.png
   - https://raw.githubusercontent.com/9vibes/KNS-Umbrel/master/kunas-fieldbook/sign-in.png
 releaseNotes: >-
-  Tap a saved trail in Trails to see its cover, map, elevation and comments.
-  Slide across the chart to move the blue dot on the map, or select a segment
-  to see its climb and descent. Elevation comes from the GPX.
-  Choose Add photo to place a waypoint at the dot. Drag the pin to adjust it.
-  Tap photo pins on the overview or full map to open them.
-  Drive history, GPX export and share links are under Drive log & sharing.
+  Choose Add photo on a trail to place a waypoint using the photo’s GPS.
+  Tap the map or drag the pin to adjust it. Without GPS, the pin starts
+  at the selected point on the trail. Search over 1,300 icons or pick a
+  shortcut for camp, water, fuel or a hazard. Your icon appears in the
+  waypoint list and on both maps. Fieldbook reads GPS on your device
+  and removes camera metadata before uploading the photo. Check the
+  selected location before saving, especially on shared trails.
 dependencies: []
 path: ""
 defaultUsername: ""
