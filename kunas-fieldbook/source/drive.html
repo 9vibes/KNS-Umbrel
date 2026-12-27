@@ -8,6 +8,8 @@
   <link rel="icon" href="/fieldbook.svg" />
   <link rel="apple-touch-icon" href="/fieldbook.png" />
   <meta name="theme-color" content="#ffffff" />
+  <link rel="stylesheet" href="/leaflet/leaflet.css" />
+  <script src="/leaflet/leaflet.js"></script>
   <style>
     * {
       box-sizing: border-box;
@@ -687,7 +689,7 @@
       }
     }
     #results {
-      max-height: 48dvh;
+      max-height: none;
       overflow: auto;
       margin-top: 14px;
     }
@@ -759,6 +761,369 @@
         padding-bottom: 20px;
       }
     }
+    .screen,
+    #atlas {
+      height: calc(100dvh - 66px);
+      overflow: auto;
+      background: #f4f6fa;
+      position: relative;
+    }
+    .shell {
+      max-width: 1060px;
+      margin: auto;
+      padding: 34px 30px 72px;
+    }
+    .shell h2 {
+      font-size: 24px;
+      letter-spacing: -0.9px;
+    }
+    .shell small {
+      font-size: 11px;
+      font-weight: 750;
+      letter-spacing: 1px;
+      color: #596580;
+    }
+    .hero {
+      background:
+        linear-gradient(95deg, #fff 12%, #ffffffeb 30%, #fff0 71%),
+        url(/ocala.svg) center/cover,
+        #e4eedc;
+      border: 1px solid white;
+      border-radius: 24px;
+      position: relative;
+      margin: 22px 0 14px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      padding: 42px;
+    }
+    .hero > div {
+      position: relative;
+      z-index: 1;
+    }
+    .hero svg {
+      position: absolute;
+      width: 55%;
+      height: 94%;
+      top: 3%;
+      right: 0;
+    }
+    .hero h2 {
+      font-size: clamp(36px, 5vw, 60px);
+      line-height: 1.01;
+      letter-spacing: -0.055em;
+      margin: 12px 0 26px;
+    }
+    .hero small {
+      color: #315dcc;
+    }
+    .actions,
+    .metrics {
+      display: flex;
+      gap: 9px;
+      flex-wrap: wrap;
+    }
+    .actions button,
+    .metrics button {
+      border-radius: 24px;
+      min-height: 44px;
+      padding: 10px 18px;
+    }
+    .actions i {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #db465a;
+    }
+    .metrics {
+      margin-bottom: 30px;
+    }
+    .metrics button {
+      flex: 1;
+      min-height: 66px;
+      border-radius: 16px;
+      color: #52617b;
+    }
+    .metrics b {
+      color: var(--ink);
+      font-size: 21px;
+    }
+    .cards {
+      display: grid;
+      gap: 12px;
+      grid-template-columns: repeat(auto-fill, minmax(min(270px, 100%), 1fr));
+      margin-top: 14px;
+    }
+    .cards button {
+      justify-content: start;
+      text-align: left;
+      white-space: normal;
+      overflow-wrap: anywhere;
+      min-height: 104px;
+      padding: 12px;
+      border-radius: 17px;
+      gap: 13px;
+      font-size: 16px;
+    }
+    .cards span {
+      min-width: 0;
+    }
+    .cards small {
+      display: block;
+      letter-spacing: 0;
+      margin-top: 5px;
+      font-weight: 500;
+      font-size: 12px;
+    }
+    .cards svg {
+      width: 80px;
+      height: 78px;
+      background:
+        radial-gradient(#cbd6e3 1px, transparent 1px) 0 0/10px 10px,
+        #eef3f9;
+      border-radius: 13px;
+    }
+    #search {
+      width: 100%;
+      margin: 20px 0;
+      border-radius: 16px;
+      padding: 15px;
+      font-size: 16px;
+    }
+    #world,
+    #geo {
+      position: absolute;
+      inset: 0;
+      isolation: isolate;
+      z-index: 0;
+      background:
+        radial-gradient(#c6d2df 1px, transparent 1px) 0 0/20px 20px,
+        #eff3f7;
+    }
+    .leaflet-container a {
+      display: inline;
+      font-size: 11px;
+    }
+    .leaflet-container .leaflet-control-attribution {
+      font-size: 10px;
+    }
+    .leaflet-popup-content button {
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
+    .float {
+      position: absolute;
+      z-index: 2;
+      background: #fffffff2;
+      box-shadow: var(--shadow);
+      border-radius: 22px;
+      padding: 6px;
+      backdrop-filter: blur(12px);
+      left: 50%;
+      transform: translateX(-50%);
+      width: max-content;
+      max-width: 96%;
+    }
+    .top {
+      display: flex;
+      top: 14px;
+    }
+    .top button,
+    .top select {
+      border: none;
+      border-radius: 20px;
+      padding: 10px;
+    }
+    .top select {
+      background: #11192b;
+      color: white;
+      width: 104px;
+    }
+    .bottom {
+      bottom: 30px;
+      padding: 12px 17px;
+      width: 368px;
+    }
+    .bottom p {
+      margin: 0 0 9px;
+      font-size: 13px;
+      line-height: 1.4;
+    }
+    .bottom p:empty {
+      display: none;
+    }
+    .bottom button {
+      flex: 1;
+      padding: 10px;
+    }
+    .bottom .link {
+      flex: none;
+    }
+    #notice {
+      color: #994525;
+    }
+    #atlas .leaflet-top {
+      top: 68px;
+    }
+    #atlas .leaflet-bottom.leaflet-left {
+      bottom: 8px;
+    }
+    #name {
+      display: none;
+    }
+    #geoMode {
+      font-size: 12px;
+      padding: 6px;
+      max-width: 88px;
+    }
+    #gpsLink {
+      display: inline;
+      text-decoration: underline;
+      white-space: normal;
+    }
+    nav button {
+      padding: 9px 12px;
+    }
+    nav button.live:after {
+      content: "";
+      background: #fa5060;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+    }
+    @media (max-width: 920px) {
+      .screen,
+      #atlas {
+        height: calc(100dvh - 96px);
+      }
+      .shell {
+        padding: 22px 15px 60px;
+      }
+      .shell h2 {
+        font-size: 21px;
+      }
+      .hero {
+        padding: 25px 16px 18px;
+        margin-top: 16px;
+      }
+      .hero h2 {
+        font-size: 36px;
+      }
+      .hero svg {
+        right: -7%;
+        top: 4%;
+        height: 66%;
+      }
+      .actions {
+        gap: 6px;
+      }
+      .actions button {
+        padding: 9px 12px;
+        flex: 1;
+      }
+      .metrics button {
+        font-size: 12px;
+        flex-direction: column;
+        border-radius: 14px;
+        gap: 1px;
+        padding: 7px;
+      }
+      nav button {
+        font-size: 12px;
+        padding: 7px 9px;
+        gap: 4px;
+      }
+      nav button svg {
+        width: 14px;
+        height: 14px;
+      }
+      .tools {
+        bottom: 23px;
+      }
+      .top button,
+      .top select {
+        padding: 10px 8px;
+        font-size: 12px;
+      }
+      .bottom {
+        bottom: 30px;
+      }
+      #coords,
+      input[type="text"],
+      #title,
+      #note {
+        font-size: 16px;
+      }
+    }
+    @media (max-width: 389px) {
+      nav button svg {
+        display: none;
+      }
+      nav button {
+        padding: 8px 10px;
+      }
+      .actions button {
+        padding: 9px;
+      }
+      .top select {
+        width: 88px;
+      }
+    }
+    #startGPS:before {
+      content: "";
+      background: #db465a;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+    }
+    #welcome {
+      overflow-wrap: anywhere;
+    }
+    #landing .row > div {
+      min-width: 0;
+    }
+    #results button {
+      margin: 0;
+    }
+    #geo .leaflet-control-attribution,
+    #world .leaflet-control-attribution {
+      max-width: 100%;
+      white-space: normal;
+    }
+    #atlas .leaflet-control-scale {
+      bottom: 12px;
+    }
+    #atlas .leaflet-control-zoom {
+      border: 0;
+      border-radius: 14px;
+      overflow: hidden;
+      box-shadow: var(--shadow);
+    }
+    #atlas .leaflet-control-zoom a {
+      display: block;
+    }
+    #atlas .leaflet-control-zoom a span {
+      font-size: 20px;
+    }
+    #atlas .leaflet-bottom.leaflet-left {
+      bottom: 0;
+    }
+    #atlas .leaflet-control-scale-line {
+      font-size: 9px;
+    }
+    #atlas .leaflet-control-scale-line:nth-child(2) {
+      display: none;
+    }
+    @media (max-width: 920px) {
+      #atlas .leaflet-control-scale {
+        display: none;
+      }
+      #geo .leaflet-control-attribution {
+        font-size: 9px;
+      }
+      #geo .leaflet-control-attribution a {
+        font-size: 9px;
+      }
+    }
   </style>
   <header>
     <div class="brand">
@@ -766,6 +1131,40 @@
       <h1 id="name">Pine scrub loop</h1>
     </div>
     <nav aria-label="Workspace">
+      <button id="home">
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+        >
+          <path d="M3 10 12 3l9 7v11h-6v-7H9v7H3Z" /></svg
+        >Home
+      </button>
+      <button id="atlasNav">
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+        >
+          <circle cx="12" cy="12" r="9" />
+          <path d="m16 8-3 5-5 3 3-5Z" /></svg
+        >Map
+      </button>
+      <button id="library">
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z" /></svg
+        >Trails
+      </button>
       <button id="planner" class="active">
         <svg
           viewBox="0 0 24 24"
@@ -792,26 +1191,148 @@
           <path d="M3 11l2-6h14l2 6v8h-3v-2H6v2H3zM3 11h18M7 14h1m8 0h1" /></svg
         >Drives
       </button>
-      <button id="library">
-        <svg
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="1.8"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-          aria-hidden="true"
-        >
-          <path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z" /></svg
-        >Library
-      </button>
     </nav>
     <div class="row">
       <span id="net">Connecting</span><button id="account">Sign in</button>
     </div>
   </header>
-  <main>
+  <section id="landing" class="screen" hidden>
+    <div class="shell">
+      <div class="row">
+        <div>
+          <small>FIELD GUIDE</small>
+          <h2 id="welcome">Your next drive</h2>
+        </div>
+        <button id="allMap">Open map ↗</button>
+      </div>
+      <div class="hero">
+        <div>
+          <small>TRAIL PLANNER</small>
+          <h2>Choose your<br />own line.</h2>
+          <div class="actions">
+            <button class="primary" id="startPlan">＋ Plan a trail</button
+            ><button id="startGPS">Record GPS</button>
+          </div>
+        </div>
+        <svg viewBox="0 0 330 200" fill="none" aria-hidden="true">
+          <path
+            d="M15 149L59 124 97 138 128 84 176 66 198 94 241 75 276 26"
+            stroke="white"
+            stroke-width="10"
+          />
+          <path
+            d="M15 149L59 124 97 138 128 84 176 66 198 94 241 75 276 26"
+            stroke="#386cf3"
+            stroke-linejoin="round"
+            stroke-width="5"
+          />
+          <circle
+            cx="15"
+            cy="149"
+            r="8"
+            fill="#11192b"
+            stroke="white"
+            stroke-width="3"
+          />
+          <circle
+            cx="276"
+            cy="26"
+            r="9"
+            fill="#386cf3"
+            stroke="white"
+            stroke-width="3"
+          />
+        </svg>
+      </div>
+      <div class="metrics">
+        <button id="openTrails"><b id="totalTrails">0</b>Saved trails</button
+        ><button id="openDrives"><b id="totalLogs">0</b>Drive logs</button
+        ><button id="import">↑ Import GPX</button>
+      </div>
+      <div class="row">
+        <h2>Recent trails</h2>
+        <button class="link" id="seeAll">View all →</button>
+      </div>
+      <div id="recent" class="cards"></div>
+      <p id="syncHome"></p>
+    </div>
+  </section>
+  <section class="screen" id="trailsPage" hidden>
+    <div class="shell">
+      <div class="row">
+        <h2>Trails</h2>
+        <button class="primary" id="planHere">＋ New trail</button>
+      </div>
+      <input
+        id="search"
+        type="search"
+        placeholder="Search trails or conditions"
+        aria-label="Search trails"
+      />
+      <div class="row">
+        <small id="matches"></small
+        ><button class="link" id="mapList">View on map ↗</button>
+      </div>
+      <div id="results" class="cards"></div>
+    </div>
+  </section>
+  <section id="atlas" hidden>
+    <div id="world"></div>
+    <div class="float top">
+      <select id="layer" aria-label="Map layer">
+        <option value="grid">Local grid</option>
+        <option value="street">Street</option>
+        <option value="topo">Topo</option></select
+      ><button id="where" aria-label="Find coordinates">⌖ Go to</button
+      ><button id="locate">◎ Locate</button><button id="extent">Fit</button>
+    </div>
+    <div class="float bottom">
+      <div class="row">
+        <strong id="atlasTitle">My trails</strong
+        ><button class="link" id="atlasList">Trails →</button>
+      </div>
+      <p id="readout" role="status"></p>
+      <p id="notice"></p>
+      <div class="actions" id="idle">
+        <button class="primary" id="drawNew">＋ Draw trail</button
+        ><button id="gps"><i></i> Record GPS</button>
+      </div>
+      <div class="actions" id="editing" hidden>
+        <button id="discard">Discard</button><button id="undo">Undo</button
+        ><button id="pause">Pause</button
+        ><button class="primary" id="finish">Finish</button>
+      </div>
+    </div>
+  </section>
+  <dialog id="goDialog">
+    <form id="goForm">
+      <div class="row">
+        <h2>Go to coordinates</h2>
+        <button type="button" class="link" id="goClose">Close</button>
+      </div>
+      <label
+        >Latitude, longitude<input
+          required
+          id="coords"
+          placeholder="38.5733, -109.5498"
+      /></label>
+      <p id="badCoords"></p>
+      <button class="wide primary">Center map</button>
+    </form>
+  </dialog>
+  <dialog id="permission">
+    <h2>Online maps</h2>
+    <p>
+      Street and topo maps request tiles from OpenStreetMap or OpenTopoMap. The
+      provider can see your IP address and the area in view. Your GPX files and
+      trail names stay on Fieldbook.
+    </p>
+    <button id="allow" class="primary wide">Use online maps</button
+    ><button class="wide" id="decline">Keep local grid</button>
+  </dialog>
+  <main hidden>
     <section class="map">
+      <div id="geo" hidden></div>
       <svg id="canvas" role="img" aria-label="GPX preview, north up">
         <g id="scene">
           <g id="base"></g>
@@ -820,6 +1341,11 @@
       </svg>
       <div class="badge" id="region">Ocala • synthetic preview</div>
       <div class="tools">
+        <select id="geoMode" aria-label="Route map layer">
+          <option value="grid">Local</option>
+          <option value="street">Street</option>
+          <option value="topo">Topo</option>
+        </select>
         <button id="minus" aria-label="Zoom out">
           <svg
             viewBox="0 0 24 24"
@@ -901,9 +1427,12 @@
       </div>
       <select id="picker" aria-label="Saved routes" hidden></select>
       <div id="edit" class="card">
+        <button class="wide" id="drawRoute">＋ Draw on map</button>
         <form id="create">
           <h2>Route details</h2>
-          <p>Use the sample or import a GPX. Your route starts private.</p>
+          <p>
+            Draw a trail, use the sample or import GPX. Routes start private.
+          </p>
           <label
             >Route name<input
               id="title"
@@ -967,6 +1496,9 @@
           <hr style="border: 0; border-top: 1px solid #ddd; margin: 20px 0" />
           <form id="record">
             <h2>Log a drive</h2>
+            <button type="button" class="wide" id="recordHere">
+              ● Record GPS for this trail
+            </button>
             <label>Drive date<input id="date" type="date" required /></label>
             <label
               >Recorded GPX (optional)<input
@@ -1035,20 +1567,6 @@
       </div>
     </section>
   </main>
-  <dialog id="catalog">
-    <div class="row">
-      <h2>Route library</h2>
-      <button class="link" id="dismiss">Close</button>
-    </div>
-    <label
-      >Find a saved route<input
-        type="search"
-        placeholder="Search by name"
-        id="search"
-    /></label>
-    <div id="results"></div>
-    <button class="wide primary" id="addPlan">Plan a route</button>
-  </dialog>
   <dialog id="profile">
     <div class="row">
       <h2>Driver profile</h2>
@@ -1073,7 +1591,14 @@
     </div>
     <button class="wide primary" id="myRoutes">My routes</button>
     <button class="wide" id="logout">Sign out</button>
-    <p style="text-align:center"><a href="https://github.com/9vibes/KNS-Umbrel/tree/master/kunas-fieldbook" target="_blank" rel="noreferrer">Fieldbook source · Based on Wanderer</a></p>
+    <p style="text-align: center">
+      <a
+        href="https://github.com/9vibes/KNS-Umbrel/tree/master/kunas-fieldbook"
+        target="_blank"
+        rel="noreferrer"
+        >Fieldbook source · Based on Wanderer</a
+      >
+    </p>
   </dialog>
   <dialog id="picture">
     <div class="row">
@@ -1107,7 +1632,7 @@
     "use strict";
     const $ = (id) => document.getElementById(id),
       val = (id) => $(id).value.trim(),
-      msg = (s) => ($("status").textContent = s);
+      msg = (s) => ($("syncHome").textContent = $("status").textContent = s);
     const sample = [
       [
         [60, 220],
@@ -1223,14 +1748,17 @@
       zoom = Math.min(6, Math.max(0.7, zoom * f));
       frame();
     }
-    $("plus").onclick = () => magnify(1.35);
-    $("minus").onclick = () => magnify(1 / 1.35);
-    $("fit").onclick = () => frame(true);
+    $("plus").onclick = () =>
+      $("geo").hidden ? magnify(1.35) : detail.zoomIn();
+    $("minus").onclick = () =>
+      $("geo").hidden ? magnify(1 / 1.35) : detail.zoomOut();
+    $("fit").onclick = () => ($("geo").hidden ? frame(true) : fitDetail());
     $("focus").onclick = () => {
       const expanded = main.classList.toggle("focus");
       $("focus").lastChild.textContent = expanded ? "Show panels" : "Full map";
       main.scrollTop = 0;
       frame(true);
+      requestAnimationFrame(fitDetail);
     };
     canvas.onpointerdown = (e) => {
       drag = [e.clientX, e.clientY, panX, panY, e.target];
@@ -1260,6 +1788,11 @@
     };
     function selectPart(index) {
       active = index;
+      if (!main.hidden && !$("geo").hidden && detailGroup)
+        detailGroup
+          .getLayers()
+          .filter((l) => l instanceof L.Polyline && l.options.interactive)
+          .forEach((l, i) => l.setStyle({ weight: i === index ? 6 : 4 }));
       if (!route) $("segment").selectedIndex = index;
       document.querySelectorAll(".segment").forEach((el, i) => {
         el.classList.toggle("selected", i === index);
@@ -1415,6 +1948,7 @@
       )
         throw Error("Invalid GPX. Choose a track with valid coordinates.");
       if (n !== sequence) return;
+      detailSeg = seg;
       let l = 180,
         r = -180,
         b = 90,
@@ -1442,6 +1976,7 @@
         );
       }
       km = paintMap(seg, xy, c, z, l, r, b, t, kind);
+      if (!main.hidden) showDetail();
       $("kind").textContent = kind;
       if (route) $("region").textContent = route.name + " · " + kind;
       $("length").dataset.km = km;
@@ -1473,10 +2008,6 @@
             (el.textContent =
               (el.id === "length" ? "≈ " : "") + measure(+el.dataset.km)),
         );
-    };
-    $("addPlan").onclick = () => {
-      $("catalog").close();
-      $("new").click();
     };
     $("back").onclick = () => $("profile").close();
     $("myRoutes").onclick = () => {
@@ -1540,6 +2071,8 @@
       encodeURIComponent(file) +
       (shared ? "?share=" + encodeURIComponent(share) : "");
     async function display(type, item) {
+      detailSeg = [];
+      detailGroup?.clearLayers();
       $("path").replaceChildren();
       $("base").replaceChildren();
       $("segmentList").replaceChildren();
@@ -1656,7 +2189,10 @@
         row.className = "log";
         row.id = "d" + log.id;
         $("logs").append(row);
-        if (log.photos?.length) {
+        if (
+          log.photos?.length &&
+          !log.photos[0].startsWith("wanderer_route_placeholder_")
+        ) {
           const img = new Image();
           img.alt = "Obstacle";
           const src = media("summit_logs", log, log.photos[0]);
@@ -1681,40 +2217,792 @@
       }
       await display("trails", route);
     }
-    function catalog() {
-      const filter = val("search").toLowerCase();
-      const rows = (state.routes || []).filter((r) =>
-        r.name.toLowerCase().includes(filter),
+    const pages = {
+      home: "landing",
+      library: "trailsPage",
+      atlasNav: "atlas",
+      planner: null,
+      drives: null,
+    };
+    let page = "",
+      world,
+      detail,
+      detailGroup,
+      detailSeg = [],
+      routesLayer,
+      editLayer,
+      positionLayer,
+      loadId = 0;
+    const tracks = new Map(),
+      tiles = new Map();
+    let pref = shared ? "grid" : localStorage.getItem("fb-layer") || "grid",
+      pendingLayer;
+    const osm =
+      '<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap</a>';
+    function setTiles(map, mode) {
+      if (!map) return;
+      tiles.get(map)?.remove();
+      if (mode === "grid") return;
+      const topo = mode === "topo";
+      const layer = L.tileLayer(
+        topo
+          ? "https://tile.opentopomap.org/{z}/{x}/{y}.png"
+          : "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
+        {
+          referrerPolicy: "origin",
+          maxNativeZoom: topo ? 17 : 19,
+          maxZoom: 21,
+          attribution:
+            osm +
+            (topo
+              ? ' · SRTM · <a href="https://opentopomap.org" target="_blank" rel="noreferrer">© OpenTopoMap CC BY-SA</a>'
+              : ""),
+        },
       );
-      $("results").replaceChildren();
-      for (const entry of rows)
-        button("results", entry.name, async () => {
-          $("catalog").close();
-          panel(false);
-          await choose(entry.id);
-        });
-      if (!rows.length) {
-        $("results").textContent = !state.actor
-          ? "Sign in to see your private routes."
-          : filter
-            ? "No matching routes."
-            : "Your saved routes will appear here.";
-        if (!state.actor)
-          button("results", "Sign in", () => {
-            $("catalog").close();
-            $("login").showModal();
+      layer.on("tileerror", () => {
+        if (map === world)
+          $("notice").textContent =
+            "Some tiles are unavailable. Tracks still work.";
+      });
+      tiles.set(map, layer.addTo(map));
+    }
+    function mapAt(id) {
+      const map = L.map(id, {
+        zoomControl: false,
+        maxZoom: 21,
+        minZoom: 2,
+        attributionControl: false,
+        preferCanvas: true,
+      }).setView([38, -97], 4);
+      L.control.attribution({ prefix: false }).addTo(map);
+      new ResizeObserver(() => map.invalidateSize({ pan: false })).observe(
+        $(id),
+      );
+      setTiles(map, pref);
+      return map;
+    }
+    function changeLayer(mode) {
+      pref = mode;
+      localStorage.setItem("fb-layer", mode);
+      $("layer").value = $("geoMode").value = pref;
+      $("notice").textContent = "";
+      setTiles(world, pref);
+      setTiles(detail, pref);
+      showDetail();
+    }
+    function askLayer(mode) {
+      if (mode !== "grid" && localStorage.getItem("fb-online") !== "yes") {
+        pendingLayer = mode;
+        $("permission").showModal();
+        return;
+      }
+      changeLayer(mode);
+    }
+    $("permission").onclose = () => {
+      $("layer").value = $("geoMode").value = pref;
+    };
+    $("allow").onclick = () => {
+      localStorage.setItem("fb-online", "yes");
+      changeLayer(pendingLayer);
+      $("permission").close();
+    };
+    $("decline").onclick = () => {
+      $("permission").close();
+      changeLayer("grid");
+    };
+    $("layer").value = $("geoMode").value = pref;
+    $("layer").onchange = $("geoMode").onchange = (e) =>
+      askLayer(e.target.value);
+    function showDetail() {
+      if (main.hidden) return;
+      const visible = pref !== "grid" && detailSeg.length;
+      $("geo").hidden = !visible;
+      canvas.hidden = !!visible;
+      $("credit").hidden = !!visible || !ocala;
+      if (!visible) {
+        frame(true);
+        return;
+      }
+      detail ??= mapAt("geo");
+      detail.invalidateSize();
+      detailGroup?.remove();
+      detailGroup = L.featureGroup().addTo(detail);
+      detailSeg.forEach((s, i) => {
+        const points = s.map(([x, y]) => [y, x]);
+        L.polyline(points, {
+          weight: 9,
+          color: "#fff",
+          interactive: false,
+        }).addTo(detailGroup);
+        L.polyline(points, {
+          weight: i === active ? 6 : 4,
+          color: palette[i % 4],
+        })
+          .on("click", () => selectPart(i))
+          .addTo(detailGroup);
+        L.circleMarker(points[0], {
+          radius: 7,
+          color: "white",
+          fillColor: "#11192b",
+          fillOpacity: 1,
+        })
+          .bindTooltip("Segment " + (i + 1))
+          .addTo(detailGroup);
+      });
+      fitDetail();
+    }
+    function fitDetail() {
+      if (!detail || !detailGroup || !detailGroup.getBounds().isValid()) return;
+      const split = innerWidth > 920 && !main.classList.contains("focus");
+      detail.invalidateSize();
+      detail.fitBounds(detailGroup.getBounds(), {
+        animate: false,
+        maxZoom: 17,
+        paddingTopLeft: [split ? $("editor").offsetWidth + 50 : 30, 55],
+        paddingBottomRight: [split ? $("details").offsetWidth + 50 : 30, 85],
+      });
+    }
+    function showPage(key) {
+      if (key !== "atlasNav" && watch !== null) {
+        stopGPS();
+        updateDraft();
+        $("notice").textContent = "Recording paused. Tap Resume to continue.";
+      }
+      if (shared) {
+        panel(key === "drives");
+        return;
+      }
+      page = key;
+      for (const [k, id] of Object.entries(pages)) {
+        if (id) $(id).hidden = k !== key;
+        $(k).classList.toggle("active", key === k);
+        $(k).setAttribute("aria-current", key === k ? "page" : "false");
+      }
+      main.hidden = !!pages[key];
+      if (!main.hidden) {
+        panel(key === "drives");
+        showDetail();
+      }
+      if (key === "atlasNav") openWorld();
+      if (key === "library" || key === "home") renderLists();
+      if (location.hash !== "#" + key)
+        history.replaceState(null, "", "#" + key);
+    }
+    for (const key of Object.keys(pages)) $(key).onclick = () => showPage(key);
+    function openTrail(r) {
+      detailSeg = [];
+      showPage("planner");
+      wrap(() => choose(r.id))();
+    }
+    function routeGps(r) {
+      if (!tracks.has(r.id)) {
+        const p = (async () => {
+          if (!r.gpx) return [];
+          const res = await fetch(media("trails", r, r.gpx), {
+            cache: "no-store",
           });
+          if (!res.ok) throw Error();
+          const xml = new DOMParser().parseFromString(
+            await res.text(),
+            "application/xml",
+          );
+          return [...xml.querySelectorAll("trkseg,rte")]
+            .map((seg) => {
+              const pts = [...seg.querySelectorAll("trkpt,rtept")],
+                step = Math.max(1, Math.ceil(pts.length / 2500));
+              return pts
+                .filter((p, i) => i % step === 0 || i === pts.length - 1)
+                .map((p) => [
+                  Number(p.getAttribute("lat")),
+                  Number(p.getAttribute("lon")),
+                ])
+                .filter(([y, x]) => Math.abs(y) <= 90 && Math.abs(x) <= 180);
+            })
+            .filter((s) => s.length > 1);
+        })().catch(() => {
+          tracks.delete(r.id);
+          return [];
+        });
+        tracks.set(r.id, p);
+      }
+      return tracks.get(r.id);
+    }
+    function card(el, r) {
+      const b = document.createElement("button"),
+        label = document.createElement("span"),
+        sub = document.createElement("small");
+      label.textContent = r.name;
+      sub.textContent =
+        (r.public ? "Public" : "Private") +
+        " · " +
+        (state.logs || []).filter((l) => l.trail === r.id).length +
+        " drives";
+      label.append(sub);
+      b.append(label);
+      el.append(b);
+      b.onclick = () => openTrail(r);
+    }
+    async function loadCollection(rows, drawLines) {
+      const id = ++loadId;
+      let index = 0,
+        shown = 0;
+      async function next() {
+        while (id === loadId && index < rows.length) {
+          const i = index++,
+            r = rows[i],
+            segs = await routeGps(r);
+          if (id !== loadId) return;
+          if (!segs.length) continue;
+          shown++;
+          const color = palette[i % 4];
+          if (drawLines) {
+            const open = () => openTrail(r),
+              popup = document.createElement("button");
+            popup.textContent = r.name + " →";
+            popup.onclick = open;
+            L.polyline(segs, { color, weight: 5, opacity: 0.88 })
+              .bindPopup(popup)
+              .addTo(routesLayer);
+            L.circleMarker(segs[0][0], {
+              color: "white",
+              fillColor: color,
+              fillOpacity: 1,
+              radius: 9,
+            })
+              .bindPopup(popup)
+              .addTo(routesLayer);
+          } else {
+            const b = $(page === "home" ? "recent" : "results").children[i];
+            if (!b) continue;
+            const bounds = L.latLngBounds(segs),
+              c = bounds.getCenter(),
+              scale =
+                62 /
+                Math.max(
+                  0.000001,
+                  bounds.getNorth() - bounds.getSouth(),
+                  bounds.getEast() - bounds.getWest(),
+                );
+            const svg = document.createElementNS(
+              "http://www.w3.org/2000/svg",
+              "svg",
+            );
+            svg.setAttribute("viewBox", "0 0 80 80");
+            for (const seg of segs) {
+              const line = document.createElementNS(
+                svg.namespaceURI,
+                "polyline",
+              );
+              line.setAttribute("fill", "none");
+              line.setAttribute("stroke", color);
+              line.setAttribute("stroke-width", "3");
+              line.setAttribute(
+                "points",
+                seg
+                  .map(([y, x]) =>
+                    [40 + (x - c.lng) * scale, 40 - (y - c.lat) * scale].join(
+                      ",",
+                    ),
+                  )
+                  .join(" "),
+              );
+              svg.append(line);
+            }
+            b.prepend(svg);
+          }
+        }
+      }
+      await Promise.all(Array.from({ length: 4 }, next));
+      if (drawLines && id === loadId && !mode) {
+        $("atlasTitle").textContent =
+          shown + " of " + rows.length + " trails on map";
+        $("readout").textContent = rows.length
+          ? shown === rows.length
+            ? "Tap a route to open it."
+            : "Some trails have no available GPX."
+          : "Draw a route or record your first track.";
+        if (shown && !moved) fitWorld();
       }
     }
-    $("library").onclick = () => {
-      $("search").value = "";
-      catalog();
-      $("catalog").showModal();
+    function renderLists() {
+      const home = page === "home",
+        all = state.routes || [],
+        rows = home
+          ? all.slice(0, 3)
+          : all.filter((r) =>
+              (r.name + " " + r.description)
+                .toLowerCase()
+                .includes(val("search").toLowerCase()),
+            );
+      $("welcome").textContent = state.username
+        ? "Welcome, " + state.username
+        : "Your next drive";
+      $("totalTrails").textContent = all.length;
+      $("totalLogs").textContent = state.logs?.length || 0;
+      $("matches").textContent = rows.length + " TRAILS";
+      const el = $(home ? "recent" : "results");
+      el.replaceChildren();
+      rows.forEach((r) => card(el, r));
+      if (!rows.length) {
+        if (!state.actor)
+          button(el.id, "Sign in to see your private trails →", () =>
+            $("login").showModal(),
+          );
+        else if (!home && val("search")) el.textContent = "No matching trails.";
+        else button(el.id, "Start a trail on the map →", () => start("draw"));
+        if (!all.length)
+          button(el.id, "Explore the Ocala sample →", () => {
+            track = demo;
+            $("title").value = "Pine scrub loop";
+            showPage("planner");
+            return choose("");
+          });
+      }
+      loadCollection(rows, false);
+    }
+    $("search").oninput = renderLists;
+    $("seeAll").onclick =
+      $("atlasList").onclick =
+      $("openTrails").onclick =
+        () => showPage("library");
+    $("openDrives").onclick = () => showPage("drives");
+    $("mapList").onclick = $("allMap").onclick = () => showPage("atlasNav");
+    $("import").onclick = () => {
+      showPage("planner");
+      $("new").click();
+      $("file").click();
     };
-    $("search").oninput = catalog;
-    $("dismiss").onclick = () => $("catalog").close();
+    let mode = "",
+      parts = [],
+      watch = null,
+      moved = false,
+      follow = true,
+      targetId = "",
+      draftOwner = "";
+    function fitWorld() {
+      const group = mode ? editLayer : routesLayer;
+      if (group.getBounds().isValid())
+        world.fitBounds(group.getBounds(), {
+          paddingTopLeft: [38, 85],
+          paddingBottomRight: [38, 220],
+          maxZoom: 17,
+        });
+    }
+    async function showGuide() {
+      const r = state.routes?.find((r) => r.id === targetId);
+      if (!r) return;
+      const segs = await routeGps(r);
+      if (targetId === r.id && mode === "gps" && segs.length) {
+        L.polyline(segs, {
+          color: "#386cf3",
+          weight: 5,
+          dashArray: "9 7",
+          interactive: false,
+        }).addTo(routesLayer);
+      }
+    }
+    function openWorld() {
+      if (!world) {
+        world = mapAt("world");
+        L.control.zoom().addTo(world);
+        L.control.scale().addTo(world);
+        routesLayer = L.featureGroup().addTo(world);
+        editLayer = L.featureGroup().addTo(world);
+        world.on("dragstart zoomstart", () => {
+          moved = true;
+        });
+        world.on("dragstart", () => (follow = false));
+        world.on("click", (e) => {
+          if (mode === "draw") {
+            parts[0].push([e.latlng.lat, e.latlng.lng]);
+            updateDraft();
+          }
+        });
+      }
+      world.invalidateSize();
+      routesLayer.clearLayers();
+      moved = false;
+      if (mode) {
+        updateDraft();
+        fitWorld();
+        showGuide();
+      } else {
+        $("atlasTitle").textContent = "My trails";
+        $("readout").textContent = "Loading trails…";
+        loadCollection(state.routes || [], true);
+      }
+      if (!localStorage.getItem("fb-layer") && !$("permission").open)
+        askLayer("street");
+    }
+    $("extent").onclick = fitWorld;
+    $("where").onclick = () => $("goDialog").showModal();
+    $("goClose").onclick = () => $("goDialog").close();
+    $("goForm").onsubmit = (e) => {
+      e.preventDefault();
+      const a = val("coords")
+        .split(/[,\s]+/)
+        .map(Number);
+      if (a.length !== 2 || !(Math.abs(a[0]) <= 85 && Math.abs(a[1]) <= 180))
+        return ($("badCoords").textContent =
+          "Enter latitude and longitude in decimal degrees.");
+      world.setView(a, 14);
+      follow = false;
+      moved = true;
+      $("goDialog").close();
+    };
+    function draftKey() {
+      return "fb-draft-" + (state.actor || "guest");
+    }
+    function persist() {
+      if (!mode || !state.actor || draftOwner !== draftKey()) return;
+      try {
+        localStorage.setItem(
+          draftOwner,
+          JSON.stringify({ mode, parts, targetId }),
+        );
+      } catch {
+        $("notice").textContent =
+          "Device storage full. Finish now and export GPX.";
+      }
+    }
+    function restore() {
+      if (
+        draftOwner === "fb-draft-guest" &&
+        mode === "draw" &&
+        state.actor &&
+        !localStorage.getItem(draftKey())
+      ) {
+        draftOwner = draftKey();
+        persist();
+      }
+      if (draftOwner !== draftKey()) {
+        stopGPS();
+        mode = "";
+        parts = [];
+        editLayer?.clearLayers();
+        positionLayer?.remove();
+        positionLayer = null;
+        routesLayer?.clearLayers();
+        tracks.clear();
+        loadId++;
+        draftOwner = draftKey();
+        try {
+          const d = JSON.parse(localStorage.getItem(draftOwner));
+          if (d) {
+            mode = d.mode;
+            parts = d.parts;
+            targetId = d.targetId;
+          }
+        } catch {}
+      }
+      $("startGPS").textContent = mode ? "Resume trail" : "Record GPS";
+    }
+    function updateDraft() {
+      persist();
+      editLayer.clearLayers();
+      const pts = parts.flat(),
+        gps = mode === "gps";
+      let meters = 0;
+      for (const seg of parts) {
+        if (!seg.length) continue;
+        const ll = seg.map(([y, x]) => L.latLng(y, x));
+        L.polyline(ll, {
+          color: gps ? "#008b7b" : "#386cf3",
+          weight: 5,
+          interactive: false,
+        }).addTo(editLayer);
+        for (let i = 1; i < ll.length; i++)
+          meters += ll[i].distanceTo(ll[i - 1]);
+        for (const p of gps ? [ll[0], ll.at(-1)] : ll)
+          L.circleMarker(p, {
+            radius: 6,
+            color: "white",
+            weight: 2,
+            fillColor: "#18253c",
+            fillOpacity: 1,
+            interactive: false,
+          }).addTo(editLayer);
+      }
+      $("idle").hidden = !!mode;
+      $("editing").hidden = !mode;
+      $("pause").hidden = !gps;
+      $("undo").hidden = gps;
+      $("pause").textContent = watch === null ? "Resume" : "Pause";
+      $("undo").disabled = !pts.length;
+      $("finish").disabled = !parts.some((s) => s.length > 1);
+      $("atlasNav").classList.toggle("live", watch !== null);
+      $("atlasTitle").textContent = gps
+        ? watch === null
+          ? "GPS paused"
+          : "Recording GPS"
+        : "Draw a trail";
+      $("readout").textContent =
+        measure(meters / 1000) +
+        " · " +
+        pts.length +
+        " points · " +
+        (gps
+          ? "Keep screen awake."
+          : "Tap map to add points. Straight lines only.");
+      $("startGPS").textContent = mode ? "Resume trail" : "Record GPS";
+    }
+    function stopGPS() {
+      if (watch !== null) navigator.geolocation.clearWatch(watch);
+      watch = null;
+      $("atlasNav").classList.remove("live");
+    }
+    function canLocate() {
+      if (!isSecureContext || !navigator.geolocation) {
+        $("notice").textContent = "GPS requires HTTPS and location access. ";
+        if (location.protocol === "http:") {
+          const a = document.createElement("a");
+          a.id = "gpsLink";
+          a.href = "https://" + location.host + "/drive.html#atlasNav";
+          a.textContent = "Open secure Fieldbook";
+          $("notice").append(a);
+        }
+        return false;
+      }
+      return true;
+    }
+    function position(p) {
+      const { latitude: y, longitude: x, accuracy, altitude } = p.coords;
+      if (!positionLayer)
+        positionLayer = L.circleMarker([y, x], {
+          radius: 8,
+          color: "white",
+          fillColor: "#386cf3",
+          fillOpacity: 1,
+        }).addTo(world);
+      positionLayer.setLatLng([y, x]);
+      if (follow)
+        world.setView([y, x], Math.max(world.getZoom(), 16), {
+          animate: false,
+        });
+      $("notice").textContent =
+        "GPS ±" +
+        Math.round(accuracy) +
+        " m" +
+        (accuracy > 50 ? " · Waiting for better accuracy" : "");
+      // Some WebKit providers return microseconds rather than epoch milliseconds.
+      const stamp = p.timestamp > 1e14 ? p.timestamp / 1000 : p.timestamp;
+      return [
+        y,
+        x,
+        Math.abs(stamp - Date.now()) < 60000 ? stamp : Date.now(),
+        altitude,
+      ];
+    }
+    function gpsError(e) {
+      $("notice").textContent =
+        e.code === 1
+          ? "Allow location access in your browser settings."
+          : "GPS unavailable. Move outside and retry.";
+    }
+    const options = { enableHighAccuracy: true, maximumAge: 0, timeout: 20000 };
+    $("locate").onclick = () => {
+      if (canLocate()) {
+        follow = true;
+        navigator.geolocation.getCurrentPosition(position, gpsError, options);
+      }
+    };
+    function recordGPS() {
+      if (!canLocate()) return;
+      follow = true;
+      $("notice").textContent = "Waiting for GPS…";
+      if (parts.at(-1).length) parts.push([]);
+      watch = navigator.geolocation.watchPosition(
+        (p) => {
+          if (watch === null || mode !== "gps") return;
+          const point = position(p),
+            last = parts.at(-1).at(-1);
+          if (p.coords.accuracy > 50) return;
+          if (
+            last &&
+            (point[2] <= last[2] ||
+              L.latLng(...last.slice(0, 2)).distanceTo(point.slice(0, 2)) < 4)
+          )
+            return;
+          if (last && point[2] - last[2] > 90000) parts.push([]);
+          parts.at(-1).push(point);
+          updateDraft();
+        },
+        (e) => {
+          gpsError(e);
+          if (e.code === 1) {
+            stopGPS();
+            updateDraft();
+          }
+        },
+        options,
+      );
+      updateDraft();
+    }
+    function start(which, id = "") {
+      if (which === "gps" && !state.actor) {
+        $("login").showModal();
+        return;
+      }
+      if (page !== "atlasNav") showPage("atlasNav");
+      if (mode) {
+        $("notice").textContent = "Finish or discard the current draft first.";
+        return;
+      }
+      if (which === "gps" && !canLocate()) return;
+      loadId++;
+      routesLayer.clearLayers();
+      mode = which;
+      targetId = id;
+      parts = [[]];
+      $("notice").textContent = "";
+      if (which === "gps") {
+        showGuide();
+        if ($("permission").open) {
+          $("permission").addEventListener(
+            "close",
+            () => {
+              if (mode === "gps") recordGPS();
+            },
+            { once: true },
+          );
+          updateDraft();
+        } else recordGPS();
+      } else updateDraft();
+    }
+    $("drawNew").onclick =
+      $("startPlan").onclick =
+      $("planHere").onclick =
+      $("drawRoute").onclick =
+        () => start("draw");
+    $("gps").onclick = $("startGPS").onclick = () =>
+      mode ? showPage("atlasNav") : start("gps");
+    $("recordHere").onclick = () => start("gps", route.id);
+    $("pause").onclick = () => {
+      if (watch === null) recordGPS();
+      else {
+        stopGPS();
+        updateDraft();
+      }
+    };
+    $("undo").onclick = () => {
+      parts[0].pop();
+      updateDraft();
+    };
+    function clearDraft() {
+      stopGPS();
+      localStorage.removeItem(draftOwner);
+      mode = "";
+      parts = [];
+      targetId = "";
+      editLayer?.clearLayers();
+      $("editing").hidden = true;
+      $("idle").hidden = false;
+      $("notice").textContent = "";
+      $("startGPS").textContent = "Record GPS";
+    }
+    $("discard").onclick = () => {
+      if (!parts.flat().length || confirm("Discard these unsaved points?")) {
+        clearDraft();
+        openWorld();
+      }
+    };
+    let prepared = null;
+    $("finish").onclick = wrap(async () => {
+      stopGPS();
+      updateDraft();
+      const segs = parts.filter((s) => s.length > 1);
+      if (!segs.length) return;
+      const title =
+        (mode === "gps" ? "GPS drive " : "Trail ") +
+        new Date().toISOString().slice(0, 10);
+      const xml =
+        '<gpx version="1.1" creator="Fieldbook" xmlns="http://www.topografix.com/GPX/1/1"><trk><name>' +
+        title +
+        "</name>" +
+        segs
+          .map(
+            (s) =>
+              "<trkseg>" +
+              s
+                .map(
+                  ([y, x, time, elev]) =>
+                    '<trkpt lat="' +
+                    y +
+                    '" lon="' +
+                    x +
+                    '">' +
+                    (Number.isFinite(elev) ? "<ele>" + elev + "</ele>" : "") +
+                    (time
+                      ? "<time>" + new Date(time).toISOString() + "</time>"
+                      : "") +
+                    "</trkpt>",
+                )
+                .join("") +
+              "</trkseg>",
+          )
+          .join("") +
+        "</trk></gpx>";
+      const file = new File([xml], "fieldbook-" + Date.now() + ".gpx", {
+        type: "application/gpx+xml",
+      });
+      if (file.size > 12000000) {
+        $("notice").textContent = "Track exceeds the 12 MB limit.";
+        return;
+      }
+      detailSeg = [];
+      showPage("planner");
+      if (targetId && state.routes?.some((r) => r.id === targetId)) {
+        if (route?.id !== targetId) {
+          try {
+            await choose(targetId);
+          } catch {
+            if (route?.id !== targetId)
+              throw Error("Open the saved route before recording.");
+          }
+        }
+        const day = new Date(segs[0][0][2]);
+        day.setMinutes(day.getMinutes() - day.getTimezoneOffset());
+        $("date").value = day.toISOString().slice(0, 10);
+        const dt = new DataTransfer();
+        dt.items.add(file);
+        $("actual").files = dt.files;
+        await preview(file, "Recorded drive");
+        $("record").scrollIntoView({ block: "center" });
+      } else {
+        track = file;
+        $("file").value = "";
+        $("title").value = title;
+        await choose("");
+        $("editor").scrollIntoView({ block: "start" });
+      }
+      prepared = file;
+      $("region").textContent =
+        mode === "gps" ? "Recorded drive" : "Drawn route";
+      msg("Review and save. Your draft stays on Map until queued.");
+    });
+    function queued(file) {
+      if (file && prepared && file.name === prepared.name) {
+        clearDraft();
+        prepared = null;
+      }
+    }
+    window.addEventListener("pagehide", () => {
+      if (watch !== null) {
+        stopGPS();
+        updateDraft();
+      }
+    });
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden && watch !== null) {
+        stopGPS();
+        updateDraft();
+        $("notice").textContent =
+          "Recording paused when the screen was hidden. Tap Resume.";
+      }
+    });
     async function refresh(id) {
       state = await request("garage");
+      restore();
       $("account").textContent = state.username || "Sign in";
       const rows = state.routes || [];
       $("picker").hidden = !rows.length;
@@ -1723,6 +3011,8 @@
         ...rows.map((r) => new Option(r.name, r.id)),
       );
       await choose(id ?? rows[0]?.id);
+      if (page === "library" || page === "home") renderLists();
+      if (page === "atlasNav" && !mode) openWorld();
     }
     $("picker").onchange = wrap(() => {
       panel(false);
@@ -1791,6 +3081,7 @@
           });
         await request("auth/login", "POST", { username, password });
         $("password").value = "";
+
         await refresh("");
         $("login").close();
         await drain();
@@ -1849,8 +3140,9 @@
           }
         }
         if (id) {
-          await refresh(id);
-          if (jobs.some((j) => j.fields.trail)) panel(true);
+          await refresh(mode && targetId ? targetId : id);
+          if (page === "planner" && jobs.some((j) => j.fields.trail))
+            showPage("drives");
         }
         $("retry").hidden = !failed;
         if (failed)
@@ -1867,6 +3159,7 @@
       if (busy)
         throw Error("Finishing the previous upload. Please retry shortly.");
       const actor = state.actor;
+      const submitted = fields.gpx;
       // WebKit private sessions can reject IndexedDB writes containing Blob objects.
       for (const [key, value] of Object.entries(fields)) {
         if (value instanceof File)
@@ -1901,6 +3194,7 @@
         ).join(""),
       });
       $("retry").hidden = false;
+      queued(submitted);
       msg("Queued on this device.");
       await drain();
     }
@@ -1917,7 +3211,11 @@
         const description = [
           track === demo
             ? "Synthetic Ocala test • no access implied"
-            : "Imported GPX",
+            : track === prepared
+              ? mode === "gps"
+                ? "Recorded GPS"
+                : "Drawn route"
+              : "Imported GPX",
           "Segment " + seg + " • " + val("surface"),
           "Difficulty " +
             (val("score") ? val("score") + "/10" : "unknown") +
@@ -1940,7 +3238,7 @@
       }
     });
     $("record").onsubmit = wrap(async () => {
-      const btn = $("record").querySelector("button");
+      const btn = $("record").querySelector("button.primary");
       btn.disabled = true;
       try {
         const fields = {
@@ -1977,6 +3275,8 @@
     network();
     wrap(async () => {
       if (shared) {
+        main.hidden = false;
+        $("home").hidden = $("atlasNav").hidden = $("drawRoute").hidden = true;
         $("account").textContent = "My planner";
         for (const id of [
           "library",
@@ -2012,7 +3312,12 @@
         }
         return;
       }
-      await refresh();
+      const initial = location.hash.slice(1);
+      try {
+        await refresh();
+      } finally {
+        showPage(Object.hasOwn(pages, initial) ? initial : "home");
+      }
       await drain();
     })();
   </script>
