@@ -523,6 +523,66 @@ function setupTrailPage() {
       list.append(entry);
     });
   }
+  // Duration is elapsed seconds measured from the GPX timestamps. A drawing
+  // with no time data is different from a zero-minute drive.
+  function elapsed(seconds) {
+    if (!Number.isFinite(seconds) || seconds <= 0) return "—";
+    const total = Math.max(1, Math.round(seconds));
+    const h = Math.floor(total / 3600);
+    const m = Math.floor(total / 60) % 60;
+    const s = total % 60;
+    if (h) return h + "h " + String(m).padStart(2, "0") + "m";
+    if (m) return m + "m" + (s ? " " + s + "s" : "");
+    return s + "s";
+  }
+  function trailFacts(r) {
+    const knownStart =
+      r.gpx &&
+      Number.isFinite(r.lat) &&
+      Number.isFinite(r.lon) &&
+      Math.abs(r.lat) <= 90 &&
+      Math.abs(r.lon) <= 180 &&
+      (r.lat !== 0 || r.lon !== 0);
+    const label =
+      r.location?.trim() ||
+      (knownStart ? r.lat.toFixed(5) + ", " + r.lon.toFixed(5) : "");
+    const place = $("trailLocation");
+    place.textContent = label;
+    place.parentElement.hidden = !label;
+    place.parentElement.title = label.startsWith("Near ")
+      ? "Approximate trailhead location · GeoNames (CC BY 4.0)"
+      : "Trailhead location";
+    const notes = r.description || "";
+    const score = Number(
+      notes.match(/^Difficulty\s+(10|[1-9])\s*\/\s*10\b/im)?.[1],
+    );
+    const grade = score
+      ? score <= 3
+        ? "easy"
+        : score <= 6
+          ? "moderate"
+          : "difficult"
+      : r.difficulty;
+    const rating = {
+      easy: "Easy",
+      moderate: "Moderate",
+      difficult: "Difficult",
+    }[grade];
+    $("ratingCell").dataset.level = rating ? grade : "";
+    $("ratingCell").title = rating || "No difficulty rating";
+    text("statDifficulty", score ? score + "/10" : rating || "—");
+    text(
+      "statDrivetrain",
+      notes
+        .match(/^Drivetrain:[ \t]*(4WD|AWD|2WD|4x4|4x2)\b/im)?.[1]
+        .toUpperCase() || "—",
+    );
+    text("statTime", elapsed(r.duration));
+    $("statTime").title =
+      r.duration > 0
+        ? "Total recorded time across all segments"
+        : "No recorded time";
+  }
   function refreshPage() {
     if (!current) return;
     const r = state.routes?.find((v) => v.id === current.id);
@@ -531,6 +591,7 @@ function setupTrailPage() {
       return;
     }
     current = r;
+    trailFacts(r);
     const photo = cover(r);
     const fallback = photoPoints(r)[0],
       coverImg = $("trailCover");

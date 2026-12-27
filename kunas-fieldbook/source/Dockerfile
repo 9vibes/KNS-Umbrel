@@ -16,6 +16,7 @@ WORKDIR /app/web
 COPY web/package*.json ./
 RUN npm ci --omit=dev --ignore-scripts --no-fund --no-audit && npm cache clean --force
 COPY web/server.js ./
+COPY web/fieldbook-places/places.bin ./fieldbook-places/places.bin
 COPY web/src/lib/server/upload_body_limit.js ./src/lib/server/
 COPY --from=web /web/build ./build
 COPY --from=db /fieldbook-db /app/db/fieldbook-db

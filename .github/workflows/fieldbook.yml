@@ -15,6 +15,9 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+      - name: Check offline trailhead locations
+        working-directory: kunas-fieldbook/source
+        run: node fieldbook-places/check.mjs
       - name: Check latitude and longitude formats
         run: node kunas-fieldbook/source/coordinates.test.cjs
       - name: Check pending GPX and drive matching
@@ -28,7 +31,7 @@ jobs:
           context: kunas-fieldbook/source/context
           platforms: linux/amd64
           load: true
-          tags: ghcr.io/9vibes/kunas-fieldbook:0.8.0
+          tags: ghcr.io/9vibes/kunas-fieldbook:0.8.1
           cache-from: type=gha,scope=fieldbook
           cache-to: type=gha,mode=min,scope=fieldbook
       - name: Check startup, GPX, photo GPS, waypoint icons, retries and restart
@@ -38,4 +41,4 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      - run: docker push ghcr.io/9vibes/kunas-fieldbook:0.8.0
+      - run: docker push ghcr.io/9vibes/kunas-fieldbook:0.8.1

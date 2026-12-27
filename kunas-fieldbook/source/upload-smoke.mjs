@@ -49,7 +49,7 @@ cookie += "; pb_auth=other_session; meilisearch_token=other_session";
 const { actor } = await api("garage");
 assert(actor);
 const track =
-  '<?xml version="1.0" encoding="UTF-8"?><gpx version="1.1" creator="Fieldbook" xmlns="http://www.topografix.com/GPX/1/1"><wpt lat="38.575" lon="-109.555"><name>Lookout</name></wpt><trk><trkseg><trkpt lat="38.57" lon="-109.55"/><trkpt lat="38.58" lon="-109.56"/></trkseg></trk></gpx>';
+  '<?xml version="1.0" encoding="UTF-8"?><gpx version="1.1" creator="Fieldbook" xmlns="http://www.topografix.com/GPX/1/1"><wpt lat="38.575" lon="-109.555"><name>Lookout</name></wpt><trk><trkseg><trkpt lat="38.57" lon="-109.55"><time>2026-09-12T15:00:00Z</time></trkpt><trkpt lat="38.58" lon="-109.56"><time>2026-09-12T16:27:00Z</time></trkpt></trkseg></trk></gpx>';
 async function upload(key, xml) {
   const form = new FormData();
   form.append("author", actor);
@@ -145,6 +145,9 @@ for (const kind of ["comment", "cover", "waypoint"]) {
 const { routes, waypoints, comments } = await api("garage");
 const trail = routes.find((r) => r.id === original);
 assert.equal(trail.public, false);
+assert.equal(trail.location, "Moab, Utah, United States");
+assert.equal(trail.duration, 5220);
+console.log("Offline trailhead and elapsed time passed");
 assert.equal(trail.photos.filter((name) => name.startsWith("fb")).length, 1);
 assert.equal(waypoints.length, 1);
 assert.equal(waypoints[0].photos.length, 1);

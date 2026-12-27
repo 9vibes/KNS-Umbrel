@@ -74,6 +74,7 @@
   letter-spacing: -0.01em;
 }
 #trailPage button svg,
+.trailAddress svg,
 #trailSummary svg {
   stroke: currentColor;
   fill: none;
@@ -110,6 +111,29 @@
   margin: 6px 0 0;
   outline: none;
 }
+.heroBottom > div:first-child {
+  min-width: 0;
+  text-shadow: 0 1px 6px #060e1c77;
+}
+.trailAddress {
+  display: flex;
+  align-items: flex-start;
+  margin-top: 8px;
+  color: #f3f6fc;
+  font-size: clamp(12px, 1vw, 15px);
+  line-height: 1.45;
+  gap: 6px;
+  overflow-wrap: anywhere;
+}
+.trailAddress[hidden] {
+  display: none;
+}
+.trailAddress svg {
+  width: 1.2em;
+  height: 1.2em;
+  flex: none;
+  margin-top: 0.08em;
+}
 #trailMeta {
   font-size: 12px;
   letter-spacing: 0.065em;
@@ -140,13 +164,13 @@
 }
 #trailSummary {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(7, minmax(0, 1fr));
   margin: 16px 0;
-  padding: 17px 2%;
+  padding: 19px 0;
 }
 #trailSummary > div {
-  padding-left: 12%;
-  gap: 14px;
+  justify-content: center;
+  gap: clamp(7px, 0.78vw, 12px);
   border-left: 1px solid var(--edge);
   font-size: 12px;
   color: var(--muted);
@@ -156,7 +180,8 @@
 }
 #trailSummary b {
   display: block;
-  font-size: 21px;
+  font-variant-numeric: tabular-nums;
+  font-size: clamp(16px, 1.42vw, 20px);
   font-weight: 600;
   letter-spacing: -0.04em;
   line-height: 1.3;
@@ -167,6 +192,30 @@
   height: 24px;
   color: var(--label);
   flex: none;
+}
+#trailSummary [data-level="easy"] svg {
+  color: #16a578;
+}
+#trailSummary [data-level="moderate"] svg {
+  color: #de9123;
+}
+#trailSummary [data-level="difficult"] svg {
+  color: #e25b4f;
+}
+@media (max-width: 1120px) {
+  #trailSummary {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    row-gap: 18px;
+  }
+  #trailSummary > div {
+    grid-column: span 3;
+  }
+  #trailSummary > div:nth-child(n + 5) {
+    grid-column: span 4;
+  }
+  #trailSummary > div:nth-child(5) {
+    border-left: none;
+  }
 }
 .trailGrid {
   display: grid;
@@ -847,7 +896,6 @@
     margin-top: 16px;
   }
   #trailSummary > div {
-    padding-left: 9%;
     gap: 7px;
   }
   #trailSummary b {
@@ -894,6 +942,7 @@
   #trailSummary {
     padding: 13px 0;
     margin: 11px 0;
+    row-gap: 14px;
   }
   #trailSummary > div {
     justify-content: center;

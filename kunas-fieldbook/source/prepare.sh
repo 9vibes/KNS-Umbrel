@@ -11,6 +11,8 @@ git -C context apply ../cookies.patch
 git -C context apply ../trail-details.patch
 git -C context apply ../photo-gps.patch
 git -C context apply ../waypoint-editor.patch
+git -C context apply ../trail-summary.patch
+cp -R fieldbook-places context/web/
 cp -R leaflet ui context/web/static/
 cp drive.html ocala.svg fieldbook.svg fieldbook.png context/web/static/
 cp Dockerfile boot.mjs context/

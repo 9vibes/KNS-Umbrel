@@ -1,6 +1,6 @@
 #!/bin/bash
 set -euo pipefail
-img=ghcr.io/9vibes/kunas-fieldbook:0.8.0
+img=ghcr.io/9vibes/kunas-fieldbook:0.8.1
 url=http://127.0.0.1:28117
 docker run --rm --user 0:0 --network none --read-only -v fieldbook-test:/data "$img" node /app/boot.mjs init
 docker run -d --name fieldbook --init --read-only --tmpfs /tmp --cap-drop ALL --security-opt no-new-privileges:true -v fieldbook-test:/data -e ORIGIN="$url" -p 127.0.0.1:28117:3000 "$img"
@@ -19,6 +19,9 @@ probe(){
  grep -q 'id="mapDock"' /tmp/planner
  grep -q 'id="pendingUploads"' /tmp/planner
  grep -q 'id="trailPage"' /tmp/planner
+ for field in trailLocation statDifficulty statTime statDrivetrain; do
+   grep -q "id=\"$field\"" /tmp/planner
+ done
  for file in symbols.js exif-reader.js solid.woff2 fontawesome-license.txt exifreader-license.txt; do
    curl -fsS "$url/waypoints/$file" >/dev/null
  done
