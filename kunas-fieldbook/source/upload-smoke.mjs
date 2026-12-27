@@ -5,7 +5,7 @@ import { randomUUID } from "node:crypto";
 const root = "http://127.0.0.1:28117/api/v1/";
 const username = "driver" + randomUUID().slice(0, 8);
 const password = randomUUID();
-let cookie = "";
+let cookie = "pb_auth=other_app; meilisearch_token=other_app";
 async function api(path, method = "GET", data, key) {
   const headers = {};
   if (cookie) headers.Cookie = cookie;
@@ -22,12 +22,18 @@ async function api(path, method = "GET", data, key) {
     signal: AbortSignal.timeout(30000),
   });
   assert(res.ok, path + " returned " + res.status);
+  for (const c of res.headers.getSetCookie()) {
+    assert(
+      !/^(pb_auth|meilisearch_token)=/.test(c),
+      "Another app's cookies were changed",
+    );
+  }
   if (path === "auth/login") {
     cookie = res.headers
       .getSetCookie()
       .map((c) => c.split(";")[0])
       .join("; ");
-    assert(cookie.includes("pb_auth="));
+    assert(cookie.includes("fieldbook_auth="));
   }
   return res.json();
 }
@@ -38,6 +44,7 @@ await api("user", "PUT", {
   email: username + "@example.com",
 });
 await api("auth/login", "POST", { username, password });
+cookie += "; pb_auth=other_session; meilisearch_token=other_session";
 const { actor } = await api("garage");
 assert(actor);
 const track =

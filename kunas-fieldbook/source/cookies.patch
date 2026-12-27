@@ -1,0 +1,164 @@
+diff --git a/web/src/hooks.backend_outage.test.ts b/web/src/hooks.backend_outage.test.ts
+index 22c9fb6..e5e72fd 100644
+--- a/web/src/hooks.backend_outage.test.ts
++++ b/web/src/hooks.backend_outage.test.ts
+@@ -18,3 +18,3 @@ const user = { id: "session-user", collectionName: "users", collectionId: "users
+ const token = `header.${Buffer.from(JSON.stringify({ exp: Math.floor(Date.now() / 1000) + 3600 })).toString("base64url")}.signature`;
+-const sessionCookie = `pb_auth=${encodeURIComponent(JSON.stringify({ token, record: user }))}`;
++const sessionCookie = `fieldbook_auth=${encodeURIComponent(JSON.stringify({ token, record: user }))}`;
+ 
+@@ -206,5 +206,5 @@ describe("auth hook with a failing backend", () => {
+         expect(event.locals.pb.authStore.token).toBe("");
+-        expect(event.cookies.delete).toHaveBeenCalledWith("meilisearch_token", { path: "/" });
++        expect(event.cookies.delete).toHaveBeenCalledWith("fieldbook_search", { path: "/" });
+         const cookie = response.headers.get("set-cookie");
+-        expect(cookie).toContain("pb_auth=");
++        expect(cookie).toContain("fieldbook_auth=");
+         expect(cookie).toContain("Expires=Thu, 01 Jan 1970");
+@@ -262,6 +262,6 @@ describe("auth hook with a failing backend", () => {
+ 
+-    describe("with a forged pb_auth cookie", () => {
++    describe("with a forged fieldbook_auth cookie", () => {
+         const b64 = (value: object) => Buffer.from(JSON.stringify(value)).toString("base64url");
+         const victim = { id: "victim", collectionName: "users", collectionId: "users", email: "victim@example.org" };
+-        const forged = (forgedToken: string) => `pb_auth=${encodeURIComponent(JSON.stringify({ token: forgedToken, record: victim }))}`;
++        const forged = (forgedToken: string) => `fieldbook_auth=${encodeURIComponent(JSON.stringify({ token: forgedToken, record: victim }))}`;
+         const hour = Math.floor(Date.now() / 1000) + 3600;
+diff --git a/web/src/hooks.client.ts b/web/src/hooks.client.ts
+index cad07f7..b2377cb 100644
+--- a/web/src/hooks.client.ts
++++ b/web/src/hooks.client.ts
+@@ -5,3 +5,3 @@ import { currentUser } from '#lib/stores/user_store.ts';
+ const pb = getPb();
+-pb.authStore.loadFromCookie(document.cookie)
++pb.authStore.loadFromCookie(document.cookie, 'fieldbook_auth')
+ pb.authStore.onChange(() => {
+@@ -9,3 +9,3 @@ pb.authStore.onChange(() => {
+   const secure = location.protocol === "https:"
+-  document.cookie = pb.authStore.exportToCookie({ httpOnly: false, secure: secure, sameSite: "Lax" })
++  document.cookie = pb.authStore.exportToCookie({ httpOnly: false, secure: secure, sameSite: "Lax" }, "fieldbook_auth")
+ }, true)
+diff --git a/web/src/hooks.server.ts b/web/src/hooks.server.ts
+index 765e0d4..496ff27 100644
+--- a/web/src/hooks.server.ts
++++ b/web/src/hooks.server.ts
+@@ -147,4 +147,4 @@ const auth: Handle = async ({ event, resolve }) => {
+   } else {
+-    // load the store data from the request cookie string
+-    pb.authStore.loadFromCookie(event.request.headers.get('cookie') || '')
++    // Umbrel apps on other ports share this host. Leave Wanderer's cookies alone.
++    pb.authStore.loadFromCookie(event.request.headers.get('cookie') || '', 'fieldbook_auth')
+   }
+@@ -153,3 +153,3 @@ const auth: Handle = async ({ event, resolve }) => {
+   const secure = publicOrigin(event.url).startsWith("https:")
+-  let meiliCookie = event.cookies.get('meilisearch_token');
++  let meiliCookie = event.cookies.get('fieldbook_search');
+   let meilisearchToken: string | undefined = undefined;
+@@ -164,3 +164,3 @@ const auth: Handle = async ({ event, resolve }) => {
+       // Identity mismatch (e.g. just logged in/out), stale token version, or expired token
+-      event.cookies.delete('meilisearch_token', { path: '/' });
++      event.cookies.delete('fieldbook_search', { path: '/' });
+     }
+@@ -173,3 +173,3 @@ const auth: Handle = async ({ event, resolve }) => {
+       const expiresAtMs = Date.now() + SEARCH_TOKEN_TTL_MS;
+-      event.cookies.set('meilisearch_token', `${meilisearchToken}|${currentUserId}|${SEARCH_TOKEN_VERSION}|${expiresAtMs}`, {
++      event.cookies.set('fieldbook_search', `${meilisearchToken}|${currentUserId}|${SEARCH_TOKEN_VERSION}|${expiresAtMs}`, {
+         path: '/',
+@@ -216,3 +216,3 @@ const auth: Handle = async ({ event, resolve }) => {
+     pb.authStore.clear()
+-    event.cookies.delete('meilisearch_token', { path: '/' });
++    event.cookies.delete('fieldbook_search', { path: '/' });
+   }
+@@ -260,3 +260,2 @@ const auth: Handle = async ({ event, resolve }) => {
+ 
+-  // send back the default 'pb_auth' cookie to the client with the latest store state
+   // Preserve the browser session lifetime when refreshing a token.
+@@ -267,3 +266,3 @@ const auth: Handle = async ({ event, resolve }) => {
+     ...(sessionOnly ? { expires: undefined } : {})
+-  });
++  }, 'fieldbook_auth');
+   if (pbCookie) {
+diff --git a/web/src/lib/stores/user_store.ts b/web/src/lib/stores/user_store.ts
+index 41c29da..f574473 100644
+--- a/web/src/lib/stores/user_store.ts
++++ b/web/src/lib/stores/user_store.ts
+@@ -54,3 +54,3 @@ export async function login(user: User) {
+     }
+-    pb.authStore.loadFromCookie(document.cookie)
++    pb.authStore.loadFromCookie(document.cookie, 'fieldbook_auth')
+ 
+diff --git a/web/src/routes/+layout.svelte b/web/src/routes/+layout.svelte
+index e616787..5987003 100644
+--- a/web/src/routes/+layout.svelte
++++ b/web/src/routes/+layout.svelte
+@@ -121,3 +121,3 @@
+                 // cookie, including when the server rejected and cleared it.
+-                pb.authStore.loadFromCookie(document.cookie);
++                pb.authStore.loadFromCookie(document.cookie, 'fieldbook_auth');
+             } else if (currentClientSession) {
+@@ -130,3 +130,3 @@
+                     sameSite: "Lax",
+-                });
++                }, "fieldbook_auth");
+             }
+@@ -179,3 +179,3 @@
+         const pb = getPb();
+-        pb.authStore.loadFromCookie(document.cookie);
++        pb.authStore.loadFromCookie(document.cookie, 'fieldbook_auth');
+ 
+diff --git a/web/tests/playwright/e2e/map/map.spec.ts b/web/tests/playwright/e2e/map/map.spec.ts
+index 61e2208..d0b588e 100644
+--- a/web/tests/playwright/e2e/map/map.spec.ts
++++ b/web/tests/playwright/e2e/map/map.spec.ts
+@@ -232,3 +232,3 @@ test('offers cards, list and table in the map view menu and remembers the choice
+ test('restores multi-select, loaded-result selection and bulk edits in every result view', async ({ page, context }) => {
+-    const authCookie = (await context.cookies()).find(cookie => cookie.name === 'pb_auth')!;
++    const authCookie = (await context.cookies()).find(cookie => cookie.name === 'fieldbook_auth')!;
+     const actor = JSON.parse(decodeURIComponent(authCookie.value)).record.actor;
+@@ -409,3 +409,3 @@ for (const granted of [true, false]) {
+     test(`uses ${granted ? 'browser location' : 'the default camera after location denial'} without a saved location`, async ({ page, context }) => {
+-        const auth = (await context.cookies()).find(cookie => cookie.name === 'pb_auth')!;
++        const auth = (await context.cookies()).find(cookie => cookie.name === 'fieldbook_auth')!;
+         const userId = JSON.parse(decodeURIComponent(auth.value)).record.id;
+diff --git a/web/tests/playwright/e2e/profile/statistics.spec.ts b/web/tests/playwright/e2e/profile/statistics.spec.ts
+index 754f8b3..4443040 100644
+--- a/web/tests/playwright/e2e/profile/statistics.spec.ts
++++ b/web/tests/playwright/e2e/profile/statistics.spec.ts
+@@ -50,3 +50,3 @@ async function openStatsWithPrivateActivity(
+         const cookies = await page.context().cookies();
+-        const authenticated = cookies.some((cookie) => cookie.name === 'pb_auth');
++        const authenticated = cookies.some((cookie) => cookie.name === 'fieldbook_auth');
+         if (!authenticated) {
+@@ -158,3 +158,3 @@ test('does not restore private statistics after logout and browser back', async
+     const cookies = await page.context().cookies();
+-    const pbAuthCookie = cookies.find((cookie) => cookie.name === 'pb_auth');
++    const pbAuthCookie = cookies.find((cookie) => cookie.name === 'fieldbook_auth');
+     expect(pbAuthCookie).toBeFalsy();
+@@ -180,3 +180,3 @@ test('resynchronizes auth for a simulated BFCache restore', async ({
+     // still the old authenticated instance until `pageshow` is handled.
+-    await context.clearCookies({ name: 'pb_auth' });
++    await context.clearCookies({ name: 'fieldbook_auth' });
+     await page.evaluate(() => {
+@@ -244,3 +244,3 @@ test('does not restore a stale simulated BFCache refresh after cross-tab logout'
+         const cookies = await page.context().cookies();
+-        const authenticated = cookies.some((cookie) => cookie.name === 'pb_auth');
++        const authenticated = cookies.some((cookie) => cookie.name === 'fieldbook_auth');
+ 
+diff --git a/web/tests/playwright/e2e/user/register.spec.ts b/web/tests/playwright/e2e/user/register.spec.ts
+index a7d74b3..e7b7c66 100644
+--- a/web/tests/playwright/e2e/user/register.spec.ts
++++ b/web/tests/playwright/e2e/user/register.spec.ts
+@@ -35,3 +35,3 @@ for (const [locale, language] of [['de-CH', 'de'], ['fr-FR', 'fr'], ['ja-JP', 'e
+                 await expect(page.getByLabel('Open user menu')).toBeVisible();
+-                expect((await page.context().cookies()).some(cookie => cookie.name === 'pb_auth')).toBe(true);
++                expect((await page.context().cookies()).some(cookie => cookie.name === 'fieldbook_auth')).toBe(true);
+ 
+diff --git a/web/tests/playwright/e2e/user/user.spec.ts b/web/tests/playwright/e2e/user/user.spec.ts
+index 174ca80..d3a16a5 100644
+--- a/web/tests/playwright/e2e/user/user.spec.ts
++++ b/web/tests/playwright/e2e/user/user.spec.ts
+@@ -10,3 +10,3 @@ test('logs the user out', async ({ page }) => {
+     const cookies = await page.context().cookies();
+-    expect(cookies.find((cookie) => cookie.name === 'pb_auth')).toBeFalsy();
++    expect(cookies.find((cookie) => cookie.name === 'fieldbook_auth')).toBeFalsy();
+ });

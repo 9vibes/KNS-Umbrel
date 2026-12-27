@@ -2180,6 +2180,7 @@
         </div>
       </div>
       <div id="status" role="status"></div>
+      <button id="signBackIn" hidden>Sign in again</button>
       <button id="retry" hidden>Retry pending uploads</button>
     </aside>
     <section class="pane" id="details">
@@ -2233,6 +2234,7 @@
       >
       <p id="outbox" role="status"></p>
       <ul id="pendingUploads"></ul>
+      <button class="wide" id="profileSignIn" hidden>Sign in again</button>
       <button class="wide" id="retryProfile" hidden>Retry uploads</button>
     </div>
     <button class="wide primary" id="myRoutes">My routes</button>
@@ -2913,11 +2915,14 @@
       $("profile").close();
       $("library").click();
     };
-    $("logout").onclick = () => {
-      for (const name of ["pb_auth", "meilisearch_token"])
-        document.cookie = name + "=; Path=/; Max-Age=0; SameSite=Lax";
-      location.replace("/drive.html");
-    };
+    $("signBackIn").onclick =
+      $("profileSignIn").onclick =
+      $("logout").onclick =
+        () => {
+          for (const name of ["fieldbook_auth", "fieldbook_search"])
+            document.cookie = name + "=; Path=/; Max-Age=0; SameSite=Lax";
+          location.replace("/drive.html");
+        };
     $("exitPhoto").onclick = () => $("picture").close();
     $("picture").onclose = () => $("large").removeAttribute("src");
 
@@ -2941,10 +2946,13 @@
           (res.ok &&
             !res.headers.get("content-type")?.includes("application/json"))
         )
-          throw Error(uploadProblem(200));
+          throw Object.assign(Error(uploadProblem(200)), { status: 401 });
         if (!res.ok)
-          throw Error(
-            uploadProblem(res.status, await res.json().catch(() => null)),
+          throw Object.assign(
+            Error(
+              uploadProblem(res.status, await res.json().catch(() => null)),
+            ),
+            { status: res.status },
           );
       }
       if (!res.ok)
@@ -4555,6 +4563,7 @@
         $("outbox").textContent = "";
         $("retry").hidden = $("retryProfile").hidden = true;
         uploadErrors.clear();
+        signInRequired = false;
         queuedReview = null;
       }
       state = nextGarage;
@@ -4775,6 +4784,7 @@
     }
     let queuedReview = null;
     const uploadErrors = new Map();
+    let signInRequired = false;
     async function pendingJobs(actor) {
       return (await store("getAll"))
         .filter((j) => j.actor === actor)
@@ -4782,6 +4792,8 @@
     }
     function renderUploads(jobs) {
       $("retry").hidden = $("retryProfile").hidden = !jobs.length;
+      $("signBackIn").hidden = $("profileSignIn").hidden =
+        !signInRequired || !jobs.length;
       $("account").toggleAttribute("data-pending", !!jobs.length);
       $("account").setAttribute(
         "aria-label",
@@ -4806,7 +4818,11 @@
         title.textContent = job.fields.name || "Drive · " + job.fields.date;
         detail.textContent =
           uploadErrors.get(job.key) ||
-          (busy ? "Uploading…" : "Waiting to sync.");
+          (signInRequired
+            ? "Waiting for sign-in."
+            : busy
+              ? "Uploading…"
+              : "Waiting to sync.");
         const stamp = document.createElement("small");
         stamp.textContent = new Date(job.time).toLocaleString();
         row.append(title, stamp, detail);
@@ -4876,6 +4892,7 @@
               "Server did not confirm the upload. Retry to check it.",
             );
           await store("delete", job.key);
+          signInRequired = false;
           uploadErrors.delete(job.key);
           id = job.fields.trail || result.id;
           if (job.key === queuedReview?.key)
@@ -4893,6 +4910,10 @@
                 ? "Couldn't reach Fieldbook. Check your connection and retry."
                 : err.message;
           uploadErrors.set(job.key, problem);
+          if (err.status === 401) {
+            signInRequired = true;
+            break;
+          }
         }
       }
       if (state.actor !== actor) return;
@@ -4925,8 +4946,9 @@
         remaining.find((j) => j.key === (onlyKey || queuedReview?.key)) ||
         remaining[0];
       if (failed) {
-        const reason =
-          uploadErrors.get(failed.key) || "Retry from your profile.";
+        const reason = signInRequired
+          ? uploadProblem(401)
+          : uploadErrors.get(failed.key) || "Retry from your profile.";
         msg(
           (saved ? saved + " " : "") + $("outbox").textContent + " " + reason,
         );

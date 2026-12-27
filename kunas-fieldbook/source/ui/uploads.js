@@ -47,7 +47,9 @@ function findOrQueue(db, job) {
 function uploadProblem(status, body) {
   const data = body?.data || body?.detail;
   const code = data?.gpx?.code;
-  if (status === 401 || status === 403 || status === 200)
+  if (status === 401)
+    return "Sign in again with the same Fieldbook account to resume uploads.";
+  if (status === 200 || status === 403)
     return "Sign in to Umbrel and Fieldbook again, then retry.";
   if (status === 409)
     return "Upload conflict. Check your saved trails before trying again.";
