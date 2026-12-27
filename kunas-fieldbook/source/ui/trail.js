@@ -666,11 +666,21 @@ function setupTrailPage() {
   $("photoEditor").oncancel = (e) => {
     if ($("photoSave").disabled) e.preventDefault();
   };
+  function previewIssue() {
+    return navigator.onLine
+      ? "This browser can’t read the photo. Try JPEG or PNG."
+      : "Can’t open this photo offline. Keep this window open to retry the preview when you reconnect, then tap Save.";
+  }
+  window.addEventListener("online", () => {
+    if ($("photoEditor").open && photoURL && $("photoPreview").hidden)
+      $("pointPhoto").onchange();
+  });
   $("pointPhoto").onchange = () => {
     if (photoURL) URL.revokeObjectURL(photoURL);
     photoURL = null;
     const file = $("pointPhoto").files[0],
       preview = $("photoPreview");
+    preview.removeAttribute("src");
     preview.hidden = true;
     text("photoIssue", "");
     if (!file) return;
@@ -689,11 +699,7 @@ function setupTrailPage() {
       preview.hidden = false;
     };
     preview.onerror = () => {
-      if (photoURL)
-        text(
-          "photoIssue",
-          "This browser can’t read the photo. Try JPEG or PNG.",
-        );
+      if (photoURL) text("photoIssue", previewIssue());
     };
     preview.src = photoURL = URL.createObjectURL(file);
   };
@@ -702,7 +708,7 @@ function setupTrailPage() {
   async function photoFile() {
     const image = $("photoPreview");
     await image.decode().catch(() => {
-      throw Error("Choose a readable photo. Try JPEG or PNG.");
+      throw Error(previewIssue());
     });
     const canvas = document.createElement("canvas");
     const scale = Math.min(
@@ -715,16 +721,21 @@ function setupTrailPage() {
     ctx.fillStyle = "#fff";
     ctx.fillRect(0, 0, canvas.width, canvas.height);
     ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
-    const blob = await new Promise((resolve) =>
-      canvas.toBlob(resolve, "image/jpeg", 0.9),
-    );
-    if (!blob || blob.size > 12000000) throw Error("Try a smaller photo.");
-    const bytes = await new Promise((resolve, reject) => {
-      const reader = new FileReader();
-      reader.onload = () => resolve(reader.result);
-      reader.onerror = () => reject(reader.error);
-      reader.readAsArrayBuffer(blob);
-    });
+    // In offline WebKit even FileReader on a fresh canvas Blob can fail.
+    // Encode the bounded canvas directly and keep the resulting bytes for retries.
+    const jpeg = canvas.toDataURL("image/jpeg", 0.9);
+    if (!jpeg.startsWith("data:image/jpeg;base64,"))
+      throw Error("Try a smaller photo.");
+    const base64 = jpeg.slice(jpeg.indexOf(",") + 1);
+    if (base64.length > 16000000) throw Error("Try a smaller photo.");
+    let bytes;
+    if (Uint8Array.fromBase64) bytes = Uint8Array.fromBase64(base64).buffer;
+    else {
+      const binary = atob(base64);
+      const result = new Uint8Array(binary.length);
+      for (let i = 0; i < binary.length; i++) result[i] = binary.charCodeAt(i);
+      bytes = result.buffer;
+    }
     const file = new File([bytes], "photo.jpg", { type: "image/jpeg" });
     snapshots.set(file, Promise.resolve(bytes));
     return file;
