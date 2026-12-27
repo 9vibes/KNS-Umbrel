@@ -1,6 +1,8 @@
 # Fieldbook interface
 
-The design reference for the off-road web and phone experience is [TREK](https://github.com/liketrek/TREK), especially its Plan and Tours views. Keep the track visible while editing. Use compact icon navigation, a dark selected pill, light floating panels, numbered map points and a collapsible map workspace. On phones keep the map above the scrollable controls. Use Fieldbook branding. Preserve keyboard access, GPX privacy and offline retries when changing the interface.
+Fieldbook uses [TREK 5.3.0](https://github.com/liketrek/TREK/tree/v5.3.0) as a visual reference. The account screen pairs a dotted world map with the Fieldbook sign-in card at 1024 pixels and wider. Smaller screens use a centered wordmark and a single form. The guest action opens Home without creating an account.
+
+Home uses raised tabs, translucent cards and a dashed planning button. Map keeps track lines visible behind floating controls. The sun and moon buttons switch the same palette on account screens, the map, forms and dialogs. A device preference sets the initial theme. Fieldbook stores an explicit choice locally. The interface respects reduced motion and supports reduced transparency where available.
 
 The driver view is served at /drive.html. Home, Map, Trails, Plan and Drives share one navigation bar. The local preview uses a vector basemap for the Ocala sample. The map credit must stay visible. The sample track is synthetic and does not establish permission or passability. Outside Ocala the local preview uses a coordinate grid. The interactive Map and Plan views can display worldwide tiles after opt-in. Map is the saved-trail browser and navigation view. Plan is the workspace for drawings and GPX imports. Drives is a personal journal with Driven and Drawn filters. Keep private records scoped to the active driver across all views.
 
@@ -10,3 +12,8 @@ The driver view is served at /drive.html. Home, Map, Trails, Plan and Drives sha
 
 
 The bundled [Leaflet](https://leafletjs.com/) renderer is distributed under its [BSD license](source/leaflet/LICENSE). Street tiles use [OpenStreetMap](https://www.openstreetmap.org/copyright). Topography uses [OpenTopoMap](https://opentopomap.org/) with OpenStreetMap and SRTM data and CC BY-SA map styling. Only request tiles for the current viewport. Never send GPX files, account identifiers or sharing tokens to a tile provider.
+
+
+## Account screen credits
+
+The [Natural Earth](https://www.naturalearthdata.com/) public-domain coastline was projected from [world-atlas](https://github.com/topojson/world-atlas) 110m land data. The artwork contains no driver coordinates. [Poppins](source/ui/Poppins-OFL.txt) and [MuseoModerno](source/ui/MuseoModerno-OFL.txt) are bundled locally from Fontsource under the SIL Open Font License. No third-party fonts or map tiles are requested for sign-in.

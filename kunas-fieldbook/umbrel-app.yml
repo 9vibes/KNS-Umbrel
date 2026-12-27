@@ -3,7 +3,7 @@ id: kunas-fieldbook
 name: Fieldbook
 tagline: Map, plan and record private off-road trails
 category: productivity
-version: "0.3.0"
+version: "0.4.0"
 port: 28117
 storage:
   dataRoot: data
@@ -31,14 +31,16 @@ submission: https://github.com/9vibes/KNS-Umbrel
 repo: https://github.com/9vibes/KNS-Umbrel
 support: https://github.com/9vibes/KNS-Umbrel/issues
 gallery:
+  - https://raw.githubusercontent.com/9vibes/KNS-Umbrel/master/kunas-fieldbook/sign-in.png
   - https://raw.githubusercontent.com/9vibes/KNS-Umbrel/master/kunas-fieldbook/home.png
   - https://raw.githubusercontent.com/9vibes/KNS-Umbrel/master/kunas-fieldbook/planner.png
 releaseNotes: >-
-  Map now opens a trail info card with forward and reverse navigation,
-  remaining track distance and an off-trail indicator. Plan handles drawing
-  and GPX import. Drives groups your own trails by Driven and Drawn.
-  A plain import appears in Drives after you log a drive.
-  Update in place to keep existing accounts, trails and logs.
+  Open Fieldbook to a new sign-in and registration page, or explore as a guest.
+  Sign in with your Fieldbook email or username. Use Remember me on a personal device.
+  Light and dark themes follow your device until you choose one with the sun or moon.
+  Home now puts saved trails, drives, planning and recording within one tap.
+  Translucent map panels keep your route visible as you navigate.
+  Update in place to keep your existing accounts, trails and logs.
 dependencies: []
 path: ""
 defaultUsername: ""

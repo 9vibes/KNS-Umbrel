@@ -1,6 +1,14 @@
 # Fieldbook 4×4 for Umbrel
 
-Install **Fieldbook** from the KUNAS community store on an x86-64 Umbrel. Open its tile on your phone while connected to the same trusted network. Sign in to Umbrel, then select **Sign in → Create account** in Fieldbook. Choose a separate password. The app runs under Umbrel on port 28117, including after a restart. No terminal session or user login service is needed.
+Install **Fieldbook** from the KUNAS community store on an x86-64 Umbrel. Open its tile on your phone while connected to the same trusted network. Sign in to Umbrel, then sign in with your Fieldbook username or email. New drivers can select **Register** to create a separate account. The app runs under Umbrel on port 28117, including after a restart. No terminal session or user login service is needed.
+
+![Fieldbook sign-in screen](sign-in.png)
+
+## Account and appearance
+
+**Explore as guest** opens Home with a sample route. Sign in to save private trails or record drives. Use **Remember me** on your personal device to keep your login until its token expires. With the switch off, Fieldbook uses a browser session cookie. Use **Sign out** before sharing a device. **Forgot password?** requires working outbound email and a reachable reset link on your server.
+
+Use the sun or moon to switch themes. Your browser remembers this choice. On phones, tap your initial to open your profile, change distance units or check pending uploads.
 
 ![Fieldbook home](home.png)
 
@@ -38,13 +46,13 @@ Back up the entire app data directory while stopped, including keys.json, record
 
 ## Source and license
 
-Fieldbook modifies [Wanderer](https://github.com/open-wanderer/wanderer/tree/c036070b21fc73bf98dc8fac1dfea164a35b3836) under [AGPL-3.0](LICENSE). See the [interface and map credits](FIELDBOOK-UI.md) for OpenStreetMap attribution. The source directory includes the complete patch against that revision, additional assets, startup code and build instructions. [Meilisearch 1.36.0](https://github.com/meilisearch/meilisearch/releases/tag/v1.36.0) runs as a separate process.
+Fieldbook modifies [Wanderer](https://github.com/open-wanderer/wanderer/tree/c036070b21fc73bf98dc8fac1dfea164a35b3836) under [AGPL-3.0](LICENSE). See the [interface and map credits](FIELDBOOK-UI.md) for OpenStreetMap attribution. The source directory includes the patches against that revision, additional assets, startup code and build instructions. [Meilisearch 1.36.0](https://github.com/meilisearch/meilisearch/releases/tag/v1.36.0) runs as a separate process.
 
 From this directory in a fresh checkout on Linux AMD64 with Git and Docker, run the following to recreate and test the package using a disposable Docker host.
 
 ```sh
 sh source/prepare.sh
-docker build -t ghcr.io/9vibes/kunas-fieldbook:0.3.0 source/context
+docker build -t ghcr.io/9vibes/kunas-fieldbook:0.4.0 source/context
 bash source/smoke.sh
 ```
 
