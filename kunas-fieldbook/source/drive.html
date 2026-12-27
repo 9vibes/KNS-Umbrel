@@ -734,6 +734,37 @@
     #outbox {
       margin: 12px 0 0;
     }
+    #pendingUploads {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+    }
+    #pendingUploads li {
+      border-top: 1px solid var(--edge);
+      padding: 12px 0 0;
+      margin-top: 12px;
+      overflow-wrap: anywhere;
+    }
+    #pendingUploads small {
+      font-size: 12px;
+      font-weight: 400;
+      text-transform: none;
+      letter-spacing: normal;
+      margin: 4px 0;
+      color: var(--muted);
+    }
+    #account[data-pending]::before {
+      box-shadow:
+        0 0 0 2px var(--surface),
+        0 0 0 4px var(--alert);
+    }
+    #status[data-synced]:not(:empty) {
+      color: var(--ok);
+    }
+    #pendingUploads button {
+      margin-top: 4px;
+      min-height: 40px;
+    }
     #account {
       white-space: nowrap;
       text-overflow: ellipsis;
@@ -1252,6 +1283,7 @@
   <link rel="stylesheet" href="/ui/map.css" />
   <script src="/ui/coordinates.js"></script>
   <script src="/ui/map-tools.js"></script>
+  <script src="/ui/uploads.js"></script>
   <header>
     <div class="brand">
       <svg
@@ -2199,7 +2231,8 @@
           <option value="mi">Miles</option>
         </select></label
       >
-      <p id="outbox"></p>
+      <p id="outbox" role="status"></p>
+      <ul id="pendingUploads"></ul>
       <button class="wide" id="retryProfile" hidden>Retry uploads</button>
     </div>
     <button class="wide primary" id="myRoutes">My routes</button>
@@ -2486,7 +2519,10 @@
     "use strict";
     const $ = (id) => document.getElementById(id),
       val = (id) => $(id).value.trim(),
-      msg = (s) => ($("syncHome").textContent = $("status").textContent = s);
+      msg = (s, synced = false) => {
+        $("status").toggleAttribute("data-synced", synced);
+        $("syncHome").textContent = $("status").textContent = s;
+      };
     const sample = [
       [
         [60, 220],
@@ -2899,6 +2935,18 @@
         cache: "no-store",
         signal: AbortSignal.timeout(30000),
       });
+      if (key) {
+        if (
+          res.redirected ||
+          (res.ok &&
+            !res.headers.get("content-type")?.includes("application/json"))
+        )
+          throw Error(uploadProblem(200));
+        if (!res.ok)
+          throw Error(
+            uploadProblem(res.status, await res.json().catch(() => null)),
+          );
+      }
       if (!res.ok)
         throw Error(
           res.status === 409
@@ -4498,8 +4546,17 @@
       }
     });
     async function refresh(id, keepReview = false) {
+      const currentSequence = sequence;
       const nextGarage = await request("garage");
-      if (state.actor !== nextGarage.actor) mapTools.reset();
+      if (state.actor !== nextGarage.actor) {
+        mapTools.reset();
+        $("account").removeAttribute("data-pending");
+        $("pendingUploads").replaceChildren();
+        $("outbox").textContent = "";
+        $("retry").hidden = $("retryProfile").hidden = true;
+        uploadErrors.clear();
+        queuedReview = null;
+      }
       state = nextGarage;
       restore();
       $("account").textContent = state.username || "Sign in";
@@ -4511,7 +4568,7 @@
         state.username ? "Driver profile, " + state.username : "Sign in",
       );
       if (surface === "review") {
-        if (keepReview) return;
+        if (keepReview || currentSequence !== sequence) return;
         const r = state.routes?.find((r) => r.id === (id || route?.id));
         if (r) await choose(r.id);
         else if (!route) await choose("");
@@ -4550,13 +4607,9 @@
       $("routeCount").textContent = state.routes.length;
       $("driveCount").textContent = journal().length;
       $("profile").showModal();
-      const pending = (await store("getAll")).filter(
-        (j) => j.actor === state.actor,
-      ).length;
-      $("retryProfile").hidden = !pending;
-      $("outbox").textContent = pending
-        ? pending + " uploads waiting on this device."
-        : "All uploads synced.";
+      const actor = state.actor;
+      const jobs = await pendingJobs(actor);
+      if (actor === state.actor) renderUploads(jobs);
     });
     function showPassword(visible) {
       $("password").type = visible ? "text" : "password";
@@ -4721,68 +4774,169 @@
       $("net").textContent = navigator.onLine ? "Online" : "Offline";
     }
     let queuedReview = null;
-    async function drain() {
-      if (busy || !state.actor) return;
-      busy = true;
-      let id,
-        completed,
-        failed = 0;
-      try {
-        const jobs = (await store("getAll"))
-          .filter((j) => j.actor === state.actor)
-          .sort((a, b) => a.time - b.time);
-        for (const job of jobs) {
-          try {
-            const form = new FormData();
-            for (const [key, value] of Object.entries(job.fields))
-              form.append(
-                key,
-                value?.bytes instanceof ArrayBuffer
-                  ? new File([value.bytes], value.name, { type: value.type })
-                  : value,
-              );
-            const result = await request(job.path, "PUT", form, job.key);
-            await store("delete", job.key);
-            id = job.fields.trail || result.id;
-            if (job.key === queuedReview?.key)
-              completed = { id, logged: !!job.fields.trail };
-          } catch (err) {
-            failed++;
-            msg("Saved on this device. " + err.message);
-          }
-        }
-        if (id) {
-          const reviewing =
-            completed &&
-            queuedReview.sequence === sequence &&
-            surface === "review" &&
-            !mode;
-          await refresh(reviewing ? completed.id : id, !reviewing);
-          if (completed) queuedReview = null;
-          if (reviewing && surface === "review") {
-            if (completed.logged) panel(true);
-            else if (route) {
-              const saved = route;
-              openTrail(saved);
-            }
-          }
-        }
-        $("retry").hidden = !failed;
-        if (failed)
-          msg(
-            failed +
-              " pending. Keep this browser profile and retry after reconnecting.",
+    const uploadErrors = new Map();
+    async function pendingJobs(actor) {
+      return (await store("getAll"))
+        .filter((j) => j.actor === actor)
+        .sort((a, b) => a.time - b.time);
+    }
+    function renderUploads(jobs) {
+      $("retry").hidden = $("retryProfile").hidden = !jobs.length;
+      $("account").toggleAttribute("data-pending", !!jobs.length);
+      $("account").setAttribute(
+        "aria-label",
+        "Driver profile, " +
+          state.username +
+          (jobs.length ? ", uploads pending" : ""),
+      );
+      $("outbox").textContent = jobs.length
+        ? jobs.length +
+          (jobs.length === 1 ? " upload pending" : " uploads pending") +
+          " on this device."
+        : "All uploads synced.";
+      $("pendingUploads").replaceChildren();
+      if (!$("profile").open) return;
+      $("routeCount").textContent = state.routes.length;
+      $("driveCount").textContent = journal().length;
+      for (const job of jobs) {
+        const row = document.createElement("li"),
+          title = document.createElement("strong"),
+          detail = document.createElement("small");
+        const file = job.fields.gpx;
+        title.textContent = job.fields.name || "Drive · " + job.fields.date;
+        detail.textContent =
+          uploadErrors.get(job.key) ||
+          (busy ? "Uploading…" : "Waiting to sync.");
+        const stamp = document.createElement("small");
+        stamp.textContent = new Date(job.time).toLocaleString();
+        row.append(title, stamp, detail);
+        if (file?.bytes instanceof ArrayBuffer || file instanceof Blob) {
+          const download = document.createElement("button");
+          download.type = "button";
+          download.textContent = "Export GPX";
+          download.setAttribute(
+            "aria-label",
+            "Export GPX for " +
+              title.textContent +
+              " from " +
+              stamp.textContent,
           );
-        else if (id) msg("Saved to your server.");
-      } finally {
-        busy = false;
+          download.onclick = () => {
+            if (job.actor !== state.actor) return;
+            const link = document.createElement("a");
+            link.href = URL.createObjectURL(
+              new Blob([file.bytes || file], { type: "application/gpx+xml" }),
+            );
+            link.download =
+              (file.name || "route").replace(/\.gpx$/i, "") + ".gpx";
+            link.click();
+            setTimeout(() => URL.revokeObjectURL(link.href), 60000);
+          };
+          row.append(download);
+        }
+        $("pendingUploads").append(row);
       }
     }
+    $("profile").onclose = () => $("pendingUploads").replaceChildren();
+    async function drain(onlyKey) {
+      if (!state.actor) return;
+      // A save can arrive while reconnect is already sending an older batch.
+      // Wait for it, then re-read the queue in case it already sent this job.
+      while (busy) {
+        if (!onlyKey) return busy;
+        await busy;
+      }
+      $("retry").disabled = $("retryProfile").disabled = true;
+      try {
+        busy = syncUploads(state.actor, onlyKey);
+        await busy;
+      } finally {
+        busy = false;
+        $("retry").disabled = $("retryProfile").disabled = false;
+      }
+    }
+    async function syncUploads(actor, onlyKey) {
+      let id, completed;
+      const jobs = await pendingJobs(actor);
+      for (const job of jobs) {
+        if (state.actor !== actor) return;
+        if (onlyKey && onlyKey !== job.key) continue;
+        try {
+          const form = new FormData();
+          for (const [key, value] of Object.entries(job.fields))
+            form.append(
+              key,
+              value?.bytes instanceof ArrayBuffer
+                ? new File([value.bytes], value.name, { type: value.type })
+                : value,
+            );
+          const result = await request(job.path, "PUT", form, job.key);
+          if (!uid.test(result?.id || "") || (job.fields.gpx && !result.gpx))
+            throw Error(
+              "Server did not confirm the upload. Retry to check it.",
+            );
+          await store("delete", job.key);
+          uploadErrors.delete(job.key);
+          id = job.fields.trail || result.id;
+          if (job.key === queuedReview?.key)
+            completed = {
+              id,
+              logged: !!job.fields.trail,
+              review: queuedReview,
+            };
+        } catch (err) {
+          const problem = !navigator.onLine
+            ? "Reconnect to Umbrel to sync."
+            : err.name === "TimeoutError"
+              ? "Upload timed out. Retry to check whether it saved."
+              : err instanceof TypeError
+                ? "Couldn't reach Fieldbook. Check your connection and retry."
+                : err.message;
+          uploadErrors.set(job.key, problem);
+        }
+      }
+      if (state.actor !== actor) return;
+      let saved = "";
+      if (id) {
+        const reviewing =
+          completed &&
+          completed.review === queuedReview &&
+          queuedReview.sequence === sequence &&
+          surface === "review" &&
+          !mode;
+        if (completed && queuedReview === completed.review) queuedReview = null;
+        saved = "Saved to your server.";
+        try {
+          await refresh(reviewing ? completed.id : id, !reviewing);
+          if (reviewing && surface === "review" && route?.id === completed.id) {
+            if (completed.logged) panel(true);
+            else openTrail(route);
+          }
+        } catch {
+          saved = "Saved to your server. Reload to refresh your trails.";
+          if (reviewing && !completed.logged && surface === "review" && !route)
+            showPage("home");
+        }
+      }
+      const remaining = await pendingJobs(actor);
+      if (actor !== state.actor) return;
+      renderUploads(remaining);
+      const failed =
+        remaining.find((j) => j.key === (onlyKey || queuedReview?.key)) ||
+        remaining[0];
+      if (failed) {
+        const reason =
+          uploadErrors.get(failed.key) || "Retry from your profile.";
+        msg(
+          (saved ? saved + " " : "") + $("outbox").textContent + " " + reason,
+        );
+      } else if (saved) msg(saved, true);
+    }
     async function enqueue(path, fields) {
-      if (busy)
-        throw Error("Finishing the previous upload. Please retry shortly.");
-      const actor = state.actor;
-      const submitted = fields.gpx;
+      const actor = state.actor,
+        submitted = fields.gpx,
+        reviewSequence = sequence;
+      if (!actor) throw Error("Sign in before saving.");
       // WebKit private sessions can reject IndexedDB writes containing Blob objects.
       for (const [key, value] of Object.entries(fields)) {
         if (value instanceof File)
@@ -4791,21 +4945,6 @@
             name: value.name,
             type: value.type,
           };
-      }
-      const existing = (await store("getAll")).filter(
-        (j) =>
-          j.actor === actor &&
-          j.path === path &&
-          j.fields.trail === fields.trail,
-      );
-      if (
-        existing.length &&
-        confirm(
-          "An upload is pending. Retry it instead of adding another entry?",
-        )
-      ) {
-        await drain();
-        throw Error("Retried the pending entry. No new entry was added.");
       }
       const job = {
         actor,
@@ -4816,12 +4955,20 @@
           b.toString(16).padStart(2, "0"),
         ).join(""),
       };
-      await store("put", job);
+      let key;
+      try {
+        key = await findOrQueue(await database, job);
+      } catch {
+        throw Error(
+          "Couldn't save on this device. Keep the original file and check browser storage before retrying.",
+        );
+      }
+      if (state.actor !== actor) return;
       $("retry").hidden = false;
       queued(submitted);
-      msg("Queued on this device.");
-      queuedReview = { sequence, key: job.key };
-      await drain();
+      msg(key === job.key ? "Queued on this device." : "Retrying this upload…");
+      if (sequence === reviewSequence) queuedReview = { sequence, key };
+      await drain(key);
     }
     $("create").onsubmit = wrap(async () => {
       if (!state.actor) return $("login").showModal();
@@ -4891,23 +5038,7 @@
         btn.disabled = false;
       }
     });
-    $("retryProfile").onclick = wrap(async () => {
-      if (busy) return;
-      $("retryProfile").disabled = true;
-      try {
-        await drain();
-        const count = (await store("getAll")).filter(
-          (j) => j.actor === state.actor,
-        ).length;
-        $("retryProfile").hidden = !count;
-        $("outbox").textContent = count
-          ? count + " uploads waiting. Check your connection."
-          : "All uploads synced.";
-      } finally {
-        $("retryProfile").disabled = false;
-      }
-    });
-    $("retry").onclick = wrap(drain);
+    $("retryProfile").onclick = $("retry").onclick = wrap(() => drain());
     window.addEventListener("online", () => {
       network();
       wrap(drain)();

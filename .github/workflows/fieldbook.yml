@@ -17,6 +17,8 @@ jobs:
           persist-credentials: false
       - name: Check latitude and longitude formats
         run: node kunas-fieldbook/source/coordinates.test.cjs
+      - name: Check pending GPX and drive matching
+        run: node kunas-fieldbook/source/uploads.test.cjs
       - run: sh kunas-fieldbook/source/prepare.sh
       - uses: docker/setup-buildx-action@v3
       - uses: docker/build-push-action@v6
@@ -24,14 +26,14 @@ jobs:
           context: kunas-fieldbook/source/context
           platforms: linux/amd64
           load: true
-          tags: ghcr.io/9vibes/kunas-fieldbook:0.5.0
+          tags: ghcr.io/9vibes/kunas-fieldbook:0.5.1
           cache-from: type=gha,scope=fieldbook
           cache-to: type=gha,mode=min,scope=fieldbook
-      - name: Check fresh start and restart
+      - name: Check startup, GPX upload, retry and restart
         run: bash kunas-fieldbook/source/smoke.sh
       - uses: docker/login-action@v3
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      - run: docker push ghcr.io/9vibes/kunas-fieldbook:0.5.0
+      - run: docker push ghcr.io/9vibes/kunas-fieldbook:0.5.1

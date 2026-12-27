@@ -1,6 +1,6 @@
 #!/bin/bash
 set -euo pipefail
-img=ghcr.io/9vibes/kunas-fieldbook:0.5.0
+img=ghcr.io/9vibes/kunas-fieldbook:0.5.1
 url=http://127.0.0.1:28117
 docker run --rm --user 0:0 --network none --read-only -v fieldbook-test:/data "$img" node /app/boot.mjs init
 docker run -d --name fieldbook --init --read-only --tmpfs /tmp --cap-drop ALL --security-opt no-new-privileges:true -v fieldbook-test:/data -e ORIGIN="$url" -p 127.0.0.1:28117:3000 "$img"
@@ -17,7 +17,8 @@ probe(){
  grep -q "authTitle" /tmp/planner
  grep -q 'id="mapSearch"' /tmp/planner
  grep -q 'id="mapDock"' /tmp/planner
- for name in coordinates.js map.css map-tools.js fieldbook.css appearance.js atlas.svg poppins-latin-500-normal.woff2 museomoderno-latin-wght-normal.woff2; do
+ grep -q 'id="pendingUploads"' /tmp/planner
+ for name in uploads.js coordinates.js map.css map-tools.js fieldbook.css appearance.js atlas.svg poppins-latin-500-normal.woff2 museomoderno-latin-wght-normal.woff2; do
    curl -fsS "$url/ui/$name" >/dev/null
  done
  curl -fsS "$url/leaflet/leaflet.js" -o /tmp/leaflet.js
@@ -26,6 +27,7 @@ probe(){
  docker exec fieldbook sha256sum /data/keys.json >"/tmp/$1"
 }
 probe before
+node "$(dirname "$0")/upload-smoke.mjs"
 docker restart fieldbook
 probe after
 cmp /tmp/before /tmp/after
