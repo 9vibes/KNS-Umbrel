@@ -2,7 +2,7 @@
 
 The design reference for the off-road web and phone experience is [TREK](https://github.com/liketrek/TREK), especially its Plan and Tours views. Keep the track visible while editing. Use compact icon navigation, a dark selected pill, light floating panels, numbered map points and a collapsible map workspace. On phones keep the map above the scrollable controls. Use Fieldbook branding. Preserve keyboard access, GPX privacy and offline retries when changing the interface.
 
-The driver view is served at /drive.html. Home, Map, Trails, Plan and Drives share one navigation bar. The local preview uses a vector basemap for the Ocala sample. The map credit must stay visible. The sample track is synthetic and does not establish permission or passability. Outside Ocala the local preview uses a coordinate grid. The interactive Map and Plan views can display worldwide tiles after opt-in.
+The driver view is served at /drive.html. Home, Map, Trails, Plan and Drives share one navigation bar. The local preview uses a vector basemap for the Ocala sample. The map credit must stay visible. The sample track is synthetic and does not establish permission or passability. Outside Ocala the local preview uses a coordinate grid. The interactive Map and Plan views can display worldwide tiles after opt-in. Map is the saved-trail browser and navigation view. Plan is the workspace for drawings and GPX imports. Drives is a personal journal with Driven and Drawn filters. Keep private records scoped to the active driver across all views.
 
 ## Map credit
 

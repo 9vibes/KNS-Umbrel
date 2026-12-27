@@ -3,27 +3,27 @@ id: kunas-fieldbook
 name: Fieldbook
 tagline: Map, plan and record private off-road trails
 category: productivity
-version: "0.2.1"
+version: "0.3.0"
 port: 28117
 storage:
   dataRoot: data
 icon: https://raw.githubusercontent.com/9vibes/KNS-Umbrel/master/kunas-fieldbook/source/fieldbook.png
 description: >-
-  Plan your next drive on a worldwide street or topographic map.
-  Find all your saved routes together on Map, or search them in Trails.
-  Tap points to sketch a line or import GPX. Save a recording as a
-  private trail or attach it to a planned route with notes and photos.
+  Explore your saved trails together on Map. Tap a trail to see its distance,
+  surface and difficulty, choose a direction and follow the line using GPS.
+  Draw a new trail or import GPX in Plan. My drives shows your own drawn routes,
+  recordings and trails with drive logs.
 
 
-  Sign in to Umbrel, then create a separate Fieldbook account if needed.
-  Use a trusted HTTPS connection and allow location access for GPS.
-  Keep Map visible and the phone awake. Switching apps pauses recording.
+  Sign in through Umbrel and create a separate Fieldbook account if needed.
+  Use HTTPS trusted by your phone and allow location access. Keep the screen
+  awake and Fieldbook visible during navigation or recording. Guidance follows
+  the saved track without turn instructions or road routing.
 
 
-  Online tiles are optional and reveal the area in view to the map provider.
-  Load Fieldbook before going offline. Reconnect in the same browser to sync.
-  Drawing joins points directly. Check access and conditions independently.
-  This release supports x86-64 Umbrel hosts.
+  Street and topo layers send the area in view to their map providers.
+  Open Fieldbook before going offline and reconnect in the same browser to sync.
+  Verify trail access and conditions independently. Requires x86-64 Umbrel.
 developer: 9vibes
 website: https://github.com/9vibes/KNS-Umbrel/tree/master/kunas-fieldbook
 submitter: 9vibes
@@ -34,10 +34,11 @@ gallery:
   - https://raw.githubusercontent.com/9vibes/KNS-Umbrel/master/kunas-fieldbook/home.png
   - https://raw.githubusercontent.com/9vibes/KNS-Umbrel/master/kunas-fieldbook/planner.png
 releaseNotes: >-
-  Adds Home, Map and searchable Trails, with street and topo layers,
-  tap-to-plan drawing, GPS recording, draft recovery and offline GPX saves.
-  Updates preserve existing data. Sync pending uploads before changing
-  from HTTP to HTTPS. Browser queues are separate for each address.
+  Map now opens a trail info card with forward and reverse navigation,
+  remaining track distance and an off-trail indicator. Plan handles drawing
+  and GPX import. Drives groups your own trails by Driven and Drawn.
+  A plain import appears in Drives after you log a drive.
+  Update in place to keep existing accounts, trails and logs.
 dependencies: []
 path: ""
 defaultUsername: ""

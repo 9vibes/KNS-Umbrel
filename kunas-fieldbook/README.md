@@ -4,20 +4,30 @@ Install **Fieldbook** from the KUNAS community store on an x86-64 Umbrel. Open i
 
 ![Fieldbook home](home.png)
 
+## Browse and follow a trail
+
+**Map** shows every trail saved in your account with a readable GPX. **Fit** frames them together. Tap any line or starting point to see distance, surface, difficulty and access notes. **Trails** lets you search by name or conditions and select a trail even when lines overlap. Close the trail card to return to the full map.
+
+- **Details** opens the track, sharing controls, drive logs and photo viewer.
+- Use **⇄** before starting to swap the start and finish. **Navigate** follows your position and shows the direction of the saved line, approximate distance remaining and distance from the trail. Drag to look around or tap **Recenter** to follow again.
+- Navigation does not record a drive. It ends if you hide the page. The indicator uses the closest part of the track, so overlapping lines, crossings and poor GPS reception can affect progress. Gaps between segments are excluded. There are no road directions or automatic detours. Check conditions and access separately.
+- Select **Local grid** to display tracks without online map requests. Street and topo providers receive your IP address and the viewed area when you enable online layers.
+
 ## Plan a trail
 
-1. Open **Map** and choose **Street**, **Topo** or **Local grid**. Online layers send the viewed tile area and your IP address to the selected provider. The local grid keeps the route overlay available without those requests.
-2. Tap **Locate** or enter decimal latitude and longitude in **Go to**. Choose **Draw trail** and tap at least two points. Undo removes the last point. Finish opens the details form. Check the surface and conditions, then save privately. Lines between points are straight. They do not imply access, road routing or passability.
-3. Use **Import GPX** for an existing track. Open **Trails** to search by name or conditions. **Map → Fit** frames all of your saved trails with readable GPX files. Tap a route, then its name, to open the details.
-4. To share, create a view link in a saved route. Revoking the link removes access. Umbrel authentication still applies. Anyone past that gate can create a driver account.
+Open **Plan** and choose **Draw trail** or **Import GPX**. Use **Go to** for decimal latitude and longitude, or **Locate** for your current position. When drawing, tap two or more points, undo any mistakes and tap **Finish**. Fieldbook connects points with straight lines. Review the surface, difficulty and access information before saving privately. You can browse saved trails on Map while an unfinished drawing stays in Plan.
+
+## My drives
+
+**Drives** groups your own drawn trails, GPS recordings and logged drives by trail. Use **Driven** or **Drawn** to filter them. A trail can qualify for both. Imports without drive logs stay in Map and Trails. An existing trail with a drive log opens its history. Select **View track** on a recording, then **Map recording** to see that drive's actual GPX. Use **Show plan** to return to the planned line.
 
 ## Record a drive on your phone
 
 Open Fieldbook using an HTTPS address trusted by your phone. If you used HTTP previously, reconnect there first to finish any pending uploads. The server account stays the same. Browser queues and drafts are specific to each address and browser.
 
-- **Home → Record GPS** starts a new trail. To log a drive on an existing trail, open it and select **Record GPS for this trail**. The planned path appears as a dashed blue line.
+- **Drives → Record GPS** starts a new recording. To log a drive on an existing trail, select it on Map and choose **Details → Record GPS for this trail**. The planned path appears as a dashed blue line.
 - Allow location access. The recorder waits for an accuracy estimate of 50 m or better. It skips movement below 4 m and separates pauses or gaps over 90 seconds. A segment needs at least two points to be saved.
-- Keep Map visible and the screen awake. Switching away pauses recording. Resume on Map. Signed-in drafts are stored locally in this browser until discarded or queued. Use a private device.
+- Keep the recorder visible and the screen awake. Switching away pauses recording. Use **Drives → Resume drive** to reopen a draft and tap **Resume** to continue. Signed-in drafts are stored locally in this browser until discarded or queued. Use a private device.
 - Tap **Finish**, review the track, then save the trail or drive. If disconnected, reconnect to Umbrel using the same address and driver account. Check the pending count in your profile before clearing browser data. Load Fieldbook and your planned route before leaving coverage. There are no downloaded offline map packs.
 
 ## Storage and updates
@@ -34,7 +44,7 @@ From this directory in a fresh checkout on Linux AMD64 with Git and Docker, run 
 
 ```sh
 sh source/prepare.sh
-docker build -t ghcr.io/9vibes/kunas-fieldbook:0.2.1 source/context
+docker build -t ghcr.io/9vibes/kunas-fieldbook:0.3.0 source/context
 bash source/smoke.sh
 ```
 
