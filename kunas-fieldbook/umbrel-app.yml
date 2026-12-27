@@ -3,7 +3,7 @@ id: kunas-fieldbook
 name: Fieldbook
 tagline: Map, plan and record private off-road trails
 category: productivity
-version: "0.7.0"
+version: "0.8.0"
 port: 28117
 storage:
   dataRoot: data
@@ -13,7 +13,9 @@ description: >-
   surface and difficulty, choose a direction and follow the line using GPS.
   Draw a new trail or import GPX in Plan. My drives shows your own drawn routes,
   recordings and trails with drive logs. Open a trail in Trails to explore
-  its elevation profile, mark a spot with a photo or add a comment.
+  its elevation profile, mark a spot with or without a photo or add a comment.
+  Use Filters to narrow Trails and My drives by surface, difficulty, distance,
+  ascent and more.
 
 
   Sign in through Umbrel and create a separate Fieldbook account if needed.
@@ -34,19 +36,21 @@ submission: https://github.com/9vibes/KNS-Umbrel
 repo: https://github.com/9vibes/KNS-Umbrel
 support: https://github.com/9vibes/KNS-Umbrel/issues
 gallery:
+  - https://raw.githubusercontent.com/9vibes/KNS-Umbrel/master/kunas-fieldbook/sign-in.png
+  - https://raw.githubusercontent.com/9vibes/KNS-Umbrel/master/kunas-fieldbook/filters.png
   - https://raw.githubusercontent.com/9vibes/KNS-Umbrel/master/kunas-fieldbook/detail.png
   - https://raw.githubusercontent.com/9vibes/KNS-Umbrel/master/kunas-fieldbook/waypoint.png
   - https://raw.githubusercontent.com/9vibes/KNS-Umbrel/master/kunas-fieldbook/planner.png
   - https://raw.githubusercontent.com/9vibes/KNS-Umbrel/master/kunas-fieldbook/layers.png
-  - https://raw.githubusercontent.com/9vibes/KNS-Umbrel/master/kunas-fieldbook/sign-in.png
 releaseNotes: >-
-  Choose Add photo on a trail to place a waypoint using the photo’s GPS.
-  Tap the map or drag the pin to adjust it. Without GPS, the pin starts
-  at the selected point on the trail. Search over 1,300 icons or pick a
-  shortcut for camp, water, fuel or a hazard. Your icon appears in the
-  waypoint list and on both maps. Fieldbook reads GPS on your device
-  and removes camera metadata before uploading the photo. Check the
-  selected location before saving, especially on shared trails.
+  Press and hold on Map or a trail overview to drop a waypoint. A photo
+  is optional. Move a pin, rename it, change its icon or photo, or confirm
+  deletion. Changes to imported waypoints leave the original GPX intact.
+
+
+  Trails and My drives now have separate filters. Use the sidebar on a
+  large screen or tap Filters on your phone. The new sign-in artwork shows
+  a mountain trail at night. Back up Fieldbook data before upgrading.
 dependencies: []
 path: ""
 defaultUsername: ""

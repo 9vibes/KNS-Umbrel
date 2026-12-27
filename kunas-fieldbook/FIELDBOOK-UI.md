@@ -1,6 +1,6 @@
 # Fieldbook interface
 
-Fieldbook uses [TREK 5.3.0](https://github.com/liketrek/TREK/tree/v5.3.0) as a visual reference. The account screen pairs a dotted world map with the Fieldbook sign-in card at 1024 pixels and wider. Smaller screens use a centered wordmark and a single form. The guest action opens Home without creating an account.
+Fieldbook uses [TREK 5.3.0](https://github.com/liketrek/TREK/tree/v5.3.0) as a visual reference. The account screen pairs a low-poly mountain scene at night with the Fieldbook sign-in card at 1024 pixels and wider. Smaller screens use a centered wordmark and a single form. The guest action opens Home without creating an account.
 
 Home uses raised tabs, translucent cards and a dashed planning button. Map keeps track lines visible behind floating controls. The sun and moon buttons switch the same palette on account screens, the map, forms and dialogs. A device preference sets the initial theme. Fieldbook stores an explicit choice locally. The interface respects reduced motion and supports reduced transparency where available.
 
@@ -19,6 +19,14 @@ A driver can explicitly send a place name via the server's search endpoint to [O
 Open a saved trail from Home, Trails or the map detail button. Keep the title readable over a cover photo or the bundled mountain illustration. The overview map and elevation chart share one cursor. Touch, pointer, scroll wheel and keyboard controls move the cursor by distance. A segment selection changes the map bounds and the statistics. Keep missing elevation samples and segment boundaries visible as gaps.
 
 Use the same layer preference as Map for the overview and photo picker. The photo picker reads embedded GPS on the device and shows the selected coordinates before saving. Use the chart cursor when the image has no usable location. A manual adjustment during the read takes priority. Keep the photo location and trail point available as shortcuts. Show the selected icon on the movable pin, in the waypoint list and on photo markers in both maps. Re-encode the image on the device so its original metadata stays off the server. Store comments, cover changes and photo waypoints through the driver's existing upload queue.
+
+## Waypoint editing and collection filters
+
+Hold a spot on Map or on the trail overview to place a waypoint. Panning and pinching cancel the hold. Choose a saved trail when the map has several and none is selected. Use **Add point** to start at the elevation cursor. Keep the name, icon and position editable with or without a photo. Require confirmation before deletion.
+
+Queue waypoint changes under the current driver. Check ownership and the last saved revision on the server. Keep the original GPX intact. An owner-only record hides the original point by file and waypoint index. Edits create a replacement in the trail’s regular waypoints.
+
+Trails and My drives each have their own search and filter state. Above 900 pixels the controls sit beside the results. On smaller screens the same form opens in a dialog with a live result count. The distance and ascent fields follow the selected units.
 
 ## Waypoint assets
 
@@ -40,4 +48,4 @@ The bundled [Leaflet](https://leafletjs.com/) renderer is distributed under its 
 
 ## Account screen credits
 
-The [Natural Earth](https://www.naturalearthdata.com/) public-domain coastline was projected from [world-atlas](https://github.com/topojson/world-atlas) 110m land data. The artwork contains no driver coordinates. [Poppins](source/ui/Poppins-OFL.txt) and [MuseoModerno](source/ui/MuseoModerno-OFL.txt) are bundled locally from Fontsource under the SIL Open Font License. No third-party fonts or map tiles are requested for sign-in.
+The original night mountain illustration is bundled locally. For the earlier atlas illustration, the [Natural Earth](https://www.naturalearthdata.com/) public-domain coastline was projected from [world-atlas](https://github.com/topojson/world-atlas) 110m land data. The artwork contains no driver coordinates. [Poppins](source/ui/Poppins-OFL.txt) and [MuseoModerno](source/ui/MuseoModerno-OFL.txt) are bundled locally from Fontsource under the SIL Open Font License. No third-party fonts or map tiles are requested for sign-in.

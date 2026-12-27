@@ -38,6 +38,12 @@ Coordinate conversion and saved trail matching happen locally. Only **Search pla
 - Navigation does not record a drive. It ends if you hide the page. The indicator uses the closest part of the track, so overlapping lines, crossings and poor GPS reception can affect progress. Gaps between segments are excluded. There are no road directions or automatic detours. Check conditions and access separately.
 - Use **Layers** at the top right to select **Local grid** to display tracks without online map requests. Street and topo providers receive your IP address and the viewed area when you enable online layers.
 
+## Find a trail or drive
+
+Use the sidebar on **Trails** or **Drives**, or tap **Filters** on your phone. Search by name or conditions. The search on Drives also checks drive notes. Combine source, difficulty, surface, distance, ascent, activity and photos. Choose more than one surface to match any of them. Sort by date, name, distance or ascent. Select **Reset** to clear the current page’s filters and search. The other page keeps its selections. Map still shows all saved trails.
+
+![Trail filters and example results](filters.png)
+
 ## Explore trail details
 
 Open **Trails** and tap a saved trail. Use **Add cover** to choose a title image. Tap **View on map** to open the trail on the main map.
@@ -46,11 +52,19 @@ Open **Trails** and tap a saved trail. Use **Add cover** to choose a title image
 
 Slide a finger across **Elevation** or move your mouse over the chart. The blue dot follows that distance on the overview map. Select a segment to focus the map and see its distance, ascent, descent and high point. Heights come from the GPX. Gaps between segments contribute no distance or climb. Where the track has no heights, you can still follow distance on the map.
 
-### Mark a spot with a photo
+### Add or change a waypoint
 
-1. Under **Waypoints**, tap **Add photo** and choose a picture. Fieldbook reads the photo’s GPS on your device and moves the pin to that location. If the photo has no usable GPS, the pin starts at the blue dot you selected on the elevation chart.
+Press and hold on **Map** or the overview in a trail’s details. If you have several trails on Map, choose the one that should get the pin. Stop navigation before adding a waypoint. You can also select a location on the elevation chart and tap **Add point**. Give the pin a name, choose an icon and tap **Save waypoint**. A photo is optional.
+
+Tap **Edit** beside a waypoint or tap its pin. For a photo pin, choose **Edit waypoint** in the photo viewer. Move the pin, rename it, change the icon, or add, replace or remove a photo. Tap **Save changes** to keep your edits. To remove the waypoint, tap **Delete** and confirm.
+
+Fieldbook remembers edits and deletions of imported waypoints separately from the original GPX. The source file still contains its original locations. If a waypoint changed on another device, open your profile to discard the conflicting local change and reload the saved version.
+
+### Place a pin from a photo
+
+1. Under **Waypoints**, tap **Add point** and choose **Add a photo**. Fieldbook reads the photo’s GPS on your device and moves the pin to that location. If the photo has no usable GPS, the pin starts at the blue dot you selected on the elevation chart.
 2. Check the coordinates. Tap the map or drag the pin to adjust it. **Trail point** moves the pin back to the chart position. **Photo GPS** returns it to the photo location. A warning appears more than 150 m from the trail. You can still save an off-trail waypoint.
-3. Name the waypoint. Tap the camera icon to choose a symbol or search for one. Try “camp”, “water crossing” or “4x4”.
+3. Name the waypoint. Tap the icon to choose a symbol or search for one. Try “camp”, “water crossing” or “4x4”.
 4. Tap **Save waypoint**. Tap the photo pin on the overview or full map to open it.
 
 ![Pin placed from a sample photo](waypoint.png)
@@ -102,8 +116,8 @@ From this directory in a fresh checkout on Linux AMD64 with Git and Docker, run 
 
 ```sh
 sh source/prepare.sh
-docker build -t ghcr.io/9vibes/kunas-fieldbook:0.7.0 source/context
+docker build -t ghcr.io/9vibes/kunas-fieldbook:0.8.0 source/context
 bash source/smoke.sh
 ```
 
-The [build workflow](../.github/workflows/fieldbook.yml) checks elevation calculations, startup, private GPX import, photo GPS, waypoint icons, covers, comments, retries and restart before publishing. Store installs pull the image pinned in docker-compose.yml.
+The [build workflow](../.github/workflows/fieldbook.yml) checks elevation calculations, startup, private GPX import, photo GPS, waypoint icons, edits and deletions, GPX overrides, covers, comments, retries and restart before publishing. Store installs pull the image pinned in docker-compose.yml.
