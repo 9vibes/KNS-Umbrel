@@ -13,7 +13,7 @@ https://github.com/9vibes/KNS-Umbrel
 ## Apps
 
 - **[Fieldbook](kunas-fieldbook/README.md)** (`kunas-fieldbook`)
-  Plan off-road routes, import GPX tracks and save private drive logs with
+  Draw routes on street and topo maps, record GPS and save private drive logs with
   photos and offline retries. Available for AMD64 Umbrel hosts.
 
 - **YuE2 GPU** (`kunas-yue`)

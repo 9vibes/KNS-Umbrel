@@ -2,20 +2,27 @@
 
 Install **Fieldbook** from the KUNAS community store on an x86-64 Umbrel. Open its tile on your phone while connected to the same trusted network. Sign in to Umbrel, then select **Sign in → Create account** in Fieldbook. Choose a separate password. The app runs under Umbrel on port 28117, including after a restart. No terminal session or user login service is needed.
 
-![Fieldbook planner with a synthetic two-segment loop](planner.png)
+![Fieldbook home](home.png)
 
-## First drive
+## Plan a trail
 
-1. In **Plan**, select a segment and try the sample loop or import a GPX file. Save your private route.
-2. Find it in **Library**. Record a drive with a note and photo, then open **Drives**. Set miles or kilometers in your profile.
-3. To test interrupted saves, open a saved route before disconnecting. Log a drive, keep that browser open and reconnect to the same address. Check the pending count in the profile and retry if needed. Clearing site data can erase queued records. Loading the app from scratch requires a connection.
-4. A view link can be revoked. The Umbrel login gate still applies. Anyone past that gate can create a driver account. Keep the app on a trusted network.
+1. Open **Map** and choose **Street**, **Topo** or **Local grid**. Online layers send the viewed tile area and your IP address to the selected provider. The local grid keeps the route overlay available without those requests.
+2. Tap **Locate** or enter decimal latitude and longitude in **Go to**. Choose **Draw trail** and tap at least two points. Undo removes the last point. Finish opens the details form. Check the surface and conditions, then save privately. Lines between points are straight. They do not imply access, road routing or passability.
+3. Use **Import GPX** for an existing track. Open **Trails** to search by name or conditions. **Map → Fit** frames all of your saved trails with readable GPX files. Tap a route, then its name, to open the details.
+4. To share, create a view link in a saved route. Revoking the link removes access. Umbrel authentication still applies. Anyone past that gate can create a driver account.
 
-The example is synthetic and does not establish road access or passability. The embedded Ocala map is limited to the demonstration area. Tracks elsewhere appear on a coordinate grid.
+## Record a drive on your phone
+
+Open Fieldbook using an HTTPS address trusted by your phone. If you used HTTP previously, reconnect there first to finish any pending uploads. The server account stays the same. Browser queues and drafts are specific to each address and browser.
+
+- **Home → Record GPS** starts a new trail. To log a drive on an existing trail, open it and select **Record GPS for this trail**. The planned path appears as a dashed blue line.
+- Allow location access. The recorder waits for an accuracy estimate of 50 m or better. It skips movement below 4 m and separates pauses or gaps over 90 seconds. A segment needs at least two points to be saved.
+- Keep Map visible and the screen awake. Switching away pauses recording. Resume on Map. Signed-in drafts are stored locally in this browser until discarded or queued. Use a private device.
+- Tap **Finish**, review the track, then save the trail or drive. If disconnected, reconnect to Umbrel using the same address and driver account. Check the pending count in your profile before clearing browser data. Load Fieldbook and your planned route before leaving coverage. There are no downloaded offline map packs.
 
 ## Storage and updates
 
-This is a fresh installation. It does not copy accounts, browser queues or records from separate test servers. Export GPX routes from the original app before moving them. GPX alone does not migrate drive logs or photos.
+Update in place to keep existing Fieldbook accounts and records. The app does not copy records from independent test servers. Export GPX routes from the original app before moving them. GPX alone does not migrate drive logs or photos.
 
 Back up the entire app data directory while stopped, including keys.json, records, uploads and the search index. Restore them together. Web requests pass through Umbrel's proxy. The database and search engine listen only on loopback inside the container. The one-time setup container sets ownership of the data directory. The running app uses UID 1000.
 
@@ -27,7 +34,7 @@ From this directory in a fresh checkout on Linux AMD64 with Git and Docker, run 
 
 ```sh
 sh source/prepare.sh
-docker build -t ghcr.io/9vibes/kunas-fieldbook:0.1.0 source/context
+docker build -t ghcr.io/9vibes/kunas-fieldbook:0.2.1 source/context
 bash source/smoke.sh
 ```
 

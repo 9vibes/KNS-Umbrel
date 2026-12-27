@@ -1,26 +1,29 @@
 manifestVersion: 1
 id: kunas-fieldbook
 name: Fieldbook
-tagline: Plan off-road routes and keep a private 4×4 drive log
+tagline: Map, plan and record private off-road trails
 category: productivity
-version: "0.1.0"
+version: "0.2.1"
 port: 28117
 storage:
   dataRoot: data
 icon: https://raw.githubusercontent.com/9vibes/KNS-Umbrel/master/kunas-fieldbook/source/fieldbook.png
 description: >-
-  Open Fieldbook through Umbrel and choose Sign in, then Create account.
-  Use a separate driver password. This preview runs on Intel and AMD machines.
+  Plan your next drive on a worldwide street or topographic map.
+  Find all your saved routes together on Map, or search them in Trails.
+  Tap points to sketch a line or import GPX. Save a recording as a
+  private trail or attach it to a planned route with notes and photos.
 
 
-  Start with the sample loop or import a GPX file. Inspect segments, record
-  surface and clearance, and save private routes. Add a photo or note to
-  each drive. If the connection drops, keep the planner open and reconnect
-  to sync queued logs from the same browser.
+  Sign in to Umbrel, then create a separate Fieldbook account if needed.
+  Use a trusted HTTPS connection and allow location access for GPS.
+  Keep Map visible and the phone awake. Switching apps pauses recording.
 
 
-  The Ocala example is synthetic. Other areas use a coordinate grid.
-  Check access and conditions independently before driving.
+  Online tiles are optional and reveal the area in view to the map provider.
+  Load Fieldbook before going offline. Reconnect in the same browser to sync.
+  Drawing joins points directly. Check access and conditions independently.
+  This release supports x86-64 Umbrel hosts.
 developer: 9vibes
 website: https://github.com/9vibes/KNS-Umbrel/tree/master/kunas-fieldbook
 submitter: 9vibes
@@ -28,10 +31,13 @@ submission: https://github.com/9vibes/KNS-Umbrel
 repo: https://github.com/9vibes/KNS-Umbrel
 support: https://github.com/9vibes/KNS-Umbrel/issues
 gallery:
+  - https://raw.githubusercontent.com/9vibes/KNS-Umbrel/master/kunas-fieldbook/home.png
   - https://raw.githubusercontent.com/9vibes/KNS-Umbrel/master/kunas-fieldbook/planner.png
 releaseNotes: >-
-  First Umbrel preview with a phone-friendly map, GPX import and export,
-  a route library, protected drive photos and retryable offline saves.
+  Adds Home, Map and searchable Trails, with street and topo layers,
+  tap-to-plan drawing, GPS recording, draft recovery and offline GPX saves.
+  Updates preserve existing data. Sync pending uploads before changing
+  from HTTP to HTTPS. Browser queues are separate for each address.
 dependencies: []
 path: ""
 defaultUsername: ""
