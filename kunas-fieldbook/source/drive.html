@@ -881,21 +881,6 @@
       width: max-content;
       max-width: 96%;
     }
-    .top {
-      display: flex;
-      top: 14px;
-    }
-    .top button,
-    .top select {
-      border: none;
-      border-radius: 20px;
-      padding: 10px;
-    }
-    .top select {
-      background: #11192b;
-      color: white;
-      width: 104px;
-    }
     .bottom {
       bottom: 30px;
       padding: 12px 17px;
@@ -978,15 +963,9 @@
       .tools {
         bottom: 23px;
       }
-      .top button,
-      .top select {
-        padding: 10px 8px;
-        font-size: 12px;
-      }
       .bottom {
         bottom: 30px;
       }
-      #coords,
       input[type="text"],
       #title,
       #note {
@@ -1002,9 +981,6 @@
       }
       .actions button {
         padding: 9px;
-      }
-      .top select {
-        width: 88px;
       }
     }
     #startGPS:before {
@@ -1273,6 +1249,9 @@
     }
   </style>
   <link rel="stylesheet" href="/ui/fieldbook.css" />
+  <link rel="stylesheet" href="/ui/map.css" />
+  <script src="/ui/coordinates.js"></script>
+  <script src="/ui/map-tools.js"></script>
   <header>
     <div class="brand">
       <svg
@@ -1522,16 +1501,356 @@
   </section>
   <section id="atlas" hidden>
     <div id="world"></div>
-    <div class="float top">
-      <select id="layer" aria-label="Map layer">
-        <option value="grid">Local grid</option>
-        <option value="street">Street</option>
-        <option value="topo">Topo</option></select
-      ><button id="where" aria-label="Find coordinates">⌖ Go to</button
-      ><button id="locate">◎ Locate</button><button id="extent">Fit</button>
+
+    <div id="mapSearch">
+      <form role="search" id="findMap" class="mapGlass" autocomplete="off">
+        <svg
+          class=""
+          aria-hidden="true"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.85"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <circle cx="10.5" cy="10.5" r="7.5" />
+          <path d="m16 16 5 5" />
+        </svg>
+        <input
+          id="coords"
+          type="text"
+          maxlength="160"
+          autocapitalize="off"
+          autocorrect="off"
+          spellcheck="false"
+          enterkeyhint="search"
+          inputmode="search"
+          placeholder="Search trails, places or coordinates"
+          aria-label="Search trails, places or coordinates"
+          role="combobox"
+          aria-autocomplete="list"
+          aria-controls="mapMatches"
+          aria-expanded="false"
+        />
+        <kbd id="shortcut">/</kbd>
+        <button
+          type="button"
+          id="clearMap"
+          aria-label="Clear search"
+          title="Clear search"
+          hidden
+        >
+          <svg
+            class=""
+            aria-hidden="true"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.85"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path d="m6 6 12 12M18 6 6 18" />
+          </svg>
+        </button>
+        <button
+          type="submit"
+          id="showPoint"
+          class="primary"
+          aria-label="Show on map"
+          hidden
+        >
+          <svg
+            class=""
+            aria-hidden="true"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.85"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path d="M4 12h16m-7-7 7 7-7 7" />
+          </svg>
+        </button>
+      </form>
+      <div class="mapGlass" id="mapSuggestions" hidden>
+        <div id="searchHelp" role="status"></div>
+        <div id="mapMatches" role="listbox" aria-label="Map results"></div>
+        <button id="lookupPlace" type="button" hidden>
+          <svg
+            class=""
+            aria-hidden="true"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.85"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <circle cx="10.5" cy="10.5" r="7.5" />
+            <path d="m16 16 5 5" /></svg
+          ><span
+            >Search places online<small
+              >Send this text to OpenStreetMap</small
+            ></span
+          ><svg
+            class=""
+            aria-hidden="true"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.85"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path d="M5 19 19 5M6 5h13v13" />
+          </svg>
+        </button>
+        <a
+          href="https://www.openstreetmap.org/copyright"
+          target="_blank"
+          rel="noreferrer"
+          id="searchCredit"
+          hidden
+          >© OpenStreetMap contributors</a
+        >
+      </div>
+      <div id="pinTools" class="mapGlass" hidden>
+        <svg
+          class=""
+          aria-hidden="true"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.85"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z" />
+          <circle cx="12" cy="10" r="2.8" /></svg
+        ><span id="pinCoords"></span
+        ><button type="button" class="primary" id="usePin">Add point</button>
+      </div>
+      <span class="srOnly" id="mapAnnouncement" role="status"></span>
     </div>
-    <div class="float bottom" id="sheet">
+    <div id="mapDock" role="group" aria-label="Map controls">
+      <div class="mapGlass dockGroup">
+        <button
+          type="button"
+          id="layer"
+          aria-label="Map layers"
+          title="Map layers"
+          aria-controls="layersPanel"
+          aria-expanded="false"
+        >
+          <svg
+            class=""
+            aria-hidden="true"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.85"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path d="m12 3 10 5-10 5L2 8l10-5ZM2 12l10 5 10-5M2 16l10 5 10-5" />
+          </svg>
+        </button>
+      </div>
+      <div class="mapGlass dockGroup">
+        <button
+          type="button"
+          id="locate"
+          aria-label="My location"
+          title="My location"
+        >
+          <svg
+            class=""
+            aria-hidden="true"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.85"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <circle cx="12" cy="12" r="7" />
+            <circle cx="12" cy="12" r="2" fill="currentColor" />
+            <path d="M12 2v3m0 14v3M2 12h3m14 0h3" />
+          </svg></button
+        ><button
+          type="button"
+          id="extent"
+          aria-label="Fit trails"
+          title="Fit trails"
+        >
+          <svg
+            class=""
+            aria-hidden="true"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.85"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path
+              d="M3 9V4a1 1 0 0 1 1-1h5m6 0h5a1 1 0 0 1 1 1v5m0 6v5a1 1 0 0 1-1 1h-5m-6 0H4a1 1 0 0 1-1-1v-5M8 12l3-3 2 5 3-2"
+            />
+          </svg>
+        </button>
+      </div>
+      <div class="mapGlass dockGroup">
+        <button
+          type="button"
+          id="worldPlus"
+          aria-label="Zoom in"
+          title="Zoom in"
+        >
+          <svg
+            class=""
+            aria-hidden="true"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.85"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path d="M5 12h14M12 5v14" />
+          </svg></button
+        ><button
+          type="button"
+          id="worldMinus"
+          aria-label="Zoom out"
+          title="Zoom out"
+        >
+          <svg
+            class=""
+            aria-hidden="true"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.85"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path d="M5 12h14" />
+          </svg>
+        </button>
+      </div>
+    </div>
+    <section id="layersPanel" aria-label="Map layers" class="mapGlass" hidden>
       <div class="row">
+        <h2>
+          <svg
+            class=""
+            aria-hidden="true"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.85"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path
+              d="m12 3 10 5-10 5L2 8l10-5ZM2 12l10 5 10-5M2 16l10 5 10-5"
+            /></svg
+          >Layers
+        </h2>
+        <button
+          type="button"
+          id="layerClose"
+          aria-label="Close layers"
+          title="Close layers"
+        >
+          <svg
+            class=""
+            aria-hidden="true"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.85"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path d="m6 6 12 12M18 6 6 18" />
+          </svg>
+        </button>
+      </div>
+      <div class="layerOptions">
+        <button type="button" data-layer="grid" aria-pressed="false">
+          <i class="swatch grid" aria-hidden="true"></i
+          ><span>Local grid<small>No online tiles</small></span
+          ><svg
+            class=""
+            aria-hidden="true"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.85"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path d="m4 12 5 5L20 6" />
+          </svg></button
+        ><button type="button" data-layer="street" aria-pressed="false">
+          <i class="swatch street" aria-hidden="true"></i
+          ><span>Street<small>OpenStreetMap</small></span
+          ><svg
+            class=""
+            aria-hidden="true"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.85"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path d="m4 12 5 5L20 6" />
+          </svg></button
+        ><button type="button" data-layer="topo" aria-pressed="false">
+          <i class="swatch topo" aria-hidden="true"></i
+          ><span>Topo<small>OpenTopoMap</small></span
+          ><svg
+            class=""
+            aria-hidden="true"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.85"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path d="m4 12 5 5L20 6" />
+          </svg>
+        </button>
+      </div>
+    </section>
+    <div class="float bottom mapGlass" id="sheet">
+      <div class="row">
+        <button
+          type="button"
+          id="foldSheet"
+          title="Collapse panel"
+          aria-label="Collapse panel"
+          aria-expanded="true"
+        >
+          <svg
+            class=""
+            aria-hidden="true"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.85"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path d="m6 9 6 6 6-6" />
+          </svg>
+        </button>
         <div class="trailHeading">
           <small id="eyebrow"></small
           ><strong id="atlasTitle">Saved trails</strong>
@@ -1597,24 +1916,24 @@
       </div>
     </div>
   </section>
-  <dialog id="goDialog">
-    <form id="goForm">
-      <div class="row">
-        <h2>Go to coordinates</h2>
-        <button type="button" class="link" id="goClose">Close</button>
-      </div>
-      <label
-        >Latitude, longitude<input
-          required
-          id="coords"
-          placeholder="38.5733, -109.5498"
-      /></label>
-      <p id="badCoords"></p>
-      <button class="wide primary">Center map</button>
-    </form>
-  </dialog>
   <dialog id="permission">
-    <h2>Online maps</h2>
+    <div class="row">
+      <h2>
+        <svg
+          class=""
+          aria-hidden="true"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.85"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <path d="m12 3 10 5-10 5L2 8l10-5ZM2 12l10 5 10-5M2 16l10 5 10-5" />
+        </svg>
+        Online maps
+      </h2>
+    </div>
     <p>
       Street and topo maps request tiles from OpenStreetMap or OpenTopoMap. The
       provider can see your IP address and the area in view. Your GPX files and
@@ -2902,7 +3221,7 @@
     function changeLayer(mode) {
       pref = mode;
       localStorage.setItem("fb-layer", mode);
-      $("layer").value = $("geoMode").value = pref;
+      mapTools.syncLayer(pref);
       $("notice").textContent = "";
       setTiles(world, pref);
       setTiles(detail, pref);
@@ -2917,7 +3236,7 @@
       changeLayer(mode);
     }
     $("permission").onclose = () => {
-      $("layer").value = $("geoMode").value = pref;
+      mapTools.syncLayer(pref);
     };
     $("allow").onclick = () => {
       localStorage.setItem("fb-online", "yes");
@@ -2928,9 +3247,8 @@
       $("permission").close();
       changeLayer("grid");
     };
-    $("layer").value = $("geoMode").value = pref;
-    $("layer").onchange = $("geoMode").onchange = (e) =>
-      askLayer(e.target.value);
+    $("geoMode").value = pref;
+    $("geoMode").onchange = (e) => askLayer(e.target.value);
     function showDetail() {
       if (main.hidden) return;
       const visible = pref !== "grid" && detailSeg.length;
@@ -2981,6 +3299,7 @@
       });
     }
     function switchScreen(key, next) {
+      mapTools.reset();
       if (watch !== null) {
         stopGPS();
         updateDraft();
@@ -3228,6 +3547,7 @@
     }
     function navigate() {
       if (!selected?.course?.total || navWatch !== null || !canLocate()) return;
+      mapTools.reset();
       follow = true;
       $("readout").textContent = "Waiting for your position…";
       $("notice").textContent =
@@ -3268,7 +3588,8 @@
         course = (selected.course = profile(segs, reverse));
       const info = r.description || "",
         meta = activity(r);
-      $("sheet").className = "float bottom selected";
+      $("sheet").className = "float bottom mapGlass selected";
+      mapTools.fold(false);
       $("atlasTitle").textContent = r.name;
       $("eyebrow").textContent =
         (r.public ? "Public" : "Private") +
@@ -3343,6 +3664,7 @@
       loadId++;
       routesLayer.clearLayers();
       guideLayer.clearLayers();
+      mapTools.reset();
       const item = (selected = { r, segs: segments || [], log });
       reverse = false;
       $("atlasTitle").textContent = r.name;
@@ -3362,6 +3684,7 @@
     };
     $("stopNav").onclick = endNavigation;
     $("centerNav").onclick = () => {
+      mapTools.clear();
       follow = true;
       if (positionLayer)
         world.setView(
@@ -3620,18 +3943,19 @@
     function fitWorld() {
       const group = selected ? guideLayer : editing() ? editLayer : routesLayer;
       if (!group || !group.getBounds().isValid()) return;
-      const side = selected && innerWidth > 920;
-      const bottom = side
-        ? 52
-        : Math.min(
-            $("sheet").offsetHeight + 56,
-            Math.max(80, world.getSize().y - 136),
-          );
       world.invalidateSize();
+      const size = world.getSize();
+      const side =
+        innerWidth > 920 || (innerWidth >= 480 && innerHeight <= 540);
+      const reserve = Math.min($("sheet").offsetWidth + 45, size.x * 0.48);
+      const bottom = side
+        ? 34
+        : Math.min($("sheet").offsetHeight + 48, Math.max(50, size.y - 165));
+      const gutter = Math.min(86, Math.round(size.x * 0.22));
       world.fitBounds(group.getBounds(), {
         animate: false,
-        paddingTopLeft: [side ? 430 : 40, 105],
-        paddingBottomRight: [40, bottom],
+        paddingTopLeft: [side ? reserve : 32, Math.min(105, size.y * 0.32)],
+        paddingBottomRight: [gutter, bottom],
         maxZoom: 17,
       });
     }
@@ -3655,7 +3979,7 @@
     function openWorld(skipPrompt = false) {
       if (!world) {
         world = mapAt("world");
-        L.control.zoom().addTo(world);
+        mapTools.bindMap(world);
         L.control.scale().addTo(world);
         routesLayer = L.featureGroup().addTo(world);
         editLayer = L.featureGroup().addTo(world);
@@ -3665,6 +3989,7 @@
         });
         world.on("dragstart", () => (follow = false));
         world.on("click", (e) => {
+          if (mapTools.dismissedTap()) return;
           if (surface === "plan" && mode === "draw") {
             parts[0].push([e.latlng.lat, e.latlng.lng]);
             updateDraft();
@@ -3679,7 +4004,8 @@
       positionLayer = null;
       moved = false;
       $("notice").textContent = "";
-      $("sheet").className = "float bottom";
+      $("sheet").className = "float bottom mapGlass";
+      mapTools.syncLayer(pref);
       for (const id of [
         "atlasList",
         "closeTrail",
@@ -3709,7 +4035,7 @@
         $("eyebrow").textContent = "Trail planner";
         $("atlasTitle").textContent = "Plan a new trail";
         $("readout").textContent =
-          "Sketch on the map or bring in a GPX track. New trails start private.";
+          "Draw on the map or import a GPX file. Trails start private.";
         $("planActions").hidden = $("planExtras").hidden = false;
         if (mode === "gps") {
           $("planActions").hidden = $("planExtras").hidden = true;
@@ -3730,22 +4056,58 @@
       )
         askLayer("street");
     }
-    $("extent").onclick = fitWorld;
-    $("where").onclick = () => $("goDialog").showModal();
-    $("goClose").onclick = () => $("goDialog").close();
-    $("goForm").onsubmit = (e) => {
-      e.preventDefault();
-      const a = val("coords")
-        .split(/[,\s]+/)
-        .map(Number);
-      if (a.length !== 2 || !(Math.abs(a[0]) <= 85 && Math.abs(a[1]) <= 180))
-        return ($("badCoords").textContent =
-          "Enter latitude and longitude in decimal degrees.");
-      world.setView(a, 14);
-      follow = false;
-      moved = true;
-      $("goDialog").close();
-    };
+    const mapTools = setupMapTools({
+      layer: askLayer,
+      fit() {
+        follow = false;
+        moved = true;
+        const group = selected
+          ? guideLayer
+          : editing()
+            ? editLayer
+            : routesLayer;
+        if (group?.getBounds().isValid()) fitWorld();
+        else if (positionLayer) world.setView(positionLayer.getLatLng(), 16);
+        else world.fitWorld({ animate: false });
+      },
+      routes: () =>
+        navWatch === null && surface !== "recording" ? state.routes || [] : [],
+      openTrail,
+      pointAction: () =>
+        surface === "plan" && mode === "draw"
+          ? "Add point"
+          : (surface === "plan" || surface === "browse") &&
+              !mode &&
+              navWatch === null
+            ? "Start here"
+            : "",
+      addPoint(latlng) {
+        if (!mode) start("draw");
+        if (mode !== "draw" || surface !== "plan") return;
+        parts[0].push(latlng);
+        updateDraft();
+        mapTools.fold(false);
+      },
+      focusPoint(latlng) {
+        moved = true;
+        follow = false;
+        world.setView(latlng, Math.max(14, world.getZoom()), {
+          animate: false,
+        });
+        const size = world.getSize();
+        const rect = $("sheet").getBoundingClientRect();
+        const center = world.latLngToContainerPoint(latlng);
+        // Leave room for the marker and a small space above the phone sheet.
+        if (
+          rect.width > size.x * 0.6 &&
+          center.y > rect.top - $("world").getBoundingClientRect().top - 24
+        )
+          world.panBy(
+            [0, Math.max(0, center.y - (size.y - rect.height - 64))],
+            { animate: false },
+          );
+      },
+    });
     function draftKey() {
       return "fb-draft-" + (state.actor || "guest");
     }
@@ -3823,6 +4185,7 @@
             interactive: false,
           }).addTo(editLayer);
       }
+      mapTools.refreshPin();
       $("eyebrow").textContent = gps ? "Drives" : "Plan";
       $("editing").hidden = !mode;
       $("pause").hidden = !gps;
@@ -3905,6 +4268,8 @@
     }
     const options = { enableHighAccuracy: true, maximumAge: 0, timeout: 20000 };
     $("locate").onclick = () => {
+      mapTools.clear();
+      moved = true;
       if (navWatch !== null) {
         $("centerNav").click();
         return;
@@ -4133,7 +4498,9 @@
       }
     });
     async function refresh(id, keepReview = false) {
-      state = await request("garage");
+      const nextGarage = await request("garage");
+      if (state.actor !== nextGarage.actor) mapTools.reset();
+      state = nextGarage;
       restore();
       $("account").textContent = state.username || "Sign in";
       $("account").dataset.initial =

@@ -144,8 +144,7 @@ button:active:not(:disabled) {
 }
 button.primary,
 #account:not([data-initial]),
-#account[data-initial=""],
-.top select {
+#account[data-initial=""] {
   color: var(--on-solid);
   background: var(--solid);
   border-color: transparent;
@@ -484,13 +483,6 @@ dialog {
   background: var(--solid);
   color: var(--on-solid);
 }
-.top button {
-  background: transparent;
-  color: var(--ink);
-}
-.top button:hover {
-  background: var(--soft);
-}
 #trailStats {
   border: 1px solid var(--edge);
 }
@@ -528,8 +520,7 @@ dialog:not(#login)::backdrop {
   -webkit-backdrop-filter: blur(5px);
   backdrop-filter: blur(5px);
 }
-dialog:not(#login) > .row,
-#goForm > .row:first-child {
+dialog:not(#login) > .row {
   margin: -20px -20px 16px;
   padding: 15px 20px;
   background: var(--soft);
@@ -643,14 +634,6 @@ dialog .card {
   #search {
     font-size: 16px;
   }
-  .top select {
-    width: 100px;
-  }
-  .top button,
-  .top select {
-    font-size: 12px;
-    padding: 10px 7px;
-  }
   #editing button {
     padding-inline: 7px;
     font-size: 12px;
@@ -712,13 +695,6 @@ dialog .card {
     gap: 3px;
     padding-inline: 3px;
   }
-  .top button,
-  .top select {
-    padding: 10px 5px;
-  }
-  .top select {
-    width: 88px;
-  }
   .shell {
     padding-inline: 12px;
   }
@@ -756,10 +732,6 @@ dialog .card {
   }
   .metrics small {
     font-size: 8.5px;
-  }
-  .top button,
-  .top select {
-    font-size: 11px;
   }
   #sheet .actions button {
     font-size: 11px;
