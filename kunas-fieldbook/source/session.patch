@@ -1,0 +1,39 @@
+diff --git a/web/src/hooks.server.ts b/web/src/hooks.server.ts
+index a458b35..765e0d4 100644
+--- a/web/src/hooks.server.ts
++++ b/web/src/hooks.server.ts
+@@ -176,3 +176,3 @@ const auth: Handle = async ({ event, resolve }) => {
+         httpOnly: false,
+-        maxAge: SEARCH_TOKEN_TTL_MS / 1000,
++        ...(event.cookies.get("fieldbook_session") === "1" ? {} : { maxAge: SEARCH_TOKEN_TTL_MS / 1000 }),
+         sameSite: 'lax',
+@@ -261,3 +261,9 @@ const auth: Handle = async ({ event, resolve }) => {
+   // send back the default 'pb_auth' cookie to the client with the latest store state
+-  const pbCookie = pb.authStore.exportToCookie({ httpOnly: false, secure: secure, sameSite: "Lax" });
++  // Preserve the browser session lifetime when refreshing a token.
++  // Preserve the SDK's expiry in the past for an empty or rejected token.
++  const sessionOnly = !!pb.authStore.token && event.cookies.get("fieldbook_session") === "1";
++  const pbCookie = pb.authStore.exportToCookie({
++    httpOnly: false, secure, sameSite: "Lax",
++    ...(sessionOnly ? { expires: undefined } : {})
++  });
+   if (pbCookie) {
+diff --git a/web/src/routes/api/v1/auth/login/+server.ts b/web/src/routes/api/v1/auth/login/+server.ts
+index b81f748..f8d6877 100644
+--- a/web/src/routes/api/v1/auth/login/+server.ts
++++ b/web/src/routes/api/v1/auth/login/+server.ts
+@@ -47,2 +47,3 @@ export async function POST(event: RequestEvent) {
+             username: z.string().optional(),
++            remember: z.boolean().optional(),
+             password: z.string().min(8).max(72)
+@@ -52,2 +53,10 @@ export async function POST(event: RequestEvent) {
+         const r = await event.locals.pb.collection('users').authWithPassword(safeData.email ?? safeData.username!, data.password);
++        // Other API clients retain their existing token lifetime.
++        if (safeData.remember === false) {
++            event.cookies.set("fieldbook_session", "1", {
++                path: "/", httpOnly: true, sameSite: "lax", secure: event.url.protocol === "https:"
++            });
++        } else if (safeData.remember === true) {
++            event.cookies.delete("fieldbook_session", { path: "/", secure: event.url.protocol === "https:" });
++        }
+         return Response.json(r);

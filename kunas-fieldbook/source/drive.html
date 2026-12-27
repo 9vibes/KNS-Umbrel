@@ -8,6 +8,7 @@
   <link rel="icon" href="/fieldbook.svg" />
   <link rel="apple-touch-icon" href="/fieldbook.png" />
   <meta name="theme-color" content="#ffffff" />
+  <script src="/ui/appearance.js"></script>
   <link rel="stylesheet" href="/leaflet/leaflet.css" />
   <script src="/leaflet/leaflet.js"></script>
   <style>
@@ -786,39 +787,6 @@
       letter-spacing: 1px;
       color: #596580;
     }
-    .hero {
-      background:
-        linear-gradient(95deg, #fff 12%, #ffffffeb 30%, #fff0 71%),
-        url(/ocala.svg) center/cover,
-        #e4eedc;
-      border: 1px solid white;
-      border-radius: 24px;
-      position: relative;
-      margin: 22px 0 14px;
-      box-shadow: var(--shadow);
-      overflow: hidden;
-      padding: 42px;
-    }
-    .hero > div {
-      position: relative;
-      z-index: 1;
-    }
-    .hero svg {
-      position: absolute;
-      width: 55%;
-      height: 94%;
-      top: 3%;
-      right: 0;
-    }
-    .hero h2 {
-      font-size: clamp(36px, 5vw, 60px);
-      line-height: 1.01;
-      letter-spacing: -0.055em;
-      margin: 12px 0 26px;
-    }
-    .hero small {
-      color: #315dcc;
-    }
     .actions,
     .metrics {
       display: flex;
@@ -836,19 +804,6 @@
       height: 10px;
       border-radius: 50%;
       background: #db465a;
-    }
-    .metrics {
-      margin-bottom: 30px;
-    }
-    .metrics button {
-      flex: 1;
-      min-height: 66px;
-      border-radius: 16px;
-      color: #52617b;
-    }
-    .metrics b {
-      color: var(--ink);
-      font-size: 21px;
     }
     .cards {
       display: grid;
@@ -1004,31 +959,12 @@
       .shell h2 {
         font-size: 21px;
       }
-      .hero {
-        padding: 25px 16px 18px;
-        margin-top: 16px;
-      }
-      .hero h2 {
-        font-size: 36px;
-      }
-      .hero svg {
-        right: -7%;
-        top: 4%;
-        height: 66%;
-      }
       .actions {
         gap: 6px;
       }
       .actions button {
         padding: 9px 12px;
         flex: 1;
-      }
-      .metrics button {
-        font-size: 12px;
-        flex-direction: column;
-        border-radius: 14px;
-        gap: 1px;
-        padding: 7px;
       }
       nav button {
         font-size: 12px;
@@ -1077,12 +1013,6 @@
       width: 10px;
       height: 10px;
       border-radius: 50%;
-    }
-    #welcome {
-      overflow-wrap: anywhere;
-    }
-    #landing .row > div {
-      min-width: 0;
     }
     #results button {
       margin: 0;
@@ -1342,9 +1272,30 @@
       }
     }
   </style>
+  <link rel="stylesheet" href="/ui/fieldbook.css" />
   <header>
     <div class="brand">
-      <img src="/fieldbook.svg" alt="" />Fieldbook
+      <svg
+        class="mark"
+        viewBox="0 0 24 24"
+        aria-hidden="true"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.85"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <path
+          d="M1 19 9 4l4.8 9L17 7l6 12h-8l-2-4-2 4H1Z"
+          fill="currentColor"
+          stroke="none"
+        />
+        <path
+          d="M6.8 20 10 16H8l2.3-3"
+          stroke="var(--cut)"
+          stroke-width="1.6"
+        /></svg
+      >fieldbook
       <h1 id="name">Pine scrub loop</h1>
     </div>
     <nav aria-label="Workspace">
@@ -1410,68 +1361,120 @@
       </button>
     </nav>
     <div class="row">
-      <span id="net">Connecting</span><button id="account">Sign in</button>
+      <span id="net">Connecting</span
+      ><button type="button" class="theme" aria-label="Change appearance">
+        <svg
+          class="moon"
+          viewBox="0 0 24 24"
+          aria-hidden="true"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.85"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <path d="M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z" /></svg
+        ><svg
+          class="sun"
+          viewBox="0 0 24 24"
+          aria-hidden="true"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.85"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <circle cx="12" cy="12" r="4" />
+          <path
+            d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"
+          />
+        </svg></button
+      ><button id="account">Sign in</button>
     </div>
   </header>
   <section id="landing" class="screen" hidden>
     <div class="shell">
-      <div class="row">
-        <div>
-          <small>FIELD GUIDE</small>
-          <h2 id="welcome">Your next drive</h2>
-        </div>
-        <button id="allMap">Open map ↗</button>
+      <div class="metrics">
+        <button id="openTrails">
+          <small>Saved trails</small><b id="totalTrails">0</b
+          ><svg
+            class=""
+            viewBox="0 0 24 24"
+            aria-hidden="true"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.85"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path d="m2 19 7-13 4 8 3-6 6 11H2Z" />
+          </svg>
+        </button>
+        <button id="openDrives">
+          <small>My drives</small><b id="totalLogs">0</b
+          ><svg
+            class=""
+            viewBox="0 0 24 24"
+            aria-hidden="true"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.85"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path d="m3 12 2-6h14l2 6v7h-3v-2H6v2H3zM3 12h18M7 15h1m8 0h1" />
+          </svg>
+        </button>
+        <button id="allMap">
+          <small>Trail map</small><b>Open</b
+          ><svg
+            class=""
+            viewBox="0 0 24 24"
+            aria-hidden="true"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.85"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path d="m3 5 6-2 6 2 6-2v16l-6 2-6-2-6 2zm6-2v16m6-14v16" />
+          </svg>
+        </button>
       </div>
-      <div class="hero">
-        <div>
-          <small>TRAIL PLANNER</small>
-          <h2>Choose your<br />own line.</h2>
-          <div class="actions">
-            <button class="primary" id="startPlan">＋ Plan a trail</button
-            ><button id="startGPS">Record GPS</button>
+      <div class="dashboard">
+        <div class="feed">
+          <div class="row">
+            <h2>Recent trails</h2>
+            <button class="link" id="seeAll">View all →</button>
+          </div>
+          <div class="cards" id="recent"></div>
+        </div>
+        <div class="quick">
+          <h2>Quick start</h2>
+          <div class="shortcuts">
+            <button id="startPlan">
+              <i>+</i
+              ><span>Plan a trail<small>Draw a route on the map</small></span>
+            </button>
+            <button id="import">
+              <svg
+                class=""
+                viewBox="0 0 24 24"
+                aria-hidden="true"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.85"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <path d="M12 16V3m-5 5 5-5 5 5M4 15v5h16v-5" /></svg
+              >Import GPX
+            </button>
+            <button id="startGPS">Record GPS</button>
           </div>
         </div>
-        <svg viewBox="0 0 330 200" fill="none" aria-hidden="true">
-          <path
-            d="M15 149L59 124 97 138 128 84 176 66 198 94 241 75 276 26"
-            stroke="white"
-            stroke-width="10"
-          />
-          <path
-            d="M15 149L59 124 97 138 128 84 176 66 198 94 241 75 276 26"
-            stroke="#386cf3"
-            stroke-linejoin="round"
-            stroke-width="5"
-          />
-          <circle
-            cx="15"
-            cy="149"
-            r="8"
-            fill="#11192b"
-            stroke="white"
-            stroke-width="3"
-          />
-          <circle
-            cx="276"
-            cy="26"
-            r="9"
-            fill="#386cf3"
-            stroke="white"
-            stroke-width="3"
-          />
-        </svg>
       </div>
-      <div class="metrics">
-        <button id="openTrails"><b id="totalTrails">0</b>Saved trails</button
-        ><button id="openDrives"><b id="totalLogs">0</b>My drives</button
-        ><button id="import">↑ Import GPX</button>
-      </div>
-      <div class="row">
-        <h2>Recent trails</h2>
-        <button class="link" id="seeAll">View all →</button>
-      </div>
-      <div id="recent" class="cards"></div>
-      <p id="syncHome"></p>
+      <p id="syncHome" role="status"></p>
     </div>
   </section>
   <section class="screen" id="trailsPage" hidden>
@@ -1898,26 +1901,267 @@
     </div>
     <img id="large" alt="Drive photo" />
   </dialog>
-  <dialog id="login">
-    <form id="auth">
-      <div class="row">
-        <h2>Driver account</h2>
-        <button type="button" id="close" class="link">Close</button>
+
+  <dialog id="login" aria-labelledby="authTitle">
+    <div class="access">
+      <div class="night">
+        <svg
+          class="arcs"
+          viewBox="0 0 800 900"
+          preserveAspectRatio="xMidYMid slice"
+          aria-hidden="true"
+        >
+          <defs>
+            <radialGradient id="halo">
+              <stop stop-color="#acbaff" />
+              <stop offset=".22" stop-color="#839dff" stop-opacity=".65" />
+              <stop offset="1" stop-color="#5366e8" stop-opacity="0" />
+            </radialGradient>
+          </defs>
+          <g
+            fill="none"
+            stroke="#96a2ff"
+            stroke-opacity=".45"
+            stroke-width="1.1"
+          >
+            <path id="leg1" d="M-26 308 Q314 5 692 189" />
+            <path id="leg2" d="M85 563 Q446 693 855 539" />
+            <path id="leg3" d="M787 343 Q758 530 504 767" />
+            <path d="M-22 404 Q48 578 240 666 M504 767 Q786 650 932 526" />
+          </g>
+          <g class="tracers" fill="none" stroke="#c0d7ff" stroke-width="1.8">
+            <use href="#leg1" />
+            <use href="#leg2" />
+            <use href="#leg3" />
+          </g>
+          <g fill="url(#halo)">
+            <circle r="18" cx="692" cy="189" />
+            <circle r="15" cx="240" cy="666" />
+            <circle r="15" cx="787" cy="343" />
+            <circle r="16" cx="504" cy="767" />
+            <circle r="16" cx="85" cy="563" />
+          </g>
+        </svg>
+        <div>
+          <div class="brand">
+            <svg
+              class="mark"
+              viewBox="0 0 24 24"
+              aria-hidden="true"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.85"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <path
+                d="M1 19 9 4l4.8 9L17 7l6 12h-8l-2-4-2 4H1Z"
+                fill="currentColor"
+                stroke="none"
+              />
+              <path
+                d="M6.8 20 10 16H8l2.3-3"
+                stroke="var(--cut)"
+                stroke-width="1.6"
+              /></svg
+            >fieldbook
+          </div>
+          <h2>your trails. your way.</h2>
+          <p>
+            Plan off-road routes, record drives and follow your saved trails.
+          </p>
+        </div>
       </div>
-      <p>Use your local Fieldbook account. New drivers can create one below.</p>
-      <label>Username<input id="user" required autocomplete="username" /></label
-      ><label id="mail" hidden>Email<input type="email" id="email" /></label
-      ><label
-        >Password<input
-          type="password"
-          id="password"
-          minlength="8"
-          required
-          autocomplete="current-password" /></label
-      ><button class="primary wide" id="submit">Sign in</button
-      ><button type="button" class="wide" id="toggle">Create account</button>
-      <p role="alert" id="error"></p>
-    </form>
+      <div class="entry">
+        <div class="entryControls">
+          <button type="button" class="theme" aria-label="Change appearance">
+            <svg
+              class="moon"
+              viewBox="0 0 24 24"
+              aria-hidden="true"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.85"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <path d="M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z" /></svg
+            ><svg
+              class="sun"
+              viewBox="0 0 24 24"
+              aria-hidden="true"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.85"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <circle cx="12" cy="12" r="4" />
+              <path
+                d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"
+              />
+            </svg></button
+          ><button id="close" type="button">Explore as guest →</button>
+        </div>
+        <div class="entryWrap">
+          <div class="brand">
+            <svg
+              class="mark"
+              viewBox="0 0 24 24"
+              aria-hidden="true"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.85"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <path
+                d="M1 19 9 4l4.8 9L17 7l6 12h-8l-2-4-2 4H1Z"
+                fill="currentColor"
+                stroke="none"
+              />
+              <path
+                d="M6.8 20 10 16H8l2.3-3"
+                stroke="var(--cut)"
+                stroke-width="1.6"
+              /></svg
+            >fieldbook
+          </div>
+          <form id="auth">
+            <h2 id="authTitle" tabindex="-1" autofocus>Sign In</h2>
+            <p id="intro">Welcome back</p>
+            <div id="userRow">
+              <label for="user" id="identity">Email or username</label>
+              <div class="withIcon">
+                <svg
+                  class=""
+                  viewBox="0 0 24 24"
+                  aria-hidden="true"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.85"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                >
+                  <rect x="2" y="4" width="20" height="16" rx="3" />
+                  <path d="m3 6 9 6 9-6" /></svg
+                ><svg
+                  class="person"
+                  viewBox="0 0 24 24"
+                  aria-hidden="true"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.85"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                >
+                  <circle cx="12" cy="7" r="4" />
+                  <path d="M4 21v-2a6 6 0 0 1 6-5h4a6 6 0 0 1 6 5v2" /></svg
+                ><input
+                  id="user"
+                  placeholder="your@email.com"
+                  required
+                  autocomplete="username"
+                  autocapitalize="none"
+                  spellcheck="false"
+                />
+              </div>
+            </div>
+            <div id="mail" hidden>
+              <label for="email">Email</label>
+              <div class="withIcon">
+                <svg
+                  class=""
+                  viewBox="0 0 24 24"
+                  aria-hidden="true"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.85"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                >
+                  <rect x="2" y="4" width="20" height="16" rx="3" />
+                  <path d="m3 6 9 6 9-6" /></svg
+                ><input
+                  type="email"
+                  id="email"
+                  placeholder="your@email.com"
+                  autocomplete="email"
+                  disabled
+                />
+              </div>
+            </div>
+            <div id="passwordRow">
+              <label for="password">Password</label>
+              <div class="withIcon">
+                <svg
+                  class=""
+                  viewBox="0 0 24 24"
+                  aria-hidden="true"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.85"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                >
+                  <rect x="5" y="10" width="14" height="11" rx="2" />
+                  <path d="M8 10V7a4 4 0 1 1 8 0v3m-4 5v1" /></svg
+                ><input
+                  type="password"
+                  id="password"
+                  minlength="8"
+                  maxlength="72"
+                  required
+                  autocomplete="current-password"
+                  placeholder="••••••••"
+                />
+                <button type="button" id="reveal" aria-label="Show password">
+                  <svg
+                    class=""
+                    viewBox="0 0 24 24"
+                    aria-hidden="true"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.85"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  >
+                    <path d="M2 12c5-9 15-9 20 0-5 9-15 9-20 0Z" />
+                    <circle cx="12" cy="12" r="3" />
+                    <path class="slash" d="m3 3 18 18" />
+                  </svg>
+                </button>
+              </div>
+            </div>
+            <div class="row" id="loginOptions">
+              <label
+                ><input type="checkbox" role="switch" id="remember" />Remember
+                me</label
+              ><button id="forgot" type="button">Forgot password?</button>
+            </div>
+            <p role="alert" id="error"></p>
+            <button class="primary wide" id="submit" type="submit">
+              <svg
+                class=""
+                viewBox="0 0 24 24"
+                aria-hidden="true"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.85"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <path d="m3 11 18-8-8 18-2-8Z" /></svg
+              ><span id="authAction">Sign In</span>
+            </button>
+            <p class="formTail">
+              <span id="question">Don't have an account?</span>
+              <button type="button" id="toggle">Register</button>
+            </p>
+          </form>
+        </div>
+      </div>
+    </div>
   </dialog>
   <script>
     "use strict";
@@ -3333,9 +3577,6 @@
                 .toLowerCase()
                 .includes(val("search").toLowerCase()),
             );
-      $("welcome").textContent = state.username
-        ? "Welcome, " + state.username
-        : "Your next drive";
       $("totalTrails").textContent = all.length;
       $("totalLogs").textContent = journal().length;
       $("matches").textContent = rows.length + " TRAILS";
@@ -3895,6 +4136,13 @@
       state = await request("garage");
       restore();
       $("account").textContent = state.username || "Sign in";
+      $("account").dataset.initial =
+        Array.from(state.username || "")[0]?.toUpperCase() || "";
+      $("account").title = state.username || "Sign in";
+      $("account").setAttribute(
+        "aria-label",
+        state.username ? "Driver profile, " + state.username : "Sign in",
+      );
       if (surface === "review") {
         if (keepReview) return;
         const r = state.routes?.find((r) => r.id === (id || route?.id));
@@ -3943,40 +4191,145 @@
         ? pending + " uploads waiting on this device."
         : "All uploads synced.";
     });
-    $("close").onclick = () => $("login").close();
-    $("toggle").onclick = () => {
-      const reg = $("mail").hidden;
-      $("mail").hidden = !reg;
-      $("email").required = reg;
-      $("submit").textContent = reg ? "Create account" : "Sign in";
-      $("toggle").textContent = reg
-        ? "Already registered? Sign in"
-        : "Create account";
+    function showPassword(visible) {
+      $("password").type = visible ? "text" : "password";
+      $("reveal").setAttribute(
+        "aria-label",
+        visible ? "Hide password" : "Show password",
+      );
+    }
+    let accountMode = "login";
+    function accountForm(next) {
+      const reg = next === "register",
+        reset = next === "reset";
+      const previous = accountMode;
+      accountMode = next;
+      if (
+        $("login").open &&
+        ["#login", "#register", "#reset"].includes(location.hash)
+      )
+        history.replaceState(null, "", "#" + next);
+      $("auth").dataset.view = next;
+      $("authTitle").textContent = reg
+        ? "Create Account"
+        : reset
+          ? "Reset Password"
+          : "Sign In";
+      $("authAction").textContent = reset
+        ? "Send reset link"
+        : $("authTitle").textContent;
+      $("intro").textContent = reg
+        ? "Register a new account."
+        : reset
+          ? "Enter your Fieldbook email. Your server must have email delivery set up."
+          : "Welcome back";
+      $("identity").textContent = reg ? "Username" : "Email or username";
+      $("user").placeholder = reg ? "traildriver" : "your@email.com";
+      if (
+        previous === "login" &&
+        val("user").includes("@") &&
+        next !== "login"
+      ) {
+        $("email").value = val("user");
+        $("user").value = "";
+      } else if (previous !== "login" && next === "login" && val("email"))
+        $("user").value = val("email");
+      $("userRow").hidden = $("user").disabled = reset;
+      $("mail").hidden = $("email").disabled = !reg && !reset;
+      $("email").required = reg || reset;
+      $("passwordRow").hidden = $("password").disabled = reset;
+      $("password").value = "";
+      $("password").autocomplete = reg ? "new-password" : "current-password";
+      $("password").placeholder = reg ? "At least 8 characters" : "••••••••";
+      showPassword(false);
+      $("loginOptions").hidden = reg || reset;
+      $("question").textContent = reg
+        ? "Already have an account?"
+        : reset
+          ? "Remember your password?"
+          : "Don't have an account?";
+      $("toggle").textContent = reg || reset ? "Sign In" : "Register";
       $("error").textContent = "";
+      $("error").classList.remove("sent");
+      if ($("login").open) $("authTitle").focus({ preventScroll: true });
+    }
+    $("reveal").onclick = () => showPassword($("password").type === "password");
+    $("close").onclick = () => $("login").close();
+    $("login").onclose = () => {
+      if (["#login", "#register", "#reset"].includes(location.hash))
+        history.replaceState(null, "", "#" + page);
+      $("auth").reset();
+      accountForm("login");
     };
+    $("login").oncancel = (e) => {
+      if ($("submit").disabled) e.preventDefault();
+    };
+    $("toggle").onclick = () =>
+      accountForm(accountMode === "login" ? "register" : "login");
+    $("forgot").onclick = () => accountForm("reset");
     $("auth").onsubmit = async (e) => {
       e.preventDefault();
-      $("submit").disabled = true;
+      if ($("submit").disabled) return;
+      const reg = accountMode === "register",
+        reset = accountMode === "reset";
       const username = val("user"),
-        password = $("password").value;
+        password = $("password").value,
+        email = val("email");
+      $("error").textContent = "";
+      $("error").classList.remove("sent");
+      if (reg && !/^\w[\w.]{2,}$/.test(username)) {
+        $("error").textContent =
+          "Use at least 3 letters, numbers, dots or underscores. Start with a letter, number or underscore.";
+        $("user").focus();
+        return;
+      }
+      const controls = ["submit", "toggle", "forgot", "close", "remember"];
+      for (const id of controls) $(id).disabled = true;
+      $("auth").setAttribute("aria-busy", "true");
+      let created = false;
       try {
-        if (!$("mail").hidden)
+        if (reset) {
+          await request("auth/reset", "POST", { email });
+          $("error").classList.add("sent");
+          $("error").textContent =
+            "If this address is registered and email is configured, check your inbox for a reset link.";
+          return;
+        }
+        if (reg) {
           await request("user", "PUT", {
             username,
+            email,
             password,
             passwordConfirm: password,
-            email: val("email"),
           });
-        await request("auth/login", "POST", { username, password });
+          created = true;
+        }
+        const identity = username.includes("@")
+          ? { email: username }
+          : { username };
+        await request("auth/login", "POST", {
+          ...identity,
+          password,
+          remember: !reg && $("remember").checked,
+        });
         $("password").value = "";
-
         await refresh("");
         $("login").close();
         await drain();
       } catch (err) {
-        $("error").textContent = err.message;
+        if (created) accountForm("login");
+        $("error").textContent = !navigator.onLine
+          ? "Reconnect to your Fieldbook server and try again."
+          : created
+            ? "Your account was created. Sign in to continue."
+            : reset
+              ? "Couldn't request a link. Check server email settings."
+              : reg
+                ? "Couldn't create an account. Check your details or try signing in."
+                : "Couldn't sign in. Check your Fieldbook details and connection.";
       } finally {
-        $("submit").disabled = false;
+        $("auth").removeAttribute("aria-busy");
+        for (const id of controls) $(id).disabled = false;
       }
     };
     // Store the original multipart fields, files and operation key together before sending.
@@ -4239,6 +4592,15 @@
         await refresh();
       } finally {
         showPage(Object.hasOwn(pages, initial) ? initial : "home");
+        if (
+          (!initial || ["login", "register", "reset"].includes(initial)) &&
+          !state.actor &&
+          !mode
+        ) {
+          history.replaceState(null, "", "#login");
+          $("login").showModal();
+          accountForm(initial || "login");
+        }
       }
       await drain();
     })();

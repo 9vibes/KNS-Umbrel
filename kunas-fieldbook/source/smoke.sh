@@ -1,6 +1,6 @@
 #!/bin/bash
 set -euo pipefail
-img=ghcr.io/9vibes/kunas-fieldbook:0.3.0
+img=ghcr.io/9vibes/kunas-fieldbook:0.4.0
 url=http://127.0.0.1:28117
 docker run --rm --user 0:0 --network none --read-only -v fieldbook-test:/data "$img" node /app/boot.mjs init
 docker run -d --name fieldbook --init --read-only --tmpfs /tmp --cap-drop ALL --security-opt no-new-privileges:true -v fieldbook-test:/data -e ORIGIN="$url" -p 127.0.0.1:28117:3000 "$img"
@@ -14,6 +14,10 @@ probe(){
  grep -q "drivesPage" /tmp/planner
  grep -q "updateNavigation" /tmp/planner
  grep -q "planActions" /tmp/planner
+ grep -q "authTitle" /tmp/planner
+ for name in fieldbook.css appearance.js atlas.svg poppins-latin-500-normal.woff2 museomoderno-latin-wght-normal.woff2; do
+   curl -fsS "$url/ui/$name" >/dev/null
+ done
  curl -fsS "$url/leaflet/leaflet.js" -o /tmp/leaflet.js
  grep -q "Leaflet 1.9.4" /tmp/leaflet.js
  curl -fsS "$url/fieldbook.png" >/dev/null

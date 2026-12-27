@@ -6,8 +6,8 @@ mkdir context
 git -C context init -q
 git -C context fetch -q --depth=1 https://github.com/open-wanderer/wanderer.git "$base"
 git -C context checkout -q --detach "$base"
-git -C context apply ../fieldbook.patch
-cp -R leaflet context/web/static/
+git -C context apply ../fieldbook.patch ../session.patch
+cp -R leaflet ui context/web/static/
 cp drive.html ocala.svg fieldbook.svg fieldbook.png context/web/static/
 cp Dockerfile boot.mjs context/
 printf '.git\n' >context/.dockerignore
