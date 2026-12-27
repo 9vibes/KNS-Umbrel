@@ -1,0 +1,2117 @@
+diff --git a/db/go.mod b/db/go.mod
+index fc2fa57..1e3a251 100644
+--- a/db/go.mod
++++ b/db/go.mod
+@@ -3,6 +3,7 @@ module pocketbase
+ go 1.25.0
+ 
+ require (
++	github.com/disintegration/imaging v1.6.2
+ 	github.com/doyensec/safeurl v0.2.5
+ 	github.com/extism/go-sdk v1.7.1
+ 	github.com/gabriel-vasile/mimetype v1.4.13
+@@ -12,6 +13,7 @@ require (
+ 	github.com/pocketbase/pocketbase v0.38.0
+ 	github.com/tetratelabs/wabin v0.0.0-20230304001439-f6f874872834
+ 	github.com/tetratelabs/wazero v1.9.0
++	golang.org/x/image v0.41.0
+ )
+ 
+ require (
+@@ -33,7 +35,6 @@ require (
+ require (
+ 	github.com/andybalholm/brotli v1.2.0 // indirect
+ 	github.com/asaskevich/govalidator v0.0.0-20230301143203-a9d515a09cc2 // indirect
+-	github.com/disintegration/imaging v1.6.2 // indirect
+ 	github.com/domodwyer/mailyak/v3 v3.6.2 // indirect
+ 	github.com/dustin/go-humanize v1.0.1 // indirect
+ 	github.com/fatih/color v1.19.0 // indirect
+@@ -53,7 +54,6 @@ require (
+ 	github.com/spf13/pflag v1.0.10 // indirect
+ 	github.com/twpayne/go-polyline v1.1.1
+ 	golang.org/x/crypto v0.53.0 // indirect
+-	golang.org/x/image v0.41.0 // indirect
+ 	golang.org/x/net v0.56.0
+ 	golang.org/x/oauth2 v0.36.0 // indirect
+ 	golang.org/x/sync v0.21.0
+diff --git a/db/hooks/trail_media.go b/db/hooks/trail_media.go
+new file mode 100644
+index 0000000..3ca6bb0
+--- /dev/null
++++ b/db/hooks/trail_media.go
+@@ -0,0 +1,124 @@
++package hooks
++
++import (
++	"bytes"
++	"image"
++	"image/jpeg"
++	"image/png"
++	"io"
++	"net/http"
++	"strings"
++
++	"github.com/disintegration/imaging"
++	"github.com/pocketbase/pocketbase/core"
++	_ "golang.org/x/image/webp"
++)
++
++// Bound full-resolution decodes independently of the compressed upload size.
++var photoWorkers = make(chan struct{}, 2)
++
++// TrailMedia runs after PocketBase checks the protected field's view rule.
++// Use the actual served object, since even a thumbnail request can fall back
++// to the original. Keep originals in storage and strip metadata on read so
++// pre-existing uploads and public photos receive the same treatment.
++func TrailMedia(e *core.FileDownloadRequestEvent) error {
++	e.Response.Header().Set("Cache-Control", "private, no-store")
++	if e.FileField.Name != "photos" {
++		return e.Next()
++	}
++
++	fs, err := e.App.NewFilesystem()
++	if err != nil {
++		return e.InternalServerError("", err)
++	}
++	defer fs.Close()
++	r, err := fs.GetReader(e.ServedPath)
++	if err != nil {
++		return e.NotFoundError("", nil)
++	}
++	defer r.Close()
++	// These fields also accept videos. Preserve streaming and range requests.
++	if strings.HasPrefix(r.ContentType(), "video/") {
++		return e.Next()
++	}
++
++	// Only the record author can retrieve their original. Use the same file
++	// token as PocketBase, never a user id supplied by the client.
++	query := e.Request.URL.Query()
++	if token := query.Get("token"); token != "" && !query.Has("share") && !query.Has("thumb") {
++		user, err := e.App.FindAuthRecordByToken(token, core.TokenTypeFile)
++		if err == nil && user.Collection().Name == "users" {
++			author, err := e.App.FindRecordById("activitypub_actors", e.Record.GetString("author"))
++			if err == nil && author.GetString("user") == user.Id {
++				return e.Next()
++			}
++		}
++	}
++	select {
++	case photoWorkers <- struct{}{}:
++		defer func() { <-photoWorkers }()
++	case <-e.Request.Context().Done():
++		return e.Request.Context().Err()
++	}
++	data, mime, err := cleanPhoto(r)
++	if err != nil {
++		return e.NotFoundError("", nil)
++	}
++	e.Response.Header().Set("Content-Type", mime)
++	e.Response.Header().Set("X-Content-Type-Options", "nosniff")
++	http.ServeContent(e.Response, e.Request, e.ServedName, r.ModTime(), bytes.NewReader(data))
++	return nil
++}
++
++// Rebuild only pixels. This drops EXIF (including GPS), XMP, embedded
++// previews and text chunks. Never return the source on a decoding error.
++func cleanPhoto(r io.ReadSeeker) ([]byte, string, error) {
++	cfg, format, err := image.DecodeConfig(r)
++	if err != nil {
++		return nil, "", err
++	}
++	if cfg.Width <= 0 || cfg.Height <= 0 || cfg.Width > 50_000_000/cfg.Height {
++		return nil, "", image.ErrFormat
++	}
++	if _, err := r.Seek(0, io.SeekStart); err != nil {
++		return nil, "", err
++	}
++	img, err := imaging.Decode(r, imaging.AutoOrientation(true))
++	if err != nil {
++		return nil, "", err
++	}
++	var buf bytes.Buffer
++	mime := "image/png"
++	if format == "jpeg" {
++		mime = "image/jpeg"
++		err = jpeg.Encode(&buf, img, &jpeg.Options{Quality: 92})
++	} else {
++		err = png.Encode(&buf, img)
++	}
++	return buf.Bytes(), mime, err
++}
++
++// FileCredentials bridges the verified bearer session to PocketBase's file
++// API, which reads only a file token. Keep credentials off the proxy URL and
++// out of the activity logger, including on refusals.
++func FileCredentials(e *core.RequestEvent) error {
++	if !strings.HasPrefix(e.Request.URL.Path, "/api/files/") || e.Request.PathValue("filename") == "" {
++		return e.Next()
++	}
++	e.Response.Header().Set("Cache-Control", "private, no-store")
++	q := e.Request.URL.Query()
++	defer func() {
++		q.Del("token")
++		q.Del("share")
++		e.Request.URL.RawQuery = q.Encode()
++	}()
++	if e.Auth != nil && !q.Has("token") {
++		token, err := e.Auth.NewFileToken()
++		if err != nil {
++			return e.InternalServerError("", err)
++		}
++		q.Set("token", token)
++		e.Request.URL.RawQuery = q.Encode()
++	}
++	return e.Next()
++}
+diff --git a/db/hooks/upload_receipts.go b/db/hooks/upload_receipts.go
+new file mode 100644
+index 0000000..28bdaf4
+--- /dev/null
++++ b/db/hooks/upload_receipts.go
+@@ -0,0 +1,209 @@
++package hooks
++
++import (
++	"crypto/sha256"
++	"database/sql"
++	"encoding/hex"
++	"encoding/json"
++	"errors"
++	"io"
++	"net/http"
++	"regexp"
++
++	"github.com/pocketbase/dbx"
++	"github.com/pocketbase/pocketbase/apis"
++	"github.com/pocketbase/pocketbase/core"
++	"github.com/pocketbase/pocketbase/tools/hook"
++)
++
++const receiptMarker = "__upload_receipt"
++
++var uploadKeyPattern = regexp.MustCompile(`^[a-zA-Z0-9._:-]{1,128}$`)
++
++type uploadReceipt struct {
++	params dbx.Params
++	raced  bool
++}
++
++func BindUploadReceipts(app core.App) {
++	app.OnRecordCreateRequest("trails", "summit_logs").BindFunc(uploadOnce)
++	// As in RefuseChangedAfterTerrainWait, keep file I/O outside the write
++	// transaction. PocketBase cleans up staged files when a create fails.
++	app.OnRecordCreateExecute("trails", "summit_logs").Bind(&hook.Handler[*core.RecordEvent]{Priority: 100, Func: commitUpload})
++}
++
++// Ignore multipart boundaries and field ordering. Preserve repeated values
++// and photo order, and stream the file bytes from the parsed multipart form.
++func uploadDigest(e *core.RecordRequestEvent) (string, error) {
++	type part struct{ Name, Hash string }
++	var body any
++	files := map[string][]part{}
++	if form := e.Request.MultipartForm; form != nil {
++		body = form.Value
++		for name, parts := range form.File {
++			for _, header := range parts {
++				file, err := header.Open()
++				if err != nil {
++					return "", err
++				}
++				h := sha256.New()
++				_, err = io.Copy(h, file)
++				file.Close()
++				if err != nil {
++					return "", err
++				}
++				files[name] = append(files[name], part{header.Filename, hex.EncodeToString(h.Sum(nil))})
++			}
++		}
++	} else {
++		info, err := e.RequestInfo()
++		if err != nil {
++			return "", err
++		}
++		body = info.Body
++	}
++	data, err := json.Marshal([]any{body, files})
++	if err != nil {
++		return "", err
++	}
++	sum := sha256.Sum256(data)
++	return hex.EncodeToString(sum[:]), nil
++}
++
++func receiptParams(e *core.RequestEvent, kind string) (dbx.Params, error) {
++	if e.Auth == nil || e.Auth.Collection().Name != "users" {
++		return nil, e.UnauthorizedError("", nil)
++	}
++	key := e.Request.Header.Get("Idempotency-Key")
++	if !uploadKeyPattern.MatchString(key) {
++		return nil, e.BadRequestError("Invalid Idempotency-Key", nil)
++	}
++	return dbx.Params{"owner": e.Auth.Id, "kind": kind, "key": key}, nil
++}
++
++func uploadOnce(e *core.RecordRequestEvent) error {
++	if e.Request.Header.Get("Idempotency-Key") == "" {
++		return e.Next()
++	}
++	p, err := receiptParams(e.RequestEvent, e.Collection.Name)
++	if err != nil {
++		return err
++	}
++	digest, err := uploadDigest(e)
++	if err != nil {
++		return e.BadRequestError("Cannot read upload", err)
++	}
++	source := e.Request.Header.Get("X-Upload-Source")
++	if len(source) > 64 {
++		return e.BadRequestError("Invalid upload source", nil)
++	}
++	previous, err := lookupUpload(e.RequestEvent, p, digest, source)
++	if err != nil {
++		return err
++	}
++	if previous != nil {
++		e.Record = previous
++		return e.JSON(http.StatusOK, previous)
++	}
++	p["digest"], p["source"] = digest, source
++	receipt := &uploadReceipt{params: p}
++	e.Record.Set(receiptMarker, receipt)
++	err = e.Next()
++	if !receipt.raced {
++		return err
++	}
++	// A concurrent transaction committed after the initial read.
++	previous, err = lookupUpload(e.RequestEvent, p, digest, source)
++	if err != nil {
++		return err
++	}
++	if previous == nil {
++		return e.InternalServerError("Missing upload receipt", nil)
++	}
++	e.Record = previous
++	return e.JSON(http.StatusOK, previous)
++}
++
++func commitUpload(e *core.RecordEvent) error {
++	receipt, ok := e.Record.GetRaw(receiptMarker).(*uploadReceipt)
++	if !ok {
++		return e.Next()
++	}
++	app := e.App
++	defer func() { e.App = app }()
++	return app.RunInTransaction(func(tx core.App) error {
++		receipt.params["id"] = e.Record.Id
++		result, err := tx.DB().NewQuery(`INSERT INTO upload_receipts(owner,kind,upload_key,digest,source,record_id)
++ VALUES ({:owner},{:kind},{:key},{:digest},{:source},{:id})
++ ON CONFLICT(owner,kind,upload_key) DO NOTHING`).Bind(receipt.params).Execute()
++		if err != nil {
++			return err
++		}
++		n, err := result.RowsAffected()
++		if err != nil {
++			return err
++		}
++		if n == 0 {
++			receipt.raced = true
++			return errors.New("upload already committed")
++		}
++		e.App = tx
++		return e.Next()
++	})
++}
++
++func lookupUpload(e *core.RequestEvent, p dbx.Params, digest, source string) (*core.Record, error) {
++	var saved struct {
++		ID     string `db:"record_id"`
++		Digest string `db:"digest"`
++		Source string `db:"source"`
++	}
++	err := e.App.DB().NewQuery(`SELECT record_id,digest,source FROM upload_receipts
++ WHERE owner={:owner} AND kind={:kind} AND upload_key={:key}`).Bind(p).One(&saved)
++	if errors.Is(err, sql.ErrNoRows) {
++		return nil, nil
++	}
++	if err != nil {
++		return nil, err
++	}
++	if saved.Source != source || digest != "" && saved.Digest != digest {
++		return nil, apis.NewApiError(http.StatusConflict, "Upload key already used for different content", nil)
++	}
++	record, err := e.App.FindRecordById(p["kind"].(string), saved.ID)
++	if errors.Is(err, sql.ErrNoRows) {
++		return nil, apis.NewApiError(http.StatusConflict, "Upload was deleted", nil)
++	}
++	if err != nil {
++		return nil, err
++	}
++	info, err := e.RequestInfo()
++	if err != nil {
++		return nil, err
++	}
++	ok, err := e.App.CanAccessRecord(record, info, record.Collection().ViewRule)
++	if err != nil || !ok {
++		return nil, e.NotFoundError("", nil)
++	}
++	if err := apis.EnrichRecord(e, record); err != nil {
++		return nil, err
++	}
++	return record, nil
++}
++
++// Before conversion and geometric duplicate detection, a file import can
++// already have a receipt. Match its original source bytes and import options.
++func ReplayImport(e *core.RequestEvent) error {
++	p, err := receiptParams(e, "trails")
++	if err != nil {
++		return err
++	}
++	source := e.Request.Header.Get("X-Upload-Source")
++	if len(source) != 64 {
++		return e.BadRequestError("Invalid upload source", nil)
++	}
++	record, err := lookupUpload(e, p, "", source)
++	if err != nil {
++		return err
++	}
++	return e.JSON(http.StatusOK, map[string]any{"record": record})
++}
+diff --git a/db/main.go b/db/main.go
+index c09b286..3771cfe 100644
+--- a/db/main.go
++++ b/db/main.go
+@@ -221,6 +221,7 @@ func setupEventHandlers(app *pocketbase.PocketBase, client meilisearch.ServiceMa
+ 	app.OnRecordCreateRequest("user_subcategory_preferences").BindFunc(hooks.ValidateUserSubcategoryPreferenceHandler())
+ 	app.OnRecordUpdateRequest("user_subcategory_preferences").BindFunc(hooks.ValidateUserSubcategoryPreferenceHandler())
+ 
++	hooks.BindUploadReceipts(app)
+ 	app.OnRecordCreateRequest("trails", "lists").BindFunc(hooks.PreserveLocalObjectSyncState())
+ 	app.OnRecordUpdateRequest("trails", "lists").BindFunc(hooks.PreserveLocalObjectSyncState())
+ 	app.OnRecordCreateRequest("trails").BindFunc(hooks.ValidateTrailSubcategoryHandler())
+@@ -310,6 +311,8 @@ func setupEventHandlers(app *pocketbase.PocketBase, client meilisearch.ServiceMa
+ 
+ 	app.OnRecordValidate().BindFunc(util.SanitizeHTML())
+ 
++	app.OnFileDownloadRequest("trails", "summit_logs", "waypoints").BindFunc(hooks.TrailMedia)
++
+ 	app.OnServe().BindFunc(onBeforeServeHandler(client))
+ 
+ 	app.OnBootstrap().BindFunc(hooks.OnBootstrapHandler())
+@@ -342,7 +345,9 @@ func onBeforeServeHandler(client meilisearch.ServiceManager) func(se *core.Serve
+ }
+ 
+ func registerRoutes(se *core.ServeEvent, client meilisearch.ServiceManager) {
++	se.Router.BindFunc(hooks.FileCredentials)
+ 	se.Router.GET("/health", routes.Health)
++	se.Router.POST("/trail/upload-replay", hooks.ReplayImport).Bind(apis.RequireAuth())
+ 	se.Router.GET("/trail/gpx-limit", routes.TrailGpxLimit)
+ 	routes.RegisterGpxMeasure(se.Router)
+ 	routes.RegisterValhalla(se.Router)
+diff --git a/db/migrations/1796950004_protect_trail_media.go b/db/migrations/1796950004_protect_trail_media.go
+new file mode 100644
+index 0000000..5230cdd
+--- /dev/null
++++ b/db/migrations/1796950004_protect_trail_media.go
+@@ -0,0 +1,39 @@
++package migrations
++
++import (
++	"fmt"
++
++	"github.com/pocketbase/pocketbase/core"
++	m "github.com/pocketbase/pocketbase/migrations"
++)
++
++// PocketBase checks the current collection view rule before opening a
++// protected file or generating a thumbnail, including for existing records.
++func init() {
++	m.Register(func(app core.App) error { return setMediaProtection(app, true) },
++		func(app core.App) error { return setMediaProtection(app, false) })
++}
++
++func setMediaProtection(app core.App, protected bool) error {
++	for _, name := range []string{"trails", "summit_logs", "waypoints"} {
++		collection, err := app.FindCollectionByNameOrId(name)
++		if err != nil {
++			return err
++		}
++		fields := []string{"photos"}
++		if name != "waypoints" {
++			fields = append(fields, "gpx")
++		}
++		for _, key := range fields {
++			field, ok := collection.Fields.GetByName(key).(*core.FileField)
++			if !ok {
++				return fmt.Errorf("%s.%s is not a file field", name, key)
++			}
++			field.Protected = protected
++		}
++		if err := app.Save(collection); err != nil {
++			return err
++		}
++	}
++	return nil
++}
+diff --git a/db/migrations/1796950005_upload_receipts.go b/db/migrations/1796950005_upload_receipts.go
+new file mode 100644
+index 0000000..226dc41
+--- /dev/null
++++ b/db/migrations/1796950005_upload_receipts.go
+@@ -0,0 +1,22 @@
++package migrations
++
++import (
++	"github.com/pocketbase/pocketbase/core"
++	m "github.com/pocketbase/pocketbase/migrations"
++)
++
++// Private bookkeeping, never exposed in record expansions or federation.
++// Keep receipts after deletion so an old queued request cannot revive a drive.
++func init() {
++	m.Register(func(app core.App) error {
++		_, err := app.DB().NewQuery(`CREATE TABLE upload_receipts (
++ owner TEXT NOT NULL, kind TEXT NOT NULL, upload_key TEXT NOT NULL,
++ digest TEXT NOT NULL, source TEXT NOT NULL, record_id TEXT NOT NULL,
++ PRIMARY KEY (owner,kind,upload_key)
++ ) WITHOUT ROWID`).Execute()
++		return err
++	}, func(app core.App) error {
++		_, err := app.DB().NewQuery("DROP TABLE upload_receipts").Execute()
++		return err
++	})
++}
+diff --git a/db/tests/gpxsave/helpers_test.go b/db/tests/gpxsave/helpers_test.go
+index fd8234e..69bd406 100644
+--- a/db/tests/gpxsave/helpers_test.go
++++ b/db/tests/gpxsave/helpers_test.go
+@@ -68,6 +68,7 @@ func newGpxSaveFixture(t *testing.T) gpxSaveFixture {
+ 		"iri": "https://example.com/hiker", "inbox": "https://example.com/hiker/inbox",
+ 	})
+ 
++	hooks.BindUploadReceipts(app)
+ 	hooks.BindGpxRequestHooks(app)
+ 	hooks.BindTrackHooks(app)
+ 
+diff --git a/db/tests/gpxsave/upload_receipts_test.go b/db/tests/gpxsave/upload_receipts_test.go
+new file mode 100644
+index 0000000..d04d116
+--- /dev/null
++++ b/db/tests/gpxsave/upload_receipts_test.go
+@@ -0,0 +1,147 @@
++package gpxsave_test
++
++import (
++	"bytes"
++	"encoding/json"
++	"errors"
++	"net/http"
++	"net/http/httptest"
++	"testing"
++	"time"
++
++	"github.com/pocketbase/pocketbase/core"
++	"github.com/pocketbase/pocketbase/tools/hook"
++)
++
++const driveGPX = `<gpx version="1.1" creator="test"><trk><trkseg><trkpt lat="29.1" lon="-81.8"/><trkpt lat="29.2" lon="-81.9"/></trkseg></trk></gpx>`
++
++func TestUploadReceipts(t *testing.T) {
++	f := newGpxSaveFixture(t)
++	parent := newOwnedTrail(t, f)
++	for _, path := range []string{trailsPath, summitLogsPath} {
++		t.Run(path, func(t *testing.T) {
++			kind := "trails"
++			fields := map[string]string{"author": f.actor.Id, "name": "Drive"}
++			if path == summitLogsPath {
++				kind = "summit_logs"
++				fields = map[string]string{"author": f.actor.Id, "trail": parent, "date": "2026-01-11"}
++			}
++			before := collectionCount(t, f.app, kind)
++			send := func(key, body string, want int) string {
++				t.Helper()
++				handler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
++					r.Header.Set("Idempotency-Key", key)
++					f.handler.ServeHTTP(w, r)
++				})
++				rec := gpxRequest(t, handler, f.user, http.MethodPost, path+"?expand=author", fields, "drive.gpx", []byte(body))
++				if rec.Code != want {
++					t.Fatalf("got %d, want %d: %s", rec.Code, want, rec.Body.String())
++				}
++				if want != 200 {
++					return ""
++				}
++				data := decodeBody(t, rec)
++				if data["expand"] == nil || data["gpx"] == "" {
++					t.Fatalf("incomplete response %v", data)
++				}
++				return data["id"].(string)
++			}
++			// The first acknowledgement is lost. Rebuild multipart with a fresh boundary.
++			send("one", driveGPX, 200)
++			id := send("one", driveGPX, 200)
++			if send("one", driveGPX, 200) != id {
++				t.Fatal("retry changed id")
++			}
++			send("one", driveGPX+" ", 409)
++			send("invalid key", driveGPX, 400)
++			if send("two", driveGPX, 200) == id {
++				t.Fatal("same-day repeat collapsed")
++			}
++			after, err := f.app.CountRecords(kind)
++			if err != nil || after-before != 2 {
++				t.Fatalf("want two records, got %d: %v", after-before, err)
++			}
++			record, err := f.app.FindRecordById(kind, id)
++			if err != nil {
++				t.Fatal(err)
++			}
++			if err = f.app.Delete(record); err != nil {
++				t.Fatal(err)
++			}
++			send("one", driveGPX, 409)
++			// Fail inside the transaction after reserving the key.
++			h := f.app.OnRecordCreateExecute(kind).Bind(&hook.Handler[*core.RecordEvent]{Priority: 101, Func: func(e *core.RecordEvent) error { return errors.New("simulated failure") }})
++			send("rollback", driveGPX, 400)
++			f.app.OnRecordCreateExecute(kind).Unbind(h)
++			send("rollback", driveGPX, 200)
++		})
++	}
++}
++
++// Hold both requests after their receipt lookup so they race for the same
++// write. The second must return the winner without firing a second create.
++func TestConcurrentUploadReceipts(t *testing.T) {
++	f := newGpxSaveFixture(t)
++	parent := newOwnedTrail(t, f)
++	token, err := f.user.NewAuthToken()
++	if err != nil {
++		t.Fatal(err)
++	}
++	for _, kind := range []string{"trails", "summit_logs"} {
++		t.Run(kind, func(t *testing.T) {
++			fields := map[string]string{"author": f.actor.Id, "name": "Trip"}
++			if kind == "summit_logs" {
++				fields = map[string]string{"author": f.actor.Id, "trail": parent, "date": "2026-01-11"}
++			}
++			body, err := json.Marshal(fields)
++			if err != nil {
++				t.Fatal(err)
++			}
++			before := collectionCount(t, f.app, kind)
++			ready := make(chan struct{}, 2)
++			release := make(chan struct{})
++			h := f.app.OnRecordCreateRequest(kind).BindFunc(func(e *core.RecordRequestEvent) error {
++				ready <- struct{}{}
++				<-release
++				return e.Next()
++			})
++			defer f.app.OnRecordCreateRequest(kind).Unbind(h)
++			responses := make(chan *httptest.ResponseRecorder, 2)
++			for range 2 {
++				go func() {
++					req := httptest.NewRequest("POST", "/api/collections/"+kind+"/records", bytes.NewReader(body))
++					req.Header.Set("Content-Type", "application/json")
++					req.Header.Set("Authorization", "Bearer "+token)
++					req.Header.Set("Idempotency-Key", "concurrent")
++					rec := httptest.NewRecorder()
++					f.handler.ServeHTTP(rec, req)
++					responses <- rec
++				}()
++			}
++			for range 2 {
++				select {
++				case <-ready:
++				case <-time.After(5 * time.Second):
++					close(release)
++					t.Fatal("requests did not reach write barrier")
++				}
++			}
++			close(release)
++			var id string
++			for range 2 {
++				rec := <-responses
++				if rec.Code != 200 {
++					t.Fatalf("status %d: %s", rec.Code, rec.Body.String())
++				}
++				got := decodeBody(t, rec)["id"].(string)
++				if id != "" && id != got {
++					t.Fatal("concurrent requests returned different ids")
++				}
++				id = got
++			}
++			if collectionCount(t, f.app, kind) != before+1 {
++				t.Fatal("concurrent retry created multiple records")
++			}
++		})
++	}
++}
+diff --git a/db/tests/permissions/offline_media_test.go b/db/tests/permissions/offline_media_test.go
+new file mode 100644
+index 0000000..0316753
+--- /dev/null
++++ b/db/tests/permissions/offline_media_test.go
+@@ -0,0 +1,162 @@
++package permissions_test
++
++import (
++	"bytes"
++	"encoding/json"
++	"image/jpeg"
++	"mime/multipart"
++	"net/http"
++	"net/http/httptest"
++	"net/url"
++	"testing"
++
++	"github.com/pocketbase/pocketbase/core"
++
++	"pocketbase/hooks"
++)
++
++// Simulate a committed drive whose acknowledgement never reached the device.
++// A replay must recover the same media without restoring revoked permissions.
++func TestDriveReplayAfterRevocation(t *testing.T) {
++	f := newTrackFixture(t)
++	t.Setenv("VALHALLA_URL", "")
++	hooks.BindUploadReceipts(f.app)
++	hooks.BindGpxRequestHooks(f.app)
++	hooks.BindTrackHooks(f.app)
++	f.app.OnFileDownloadRequest("trails", "summit_logs", "waypoints").BindFunc(hooks.TrailMedia)
++	token, err := f.user.owner.NewAuthToken()
++	if err != nil {
++		t.Fatal(err)
++	}
++	photo := gpsJPEG(t)
++	upload := func(key string, discard bool) string {
++		t.Helper()
++		var buf bytes.Buffer
++		w := multipart.NewWriter(&buf)
++		for name, value := range map[string]string{"author": f.privateTrail.GetString("author"), "trail": f.privateTrail.Id, "date": "2026-01-11"} {
++			if err := w.WriteField(name, value); err != nil {
++				t.Fatal(err)
++			}
++		}
++		for _, file := range []struct {
++			field, name string
++			data        []byte
++		}{
++			{"gpx", "drive.gpx", []byte(twoPointGpx)},
++			{"photos", "sand.jpg", photo},
++		} {
++			part, err := w.CreateFormFile(file.field, file.name)
++			if err != nil {
++				t.Fatal(err)
++			}
++			if _, err := part.Write(file.data); err != nil {
++				t.Fatal(err)
++			}
++		}
++		if err := w.Close(); err != nil {
++			t.Fatal(err)
++		}
++		req := httptest.NewRequest(http.MethodPost, "/api/collections/summit_logs/records", &buf)
++		req.Header.Set("Content-Type", w.FormDataContentType())
++		req.Header.Set("Authorization", "Bearer "+token)
++		req.Header.Set("Idempotency-Key", key)
++		res := httptest.NewRecorder()
++		f.mux.ServeHTTP(res, req)
++		if res.Code != 200 {
++			t.Fatalf("upload: %d %s", res.Code, res.Body.String())
++		}
++		if discard {
++			return ""
++		}
++		var result struct {
++			ID string `json:"id"`
++		}
++		if err := json.Unmarshal(res.Body.Bytes(), &result); err != nil {
++			t.Fatal(err)
++		}
++		if result.ID == "" {
++			t.Fatal("missing upload acknowledgement ID")
++		}
++		return result.ID
++	}
++	drives := func() []*core.Record {
++		t.Helper()
++		records, err := f.app.FindRecordsByFilter("summit_logs", "trail={:trail} && author={:author}", "", 0, 0, map[string]any{"trail": f.privateTrail.Id, "author": f.privateTrail.GetString("author")})
++		if err != nil {
++			t.Fatal(err)
++		}
++		return records
++	}
++	upload("morning", true)
++	rows := drives()
++	if len(rows) != 1 {
++		t.Fatalf("want one committed drive, got %d", len(rows))
++	}
++	first := rows[0]
++	base := "/api/files/summit_logs/" + first.Id + "/"
++	photos := first.GetStringSlice("photos")
++	if len(photos) != 1 {
++		t.Fatalf("want one photo, got %d", len(photos))
++	}
++	original := base + photos[0]
++	check := func(user *core.Record, share string, status int) {
++		t.Helper()
++		for _, item := range []struct{ path, thumb string }{
++			{base + first.GetString("gpx"), ""},
++			{original, ""},
++			{original, "100x100"},
++		} {
++			q := url.Values{}
++			if share != "" {
++				q.Set("share", share)
++			}
++			if item.thumb != "" {
++				q.Set("thumb", item.thumb)
++			}
++			res := trackRouteRequest(t, f.mux, user, item.path+"?"+q.Encode(), nil)
++			if res.Code != status {
++				t.Fatalf("%s thumb=%s: got %d, want %d", item.path, item.thumb, res.Code, status)
++			}
++			if status != 200 {
++				continue
++			}
++			body := res.Body.Bytes()
++			if item.path != original {
++				if string(body) != twoPointGpx {
++					t.Fatal("GPX changed")
++				}
++			} else {
++				if _, err := jpeg.Decode(bytes.NewReader(body)); err != nil {
++					t.Fatal(err)
++				}
++				if bytes.Contains(body, []byte("Exif")) != (user == f.user.owner && item.thumb == "") {
++					t.Fatal("unexpected photo metadata")
++				}
++			}
++		}
++	}
++	check(nil, "", 404)
++	check(nil, f.token, 200)
++	check(f.user.recipient, "", 200)
++	for _, kind := range []string{"trail_share", "trail_link_share"} {
++		grant, err := f.app.FindFirstRecordByData(kind, "trail", f.privateTrail.Id)
++		if err != nil {
++			t.Fatal(err)
++		}
++		if err := f.app.Delete(grant); err != nil {
++			t.Fatal(err)
++		}
++	}
++	if upload("morning", false) != first.Id {
++		t.Fatal("retry changed drive id")
++	}
++	check(nil, "", 404)
++	check(nil, f.token, 404)
++	check(f.user.recipient, "", 404)
++	if upload("afternoon", false) == first.Id || len(drives()) != 2 {
++		t.Fatal("expected two distinct same-day drives")
++	}
++	check(nil, f.token, 404)
++	check(f.user.recipient, "", 404)
++	check(f.user.owner, "", 200)
++}
+diff --git a/db/tests/permissions/track_route_test.go b/db/tests/permissions/track_route_test.go
+index a2607d1..76f5ec4 100644
+--- a/db/tests/permissions/track_route_test.go
++++ b/db/tests/permissions/track_route_test.go
+@@ -13,6 +13,7 @@ import (
+ 	"github.com/pocketbase/pocketbase/core"
+ 
+ 	"pocketbase/gpx"
++	"pocketbase/hooks"
+ 	"pocketbase/routes"
+ 	"pocketbase/services/trackfile"
+ )
+@@ -29,6 +30,7 @@ func trackRouteMux(t *testing.T, app core.App) http.Handler {
+ 	if err != nil {
+ 		t.Fatal(err)
+ 	}
++	router.BindFunc(hooks.FileCredentials)
+ 	routes.RegisterTrackRoutes(router)
+ 	mux, err := router.BuildMux()
+ 	if err != nil {
+diff --git a/db/tests/permissions/trail_media_test.go b/db/tests/permissions/trail_media_test.go
+new file mode 100644
+index 0000000..b0ef6af
+--- /dev/null
++++ b/db/tests/permissions/trail_media_test.go
+@@ -0,0 +1,175 @@
++package permissions_test
++
++import (
++	"bytes"
++	"image"
++	"image/jpeg"
++	"net/url"
++	"strings"
++	"testing"
++
++	"github.com/pocketbase/pocketbase/core"
++	"github.com/pocketbase/pocketbase/tools/filesystem"
++
++	"pocketbase/hooks"
++)
++
++// JPEG APP1 containing a little-endian TIFF GPS IFD with latitude ref N.
++func gpsJPEG(t *testing.T) []byte {
++	t.Helper()
++	var b bytes.Buffer
++	if err := jpeg.Encode(&b, image.NewRGBA(image.Rect(0, 0, 320, 240)), nil); err != nil {
++		t.Fatal(err)
++	}
++	exif := []byte("Exif\x00\x00II\x2a\x00\x08\x00\x00\x00" +
++		"\x01\x00\x25\x88\x04\x00\x01\x00\x00\x00\x1a\x00\x00\x00\x00\x00\x00\x00" +
++		"\x01\x00\x01\x00\x02\x00\x02\x00\x00\x00N\x00\x00\x00\x00\x00\x00\x00")
++	out := []byte{0xff, 0xd8, 0xff, 0xe1, 0, byte(len(exif) + 2)}
++	return append(append(out, exif...), b.Bytes()[2:]...)
++}
++
++func TestTrailMediaPermissions(t *testing.T) {
++	f := newTrackFixture(t)
++	f.app.OnFileDownloadRequest("trails", "summit_logs", "waypoints").BindFunc(hooks.TrailMedia)
++	point := saveRulesTestRecord(t, f.app, "waypoints", map[string]any{"name": "Obstacle", "trail": f.privateTrail.Id, "author": f.privateTrail.GetString("author")})
++	fileToken := func(user *core.Record) string {
++		token, err := user.NewFileToken()
++		if err != nil {
++			t.Fatal(err)
++		}
++		return "token=" + url.QueryEscape(token)
++	}
++	owner, friend, stranger, link := fileToken(f.user.owner), fileToken(f.user.recipient), fileToken(f.user.stranger), "share="+url.QueryEscape(f.token)
++	photo := gpsJPEG(t)
++	type media struct {
++		path  string
++		photo bool
++	}
++	var private []media
++	check := func(m media, query string, want int, original bool) {
++		t.Helper()
++		separator := "?"
++		if strings.Contains(m.path, "?") {
++			separator = "&"
++		}
++		response := trackRouteRequest(t, f.mux, nil, m.path+separator+query, nil)
++		if response.Code != want {
++			t.Fatalf("%s status %d, want %d", m.path, response.Code, want)
++		}
++		body := response.Body.Bytes()
++		if want != 200 {
++			if bytes.Contains(body, []byte("<gpx")) || bytes.HasPrefix(body, []byte{0xff, 0xd8}) {
++				t.Fatal("refusal contained media")
++			}
++			return
++		}
++		if response.Header().Get("Cache-Control") != "private, no-store" {
++			t.Fatal("cacheable media")
++		}
++		if !m.photo {
++			if string(body) != twoPointGpx {
++				t.Fatal("GPX changed")
++			}
++			return
++		}
++		img, err := jpeg.Decode(bytes.NewReader(body))
++		if err != nil {
++			t.Fatal(err)
++		}
++		if bytes.Contains(body, []byte("Exif")) != original {
++			t.Fatalf("unexpected EXIF for %s", m.path)
++		}
++		if original && !bytes.Equal(body, photo) {
++			t.Fatal("author original changed")
++		}
++		if strings.Contains(m.path, "thumb=100x100") && img.Bounds().Dx() != 100 {
++			t.Fatal("expected resized thumbnail")
++		}
++	}
++	for _, record := range []*core.Record{f.privateTrail, f.privateLog, point, f.publicTrail} {
++		add := func(key, name string, data []byte) {
++			file, err := filesystem.NewFileFromBytes(data, name)
++			if err != nil {
++				t.Fatal(err)
++			}
++			record.Set(key, file)
++		}
++		add("photos", "test.jpg", photo)
++		if record != point {
++			add("gpx", "test.gpx", []byte(twoPointGpx))
++		}
++		if err := f.app.Save(record); err != nil {
++			t.Fatal(err)
++		}
++		base := "/api/files/" + record.Collection().Id + "/" + record.Id + "/"
++		path := base + record.GetStringSlice("photos")[0]
++		items := []media{{path, true}, {path + "?thumb=100x100", true}, {path + "?thumb=999x999", true}}
++		if record != point {
++			items = append(items, media{base + record.GetString("gpx"), false})
++		}
++		if record == f.publicTrail {
++			for _, item := range items {
++				check(item, "", 200, false)
++			}
++			continue
++		}
++		author := owner
++		if record == f.privateLog {
++			author = fileToken(f.user.logger)
++		}
++		check(items[0], author, 200, true)
++		check(items[0], author+"&"+link, 200, false)
++		if got := trackRouteRequest(t, f.mux, f.user.recipient, path, nil); got.Code != 200 || bytes.Contains(got.Body.Bytes(), []byte("Exif")) {
++			t.Fatal("friend session did not receive a sanitized photo")
++		}
++		for _, item := range items {
++			check(item, "", 404, false)
++			check(item, stranger, 404, false)
++			check(item, "share=wrong", 404, false)
++			check(item, friend, 200, false)
++			check(item, link, 200, false)
++			private = append(private, item)
++		}
++	}
++	for _, collection := range []string{"trail_link_share", "trail_share"} {
++		share, err := f.app.FindFirstRecordByData(collection, "trail", f.privateTrail.Id)
++		if err != nil {
++			t.Fatal(err)
++		}
++		if err := f.app.Delete(share); err != nil {
++			t.Fatal(err)
++		}
++		for _, item := range private {
++			check(item, link, 404, false)
++			if collection == "trail_link_share" {
++				check(item, friend, 200, false)
++			} else {
++				check(item, friend, 404, false)
++			}
++		}
++	}
++}
++
++// A format without a safe pixel decoder must never fall back to the
++// original, including when PocketBase cannot produce the requested thumb.
++func TestUnsupportedSharedPhoto(t *testing.T) {
++	f := newTrackFixture(t)
++	f.app.OnFileDownloadRequest("trails", "summit_logs", "waypoints").BindFunc(hooks.TrailMedia)
++	svg := []byte(`<svg xmlns="http://www.w3.org/2000/svg"><metadata>GPS-private</metadata></svg>`)
++	file, err := filesystem.NewFileFromBytes(svg, "marker.svg")
++	if err != nil {
++		t.Fatal(err)
++	}
++	record := f.publicTrail
++	record.Set("photos", file)
++	if err := f.app.Save(record); err != nil {
++		t.Fatal(err)
++	}
++	path := "/api/files/trails/" + record.Id + "/" + record.GetStringSlice("photos")[0]
++	for _, query := range []string{"", "?thumb=100x100"} {
++		got := trackRouteRequest(t, f.mux, nil, path+query, nil)
++		if got.Code != 404 || bytes.Contains(got.Body.Bytes(), []byte("GPS-private")) {
++			t.Fatalf("unexpected response to unsupported image: %d", got.Code)
++		}
++	}
++}
+diff --git a/web/src/lib/components/summit_log/summit_log_card.svelte b/web/src/lib/components/summit_log/summit_log_card.svelte
+index 835e086..040d0a4 100644
+--- a/web/src/lib/components/summit_log/summit_log_card.svelte
++++ b/web/src/lib/components/summit_log/summit_log_card.svelte
+@@ -1,4 +1,5 @@
+ <script lang="ts">
++    import { page } from "$app/state";
+     import emptyStateTrailDark from "#lib/assets/svgs/empty_states/empty_state_trail_dark.svg";
+     import emptyStateTrailLight from "#lib/assets/svgs/empty_states/empty_state_trail_light.svg";
+     import type { SummitLog } from "#lib/models/summit_log.ts";
+@@ -40,7 +41,7 @@
+         let canceled = false;
+         const firstFile = log._photos?.[0];
+         if (log.photos.length) {
+-            thumbnail = getFileURL(log, log.photos[0], "600x0");
++            thumbnail = getFileURL(log, log.photos[0], "600x0", page.url.searchParams.get("share"));
+         } else if (firstFile) {
+             photoFilePreview(firstFile).then((preview) => {
+                 if (!canceled) thumbnail = preview;
+diff --git a/web/src/lib/components/summit_log/summit_log_modal.svelte b/web/src/lib/components/summit_log/summit_log_modal.svelte
+index 4ede9a5..b0e2c57 100644
+--- a/web/src/lib/components/summit_log/summit_log_modal.svelte
++++ b/web/src/lib/components/summit_log/summit_log_modal.svelte
+@@ -23,7 +23,7 @@
+     import Editor from "../base/editor.svelte";
+     interface Props {
+         children?: Snippet<[any]>;
+-        onsave?: (summitLog: SummitLog) => void;
++        onsave?: (summitLog: SummitLog) => void | Promise<void>;
+     }
+ 
+     let { children, onsave }: Props = $props();
+@@ -44,14 +44,19 @@
+             .optional(),
+     });
+ 
+-    const { form, errors, data, setFields } = createForm<
++    const { form, errors, data, setFields, isSubmitting } = createForm<
+         z.infer<typeof ClientSummitLogCreateSchema>
+     >({
+         initialValues: $summitLog,
+         extend: validator({ schema: ClientSummitLogCreateSchema }),
+         onSubmit: async (form) => {
+-            onsave?.(form);
+-            modal.closeModal!();
++            try {
++                await onsave?.(form);
++                modal.closeModal!();
++            } catch {
++                // Keep this draft and its upload key for the next submission.
++                show_toast({ type: "error", icon: "close", text: $_("error-saving-trail") });
++            }
+         },
+     });
+ 
+@@ -244,7 +249,7 @@
+             <button class="btn-secondary" onclick={() => modal.closeModal()}
+                 >{$_("cancel")}</button
+             >
+-            <button class="btn-primary" type="submit" form="summit-log-form"
++            <button class="btn-primary" type="submit" disabled={$isSubmitting} form="summit-log-form"
+                 >{$_("save")}</button
+             >
+         </div>
+diff --git a/web/src/lib/components/summit_log/summit_log_table_row.svelte b/web/src/lib/components/summit_log/summit_log_table_row.svelte
+index 05630a8..a47c1b7 100644
+--- a/web/src/lib/components/summit_log/summit_log_table_row.svelte
++++ b/web/src/lib/components/summit_log/summit_log_table_row.svelte
+@@ -1,4 +1,5 @@
+ <script lang="ts">
++    import { page } from "$app/state";
+     import type { SummitLog } from "#lib/models/summit_log.ts";
+ 
+     import { getFileURL, isVideoURL } from "#lib/util/file_util.ts";
+@@ -142,7 +143,7 @@
+             imgSrc = log.photos
+                 .filter((_, i) => i < 3)
+                 .reverse()
+-                .map((p) => getFileURL(log, p, "300x300"));
++                .map((p) => getFileURL(log, p, "300x300", page.url.searchParams.get("share")));
+         } else {
+             imgSrc = [];
+         }
+@@ -182,7 +183,7 @@
+         <td>
+             {#if imgSrc.length}
+                 <PhotoGallery
+-                    photos={log.photos.map((p) => getFileURL(log, p))}
++                    photos={log.photos.map((p) => getFileURL(log, p, undefined, page.url.searchParams.get("share")))}
+                     bind:this={gallery}
+                 ></PhotoGallery>
+                 <button
+diff --git a/web/src/lib/components/trail/trail_dropdown.svelte b/web/src/lib/components/trail/trail_dropdown.svelte
+index ef02bd4..d9fad4d 100644
+--- a/web/src/lib/components/trail/trail_dropdown.svelte
++++ b/web/src/lib/components/trail/trail_dropdown.svelte
+@@ -1005,7 +1005,7 @@
+                     if (exportSettings.photos) {
+                         const photoFolder = zip.folder($_("photos"));
+                         for (const photo of eTrail.photos) {
+-                            const photoURL = getFileURL(eTrail, photo);
++                            const photoURL = getFileURL(eTrail, photo, undefined, page.url.searchParams.get("share"));
+                             const photoBlob = await fetch(photoURL).then(
+                                 (response) => response.blob(),
+                             );
+diff --git a/web/src/lib/components/trail/trail_info_panel.svelte b/web/src/lib/components/trail/trail_info_panel.svelte
+index edc0c6f..1f24624 100644
+--- a/web/src/lib/components/trail/trail_info_panel.svelte
++++ b/web/src/lib/components/trail/trail_info_panel.svelte
+@@ -62,6 +62,7 @@
+     } from "#lib/stores/summit_log_store.ts";
+     import { SummitLog } from "#lib/models/summit_log.ts";
+     import type { ElevationCorrection } from "#lib/models/elevation.ts";
++    import { uploadKey } from "#lib/util/upload_key.ts";
+     import SummitLogModal from "../summit_log/summit_log_modal.svelte";
+     import SkeletonTable from "../base/skeleton_table.svelte";
+     import ConfirmModal from "../confirm_modal.svelte";
+@@ -250,7 +251,7 @@
+ 
+     function getHeaderPhotos() {
+         if (trail.photos.length) {
+-            return trail.photos.slice(0, 3).map((p) => getFileURL(trail, p, "600x0"));
++            return trail.photos.slice(0, 3).map((p) => getFileURL(trail, p, "600x0", page.url.searchParams.get("share")));
+         } else {
+             return $theme === "light"
+                 ? [emptyStateTrailLight]
+@@ -299,6 +300,14 @@
+ 
+     async function saveSummitLog(log: SummitLog) {
+         summitLogCreateLoading = true;
++        try {
++            await persistSummitLog(log);
++        } finally {
++            summitLogCreateLoading = false;
++        }
++    }
++
++    async function persistSummitLog(log: SummitLog) {
+         if (log.id) {
+             let oldLogIndex = $summitLogs.findIndex((l) => l.id === log.id);
+             if (oldLogIndex < 0) {
+@@ -311,7 +320,7 @@
+             $summitLogs[oldLogIndex] = updatedLog;
+         } else {
+             log.trail = trail.id;
+-            const newLog = await summit_logs_create(log);
++            const newLog = await summit_logs_create(log, fetch, undefined, uploadKey($summitLog));
+             summitLogs.set([...$summitLogs, newLog]);
+             if (
+                 $summitLogs.length == 1 &&
+@@ -321,7 +330,6 @@
+                 markTrailAsCompletedModal.openModal();
+             }
+         }
+-        summitLogCreateLoading = false;
+     }
+ 
+     function beforeConfirmModalOpen(currentSummitLog: SummitLog) {
+@@ -566,7 +574,7 @@
+                     : 'grid-cols-1'} h-80 rounded-t-3xl overflow-hidden cursor-pointer"
+             >
+                 <PhotoGallery
+-                    photos={trail.photos.map((p) => getFileURL(trail, p))}
++                    photos={trail.photos.map((p) => getFileURL(trail, p, undefined, page.url.searchParams.get("share")))}
+                     bind:this={gallery}
+                 ></PhotoGallery>
+                 {#each headerPhotos as photo, i}
+@@ -1005,13 +1013,13 @@
+                                             (e.target as any).play()}
+                                         onmouseleave={(e) =>
+                                             (e.target as any).pause()}
+-                                        src={getFileURL(trail, photo)}
++                                        src={getFileURL(trail, photo, undefined, page.url.searchParams.get("share"))}
+                                     ></video>
+                                 {:else}
+                                     <img
+                                         class="rounded-xl cursor-pointer hover:scale-105 transition-transform"
+                                         onclick={() => gallery.openGallery(i)}
+-                                        src={getFileURL(trail, photo, "600x0")}
++                                        src={getFileURL(trail, photo, "600x0", page.url.searchParams.get("share"))}
+                                         alt=""
+                                     />
+                                 {/if}
+diff --git a/web/src/lib/components/trail/trail_timeline.svelte b/web/src/lib/components/trail/trail_timeline.svelte
+index 7c42499..e8913eb 100644
+--- a/web/src/lib/components/trail/trail_timeline.svelte
++++ b/web/src/lib/components/trail/trail_timeline.svelte
+@@ -1,4 +1,5 @@
+ <script lang="ts">
++    import { page } from "$app/state";
+     import { sanitizeHTML } from "#lib/util/sanitize_html.ts";
+     import type { Trail } from "#lib/models/trail.ts";
+     import { getFileURL, isVideoURL } from "#lib/util/file_util.ts";
+@@ -44,7 +45,7 @@
+         <div class="border border-input-border rounded-xl overflow-hidden">
+             {#if wp.photos.length}
+                 <PhotoGallery
+-                    photos={wp.photos.map((p) => getFileURL(wp, p))}
++                    photos={wp.photos.map((p) => getFileURL(wp, p, undefined, page.url.searchParams.get("share")))}
+                     bind:this={gallery[i]}
+                 ></PhotoGallery>
+                 <div
+@@ -65,7 +66,7 @@
+                                 onclick={() => gallery[i].openGallery(j)}
+                                 onmouseenter={(e) => (e.target as any).play()}
+                                 onmouseleave={(e) => (e.target as any).pause()}
+-                                src={getFileURL(wp, photo)}
++                                src={getFileURL(wp, photo, undefined, page.url.searchParams.get("share"))}
+                             ></video>
+                         {:else}
+                             <img
+@@ -75,7 +76,7 @@
+                                 wp.photos.length > 2
+                                     ? 'row-span-2 h-80'
+                                     : 'h-[159.5px]'}"
+-                                src={getFileURL(wp, photo, "600x0")}
++                                src={getFileURL(wp, photo, "600x0", page.url.searchParams.get("share"))}
+                                 alt=""
+                             />
+                         {/if}
+diff --git a/web/src/lib/components/waypoint/waypoint_card.svelte b/web/src/lib/components/waypoint/waypoint_card.svelte
+index c03e276..6b574de 100644
+--- a/web/src/lib/components/waypoint/waypoint_card.svelte
++++ b/web/src/lib/components/waypoint/waypoint_card.svelte
+@@ -1,4 +1,5 @@
+ <script lang="ts">
++    import { page } from "$app/state";
+     import { sanitizeHTML } from "#lib/util/sanitize_html.ts";
+     import type { Waypoint } from "#lib/models/waypoint.ts";
+     import {
+@@ -29,7 +30,7 @@
+             imgSrc = waypoint.photos
+                 .filter((_, i) => i < 3)
+                 .reverse()
+-                .map((p) => getFileURL(waypoint, p, "300x300"));
++                .map((p) => getFileURL(waypoint, p, "300x300", page.url.searchParams.get("share")));
+         } else if (waypoint._photos?.length && browser) {
+             waypointFilePreviews(waypoint._photos).then((previews) => {
+                 if (!cancelled) imgSrc = previews;
+@@ -52,7 +53,7 @@
+     {#if imgSrc.length}
+         {#if mode == "show"}
+             <PhotoGallery
+-                photos={waypoint.photos.map((p) => getFileURL(waypoint, p))}
++                photos={waypoint.photos.map((p) => getFileURL(waypoint, p, undefined, page.url.searchParams.get("share")))}
+                 bind:this={gallery}
+             ></PhotoGallery>
+         {/if}
+diff --git a/web/src/lib/stores/summit_log_store.ts b/web/src/lib/stores/summit_log_store.ts
+index 3828e48..53b7eba 100644
+--- a/web/src/lib/stores/summit_log_store.ts
++++ b/web/src/lib/stores/summit_log_store.ts
+@@ -1,3 +1,4 @@
++import { acknowledgeUpload, uploadKey } from "#lib/util/upload_key.ts";
+ import { SummitLog, type SummitLogFilter } from "#lib/models/summit_log.ts";
+ import { APIError } from "#lib/util/api_util.ts";
+ import { type AuthRecord, type ListResult } from "pocketbase";
+@@ -35,7 +36,7 @@ export async function summit_logs_index(filter?: SummitLogFilter, handle?: strin
+     return fetchedSummitLogs;
+ }
+ 
+-export async function summit_logs_create(summitLog: SummitLog, f: (url: RequestInfo | URL, config?: RequestInit) => Promise<Response> = fetch, user?: AuthRecord) {
++export async function summit_logs_create(summitLog: SummitLog, f: (url: RequestInfo | URL, config?: RequestInit) => Promise<Response> = fetch, user?: AuthRecord, key = uploadKey(summitLog)) {
+     user ??= get(currentUser)
+     if (!user) {
+         throw Error("Unauthenticated")
+@@ -62,6 +63,7 @@ export async function summit_logs_create(summitLog: SummitLog, f: (url: RequestI
+         expand: "author"
+     }), {
+         method: 'PUT',
++        headers: { "Idempotency-Key": key },
+         body: formData,
+     })
+ 
+@@ -72,6 +74,7 @@ export async function summit_logs_create(summitLog: SummitLog, f: (url: RequestI
+ 
+     let model: SummitLog = await r.json();
+ 
++    acknowledgeUpload(summitLog);
+     return model;
+ }
+ 
+diff --git a/web/src/lib/stores/trail_store.ts b/web/src/lib/stores/trail_store.ts
+index 0b9349d..b9f6e8f 100644
+--- a/web/src/lib/stores/trail_store.ts
++++ b/web/src/lib/stores/trail_store.ts
+@@ -1,3 +1,4 @@
++import { acknowledgeUpload, uploadKey } from "#lib/util/upload_key.ts";
+ import type { ElevationDirection } from "#lib/models/elevation.ts";
+ import type { GpxMeasureCollection, GpxMeasurement } from "#lib/models/gpx_measurement.ts";
+ import type { SummitLog } from "#lib/models/summit_log.ts";
+@@ -373,7 +374,7 @@ export async function trails_show(id: string, handle?: string, share?: string, l
+         if (!response.expand) {
+             response.expand = {}
+         }
+-        const gpxData: string = await fetchGPX(response, f);
++        const gpxData: string = await fetchGPX(response, f, share);
+         if (!response.expand) {
+             response.expand = {};
+         }
+@@ -381,7 +382,7 @@ export async function trails_show(id: string, handle?: string, share?: string, l
+ 
+ 
+         for (const log of response.expand.summit_logs_via_trail ?? []) {
+-            const gpxData: string = await fetchGPX(log, f);
++            const gpxData: string = await fetchGPX(log, f, share);
+ 
+             if (!log.expand) {
+                 log.expand = {};
+@@ -424,7 +425,7 @@ export async function trails_measure(gpx: Blob | string, options: { collection?:
+     return await r.json();
+ }
+ 
+-export async function trails_create(trail: Trail, photos: File[], gpx: File | Blob | null, f: (url: RequestInfo | URL, config?: RequestInit) => Promise<Response> = fetch, user?: AuthRecord, elevationSource?: ElevationDirection) {
++export async function trails_create(trail: Trail, photos: File[], gpx: File | Blob | null, f: (url: RequestInfo | URL, config?: RequestInit) => Promise<Response> = fetch, user?: AuthRecord, elevationSource?: ElevationDirection, uploadHeaders?: { "Idempotency-Key": string; "X-Upload-Source"?: string }) {
+     user ??= get(currentUser)
+     if (!user) {
+         throw Error("Unauthenticated")
+@@ -433,9 +434,10 @@ export async function trails_create(trail: Trail, photos: File[], gpx: File | Bl
+     for (const tag of trail.expand?.tags ?? []) {
+         if (!tag.id) {
+             const model = await tags_create(tag)
+-            trail.tags.push(model.id!)
++            tag.id = model.id;
++            if (!trail.tags.includes(model.id!)) trail.tags.push(model.id!)
+         } else {
+-            trail.tags.push(tag.id)
++            if (!trail.tags.includes(tag.id)) trail.tags.push(tag.id)
+         }
+     }
+ 
+@@ -459,10 +461,12 @@ export async function trails_create(trail: Trail, photos: File[], gpx: File | Bl
+         formData.append("photos", photo)
+     }
+ 
++    const headers = uploadHeaders ?? { "Idempotency-Key": uploadKey(trail) };
+     let r = await f(`/api/v1/trail/form?` + new URLSearchParams({
+         expand: "category,subcategory,subcategory.category,waypoints_via_trail,summit_logs_via_trail,trail_share_via_trail,tags",
+     }), {
+         method: 'PUT',
++        headers,
+         body: formData,
+     })
+ 
+@@ -476,7 +480,10 @@ export async function trails_create(trail: Trail, photos: File[], gpx: File | Bl
+     const createdSummitLogs: SummitLog[] = [];
+     for (const summitLog of trail.expand?.summit_logs_via_trail ?? []) {
+         summitLog.trail = model.id!;
+-        createdSummitLogs.push(await summit_logs_create(summitLog, f));
++        // A later child can fail after an earlier log was acknowledged.
++        // Retrying this same parent must also recover those earlier logs.
++        const childKey = headers["Idempotency-Key"] + ".log." + createdSummitLogs.length;
++        createdSummitLogs.push(await summit_logs_create(summitLog, f, user, childKey));
+     }
+ 
+     const createdWaypoints: Waypoint[] = [];
+@@ -494,7 +501,7 @@ export async function trails_create(trail: Trail, photos: File[], gpx: File | Bl
+ 
+     if (createdSummitLogs.length) {
+         model.expand.summit_logs_via_trail = [
+-            ...(model.expand.summit_logs_via_trail ?? []),
++            ...(model.expand.summit_logs_via_trail ?? []).filter(log => !createdSummitLogs.some(created => created.id === log.id)),
+             ...createdSummitLogs,
+         ];
+     }
+@@ -506,6 +513,7 @@ export async function trails_create(trail: Trail, photos: File[], gpx: File | Bl
+         ];
+     }
+ 
++    acknowledgeUpload(trail);
+     return model;
+ 
+ }
+@@ -723,6 +731,7 @@ export async function trails_upload(
+         fd.append("ignoreDuplicates", ignoreDuplicates ? "true" : "false")
+ 
+         xhr.open("PUT", "/api/v1/trail/upload", true);
++        xhr.setRequestHeader("Idempotency-Key", uploadKey(file));
+ 
+         xhr.upload.onprogress = function (event) {
+             if (event.lengthComputable) {
+@@ -736,6 +745,7 @@ export async function trails_upload(
+             const response = responseText ? JSON.parse(responseText) : null;
+ 
+             if (xhr.status >= 200 && xhr.status < 300) {
++                acknowledgeUpload(file);
+                 resolve(response);
+             } else {
+                 reject(new APIError(xhr.status, response?.message || "Upload failed", response));
+@@ -750,11 +760,11 @@ export async function trails_upload(
+     });
+ }
+ 
+-export async function fetchGPX(trail: { gpx?: string } & Record<string, any>, f: (url: RequestInfo | URL, config?: RequestInit) => Promise<Response> = fetch) {
++export async function fetchGPX(trail: { gpx?: string } & Record<string, any>, f: (url: RequestInfo | URL, config?: RequestInit) => Promise<Response> = fetch, share?: string) {
+     if (!trail.gpx) {
+         return "";
+     }
+-    const gpxUrl = getFileURL(trail, trail.gpx);
++    const gpxUrl = getFileURL(trail, trail.gpx, undefined, share);
+     const response: Response = await f(gpxUrl);
+     const gpxData = await response.text();
+ 
+@@ -813,7 +823,7 @@ export async function fetchDisplayRoute(
+         return { track };
+     }
+     try {
+-        const response = await f(getFileURL(record, record.gpx));
++        const response = await f(getFileURL(record, record.gpx, undefined, share));
+         if (!response.ok) {
+             throw new Error(`GPX request failed with status ${response.status}`);
+         }
+diff --git a/web/src/lib/stores/trail_store_track.test.ts b/web/src/lib/stores/trail_store_track.test.ts
+index 45a8387..89287b6 100644
+--- a/web/src/lib/stores/trail_store_track.test.ts
++++ b/web/src/lib/stores/trail_store_track.test.ts
+@@ -184,6 +184,12 @@ describe('fetchDisplayRoute', () => {
+     expect(warn).toHaveBeenCalledTimes(1);
+   });
+ 
++  it('keeps the share token on the protected GPX fallback', async () => {
++    const f = backend(() => new Response(null, { status: 404 }));
++    await fetchDisplayRoute(record, 'trails', f, 'a+b');
++    expect(urls(f)[1]).toBe(gpxUrl + '?share=a%2Bb');
++  });
++
+   it('sends the share token to the track request', async () => {
+     const f = backend(() => new Response(gzipSync(JSON.stringify(fixture))));
+ 
+diff --git a/web/src/lib/stores/upload_retry.test.ts b/web/src/lib/stores/upload_retry.test.ts
+new file mode 100644
+index 0000000..5574ae6
+--- /dev/null
++++ b/web/src/lib/stores/upload_retry.test.ts
+@@ -0,0 +1,29 @@
++import { describe, expect, it } from "vitest";
++import { Trail } from "#lib/models/trail.ts";
++import { SummitLog } from "#lib/models/summit_log.ts";
++import { trails_create } from "./trail_store";
++import { summit_logs_create } from "./summit_log_store";
++
++const user = { id: "user00000000001", actor: "actor0000000001", collectionId: "users0000000001", collectionName: "users" };
++
++describe("upload retries", () => {
++    it.each(["trail", "log"])("retains the %s key after a lost reply and retires it after success", async kind => {
++        const keys: string[] = [];
++        const send = async (_: RequestInfo | URL, options?: RequestInit) => {
++            keys.push(new Headers(options?.headers).get("Idempotency-Key")!);
++            if (keys.length === 1) throw new TypeError("lost response");
++            return Response.json({ id: "created00000001" });
++        };
++        const trail = new Trail("Synthetic");
++        const log = new SummitLog("2026-01-11");
++        const save = () => kind === "trail"
++            ? trails_create(trail, [], null, send, user)
++            : summit_logs_create(log, send, user);
++        await expect(save()).rejects.toThrow("lost response");
++        await save();
++        await save();
++        expect(keys[0]).toMatch(/^[0-9a-f]{32}$/);
++        expect(keys[1]).toBe(keys[0]);
++        expect(keys[2]).not.toBe(keys[0]);
++    });
++});
+diff --git a/web/src/lib/util/api_util.ts b/web/src/lib/util/api_util.ts
+index b3de8ec..0dc5667 100644
+--- a/web/src/lib/util/api_util.ts
++++ b/web/src/lib/util/api_util.ts
+@@ -83,6 +83,17 @@ export async function show<T>(event: RequestEvent, collection: Collection) {
+     return r
+ }
+ 
++function uploadOptions(event: RequestEvent, collection: Collection) {
++    if (collection !== Collection.trails && collection !== Collection.summit_logs) return {};
++    const key = event.request.headers?.get("Idempotency-Key");
++    if (key == null) return {};
++    if (!/^[a-zA-Z0-9._:-]{1,128}$/.test(key)) error(400, "Invalid Idempotency-Key");
++    const headers: Record<string, string> = { "Idempotency-Key": key };
++    const source = event.request.headers.get("X-Upload-Source");
++    if (source) headers["X-Upload-Source"] = source;
++    return { headers, requestKey: null };
++}
++
+ export async function create<T>(event: RequestEvent, schema: ZodType<Record<string, any>>, collection: Collection) {
+     const searchParams = Object.fromEntries(event.url.searchParams);
+     const safeSearchParams = RecordOptionsSchema.parse(searchParams);
+@@ -90,7 +101,7 @@ export async function create<T>(event: RequestEvent, schema: ZodType<Record<stri
+     const data = await event.request.json();
+     const safeData = schema.parse(data);
+ 
+-    const r = await event.locals.pb.collection(Collection[collection]).create<T>(safeData, { ...safeSearchParams, requestKey: null })
++    const r = await event.locals.pb.collection(Collection[collection]).create<T>(safeData, { ...safeSearchParams, requestKey: null, ...uploadOptions(event, collection) })
+ 
+     return r
+ }
+@@ -118,7 +129,7 @@ export async function uploadCreate<T>(event: RequestEvent, collection: Collectio
+     const data = await event.request.formData();
+ 
+ 
+-    const r = await event.locals.pb.collection(Collection[collection]).create<T>(data, safeSearchParams)
++    const r = await event.locals.pb.collection(Collection[collection]).create<T>(data, { ...safeSearchParams, ...uploadOptions(event, collection) })
+ 
+     return r
+ }
+diff --git a/web/src/lib/util/file_util.test.ts b/web/src/lib/util/file_util.test.ts
+index 5b9c7b0..ebc156d 100644
+--- a/web/src/lib/util/file_util.test.ts
++++ b/web/src/lib/util/file_util.test.ts
+@@ -8,6 +8,14 @@ describe("file_util", () => {
+             id: "253ac8164a00ad3",
+         };
+ 
++        it("keeps the share token on local thumbnails and off external URLs", () => {
++            expect(getFileURL(dummyRecord, "photo.jpg", "600x0", "a+b")).toBe(
++                "/api/v1/files/e864strfxo14pm4/253ac8164a00ad3/photo.jpg?thumb=600x0&share=a%2Bb",
++            );
++            const remote = "https://example.org/photo.jpg";
++            expect(getFileURL(dummyRecord, remote, undefined, "secret")).toBe(remote);
++        });
++
+         it("returns empty string when filename is empty", () => {
+             expect(getFileURL(dummyRecord, "")).toBe("");
+             expect(getFileURL(dummyRecord, undefined)).toBe("");
+diff --git a/web/src/lib/util/file_util.ts b/web/src/lib/util/file_util.ts
+index 7f17cca..6da7624 100644
+--- a/web/src/lib/util/file_util.ts
++++ b/web/src/lib/util/file_util.ts
+@@ -1,5 +1,5 @@
+ 
+-export function getFileURL(record: { [key: string]: any; }, filename?: string, thumb?: string) {
++export function getFileURL(record: { [key: string]: any; }, filename?: string, thumb?: string, share?: string | null) {
+     if (!filename) {
+         return "";
+     }
+@@ -7,8 +7,10 @@ export function getFileURL(record: { [key: string]: any; }, filename?: string, t
+         return filename;
+     }
+ 
+-    const thumbQuery = thumb && !isVideoURL(filename) ? `?thumb=${thumb}` : '';
+-    return `/api/v1/files/${record.collectionId}/${record.id}/${filename}${thumbQuery}`;
++    const query = new URLSearchParams();
++    if (thumb && !isVideoURL(filename)) query.set("thumb", thumb);
++    if (share) query.set("share", share);
++    return `/api/v1/files/${record.collectionId}/${record.id}/${filename}${query.size ? "?" + query : ""}`;
+ }
+ 
+ export function isURL(value: string) {
+diff --git a/web/src/lib/util/gpx_util.test.ts b/web/src/lib/util/gpx_util.test.ts
+index 73a259b..862f4d2 100644
+--- a/web/src/lib/util/gpx_util.test.ts
++++ b/web/src/lib/util/gpx_util.test.ts
+@@ -358,7 +358,7 @@ describe("trail2gpx", () => {
+         const exported = GPX.parse(await trail2gpx(trail, undefined, "share-token"));
+ 
+         expect(coordinates(exported)[0][0]).toHaveLength(6);
+-        expect(fetchSpy).toHaveBeenCalledExactlyOnceWith("/api/v1/files/trails/abcdefghijklmno/loop.gpx");
++        expect(fetchSpy).toHaveBeenCalledExactlyOnceWith("/api/v1/files/trails/abcdefghijklmno/loop.gpx?share=share-token");
+         expect(trails_show).not.toHaveBeenCalled();
+         fetchSpy.mockRestore();
+     });
+diff --git a/web/src/lib/util/gpx_util.ts b/web/src/lib/util/gpx_util.ts
+index 41ec186..8bbd4c3 100644
+--- a/web/src/lib/util/gpx_util.ts
++++ b/web/src/lib/util/gpx_util.ts
+@@ -39,7 +39,7 @@ export async function trail2gpx(trail: Trail, user?: AuthRecord, share?: string)
+         gpxData = response.expand?.gpx_data;
+         waypoints = response.expand?.waypoints_via_trail;
+     } else if (trail.gpx && !gpxData) {
+-        const response = await fetch(getFileURL(trail, trail.gpx));
++        const response = await fetch(getFileURL(trail, trail.gpx, undefined, share));
+         gpxData = response.ok ? await response.text() : "";
+         if (!gpxData) {
+             throw Error("Trail has no GPX data")
+diff --git a/web/src/lib/util/upload_key.ts b/web/src/lib/util/upload_key.ts
+new file mode 100644
+index 0000000..64fce50
+--- /dev/null
++++ b/web/src/lib/util/upload_key.ts
+@@ -0,0 +1,18 @@
++// The identity belongs to a pending create, never to a route, date or file
++// digest. Keep it off the serialized model and release it on acknowledgement.
++const pending = new WeakMap<object, string>();
++
++export function uploadKey(draft: object): string {
++    let key = pending.get(draft);
++    if (!key) {
++        // getRandomValues also works on a self-hosted HTTP LAN origin.
++        key = Array.from(crypto.getRandomValues(new Uint8Array(16)),
++            byte => byte.toString(16).padStart(2, "0")).join("");
++        pending.set(draft, key);
++    }
++    return key;
++}
++
++export function acknowledgeUpload(draft: object) {
++    pending.delete(draft);
++}
+diff --git a/web/src/routes/+page.server.ts b/web/src/routes/+page.server.ts
+index a903cab..5ef36d6 100644
+--- a/web/src/routes/+page.server.ts
++++ b/web/src/routes/+page.server.ts
+@@ -1,4 +1,5 @@
+ import type { InstanceSettings } from "#lib/models/instance_settings.ts";
++import { redirect } from "@sveltejs/kit";
+ import { marked } from "marked";
+ import type { PageServerLoad } from "./$types";
+ 
+@@ -14,7 +15,10 @@ async function about_md_show(f: typeof fetch): Promise<string> {
+     }
+ }
+ 
+-export const load: PageServerLoad = async ({ locals, fetch }) => {
++export const load: PageServerLoad = async ({ locals, fetch, url }) => {
++    // Keep the original home available at /?wanderer=1 and leave callbacks intact.
++    if (url && !url.search) redirect(307, "/drive.html");
++
+     if (locals.user) {
+         return { about: "" };
+     }
+diff --git a/web/src/routes/api/v1/files/[collection]/[record]/[file]/+server.ts b/web/src/routes/api/v1/files/[collection]/[record]/[file]/+server.ts
+index 8470caf..2793885 100644
+--- a/web/src/routes/api/v1/files/[collection]/[record]/[file]/+server.ts
++++ b/web/src/routes/api/v1/files/[collection]/[record]/[file]/+server.ts
+@@ -29,6 +29,11 @@ import { z } from "zod";
+  *         name: thumb
+  *         schema:
+  *           type: string
++ *       - in: query
++ *         name: share
++ *         description: Optional trail link token
++ *         schema:
++ *           type: string
+  *     responses:
+  *       200:
+  *         description: File download
+@@ -46,38 +51,37 @@ import { z } from "zod";
+  */
+ export async function GET(event: RequestEvent) {
+ 
+-    const safeParams = z.object({
+-        collection: z.string(),
+-        record: z.string().length(15),
+-        file: z.string()
+-    }).safeParse(event.params)
+-
+-    if (!safeParams.success) {
+-        throw Response.json({ message: safeParams.error }, { status: 400 })
+-    }
+-
+-    const safeSearchParams = z.object({
+-        thumb: z.string().regex(/[0-9]*x[0-9]*[tbf]?/).optional()
+-    }).safeParse(Object.fromEntries(event.url.searchParams))
+-
+-    if (!safeSearchParams.success) {
+-        throw Response.json({ message: safeSearchParams.error }, { status: 400 })
+-    }
++    const params = z.object({
++        collection: z.string().regex(/^[a-zA-Z0-9_]+$/),
++        record: z.string().regex(/^[a-zA-Z0-9]{15}$/),
++        file: z.string().min(1).refine(name => name !== "." && name !== ".." && !/[\\/]/.test(name)),
++    }).safeParse(event.params);
++    const query = z.object({
++        thumb: z.string().regex(/^\d*x\d*[tbf]?$/).optional(),
++        share: z.string().min(1).max(256).optional(),
++    }).safeParse(Object.fromEntries(event.url.searchParams));
++    if (!params.success || !query.success) error(400, "Invalid file request");
+ 
+-    const parts = [];
+-    parts.push("api");
+-    parts.push("files");
+-    parts.push(encodeURIComponent(safeParams.data.collection));
+-    parts.push(encodeURIComponent(safeParams.data.record));
+-    parts.push(encodeURIComponent(safeParams.data.file));
++    const { collection, record, file } = params.data;
++    const pb = event.locals.pb;
++    // Forward only the verified session. The backend exchanges it for a
++    // file token internally and evaluates the current record view rule.
++    const search = new URLSearchParams(query.data);
++    const requestHeaders = new Headers();
++    if (pb.authStore.token) requestHeaders.set("Authorization", `Bearer ${pb.authStore.token}`);
++    const range = event.request.headers.get("range");
++    if (range) requestHeaders.set("Range", range);
++    const url = pb.buildURL(`api/files/${collection}/${record}/${encodeURIComponent(file)}`);
++    const response = await event.fetch(`${url}?${search}`, {
++        headers: requestHeaders,
++        redirect: "error",
++    });
+ 
+-    let fileURL = event.locals.pb.buildURL(parts.join("/") + '?' + new URLSearchParams(safeSearchParams.data));
+-
+-    try {
+-        const r = await event.fetch(fileURL)
+-        return new Response(r.body, { headers: r.headers });
+-    } catch (e: any) {
+-        throw error(500, e.message);
++    const headers = new Headers({ "Cache-Control": "private, no-store" });
++    for (const key of ["Content-Type", "Content-Disposition", "Content-Range", "Accept-Ranges",
++        "X-Content-Type-Options", "Content-Security-Policy"]) {
++        const value = response.headers.get(key);
++        if (value) headers.set(key, value);
+     }
+-
+-}
+\ No newline at end of file
++    return new Response(response.body, { status: response.status, headers });
++}
+diff --git a/web/src/routes/api/v1/files/[collection]/[record]/[file]/server.test.ts b/web/src/routes/api/v1/files/[collection]/[record]/[file]/server.test.ts
+new file mode 100644
+index 0000000..f7b8438
+--- /dev/null
++++ b/web/src/routes/api/v1/files/[collection]/[record]/[file]/server.test.ts
+@@ -0,0 +1,41 @@
++import type { RequestEvent } from "@sveltejs/kit";
++import { describe, expect, it, vi } from "vitest";
++import { GET } from "./+server";
++
++function request(authenticated: boolean, query: string, status = 200) {
++    const fetch = vi.fn(async (_url: string, _options: RequestInit) => new Response("body", {
++        status, headers: { "Cache-Control": "public, max-age=3600", "Set-Cookie": "backend=1" },
++    }));
++    const url = new URL("https://example.org/api/v1/files/trails/123456789012345/photo.jpg" + query);
++    const event = {
++        url, request: new Request(url), fetch,
++        params: { collection: "trails", record: "123456789012345", file: "photo.jpg" },
++        locals: { pb: {
++            authStore: { token: authenticated ? "session" : "" },
++            buildURL: (path: string) => "http://db/" + path,
++        } },
++    } as unknown as RequestEvent;
++    return { event, fetch };
++}
++
++describe("media proxy", () => {
++    it("forwards link and thumbnail but ignores client file credentials", async () => {
++        const { event, fetch } = request(false, "?share=a%2Bb&thumb=600x0&token=bogus", 404);
++        const response = await GET(event);
++        expect(new Headers(fetch.mock.calls[0][1].headers).has("Authorization")).toBe(false);
++        const query = new URL(fetch.mock.calls[0][0]).searchParams;
++        expect(Object.fromEntries(query)).toEqual({ share: "a+b", thumb: "600x0" });
++        expect(response.status).toBe(404);
++        expect(response.headers.get("Cache-Control")).toBe("private, no-store");
++    });
++
++    it("forwards the session by header and prevents caching", async () => {
++        const { event, fetch } = request(true, "?token=bogus");
++        const response = await GET(event);
++        expect(new URL(fetch.mock.calls[0][0]).searchParams.has("token")).toBe(false);
++        expect(new Headers(fetch.mock.calls[0][1].headers).get("Authorization")).toBe("Bearer session");
++        expect(response.headers.has("Set-Cookie")).toBe(false);
++        expect(response.headers.get("Cache-Control")).toBe("private, no-store");
++        expect(await response.text()).toBe("body");
++    });
++});
+diff --git a/web/src/routes/api/v1/garage/+server.ts b/web/src/routes/api/v1/garage/+server.ts
+new file mode 100644
+index 0000000..70f8b83
+--- /dev/null
++++ b/web/src/routes/api/v1/garage/+server.ts
+@@ -0,0 +1,35 @@
++import { json } from "@sveltejs/kit";
++import type { RequestHandler } from "./$types";
++
++// Only return the current driver's own records. Never expose raw auth records.
++export const GET: RequestHandler = async ({ locals }) => {
++  const actor = locals.user?.actor;
++  const opts = { headers: { "Cache-Control": "private, no-store" } };
++  if (!actor) return json({ actor: null }, opts);
++  const pb = locals.pb;
++  const filter = pb.filter("author = {:actor}", { actor });
++  const [routes, logs] = await Promise.all([
++    pb
++      .collection("trails")
++      .getFullList({
++        filter,
++        sort: "-created",
++        fields: "id,name,gpx,description,public",
++      }),
++    pb
++      .collection("summit_logs")
++      .getFullList({
++        filter,
++        sort: "-created",
++        fields: "id,trail,gpx,text,date,photos",
++      }),
++  ]);
++  const links = await pb.collection("trail_link_share").getFullList({
++    filter: pb.filter("trail.author = {:actor}", { actor }),
++    fields: "id,trail,token,permission",
++  });
++  return json(
++    { actor, username: locals.user?.username, routes, logs, links },
++    opts,
++  );
++};
+diff --git a/web/src/routes/api/v1/summit-log/+server.ts b/web/src/routes/api/v1/summit-log/+server.ts
+index 3462baa..5fb3586 100644
+--- a/web/src/routes/api/v1/summit-log/+server.ts
++++ b/web/src/routes/api/v1/summit-log/+server.ts
+@@ -57,6 +57,13 @@ export async function GET(event: RequestEvent) {
+  *     summary: Create summit log
+  *     tags:
+  *       - Summit Logs
++ *     parameters:
++ *       - in: header
++ *         name: Idempotency-Key
++ *         description: Persist one key per create. Reuse it with identical input after a lost response to recover the current record. Choose a fresh key for each new drive. Scoped to the signed-in user and collection.
++ *         schema:
++ *           type: string
++ *           pattern: '^[a-zA-Z0-9._:-]{1,128}$'
+  *     requestBody:
+  *       required: true
+  *       content:
+@@ -72,6 +79,8 @@ export async function GET(event: RequestEvent) {
+  *               $ref: '#/components/schemas/SummitLog'
+  *       400:
+  *         description: Bad Request
++ *       409:
++ *         description: Key already committed with different input or its record was deleted
+  *       500:
+  *         description: Internal Server Error
+  */
+diff --git a/web/src/routes/api/v1/summit-log/form/+server.ts b/web/src/routes/api/v1/summit-log/form/+server.ts
+index d25d50c..eb7f306 100644
+--- a/web/src/routes/api/v1/summit-log/form/+server.ts
++++ b/web/src/routes/api/v1/summit-log/form/+server.ts
+@@ -10,6 +10,13 @@ import type { RequestEvent } from '@sveltejs/kit';
+  *     description: Creates a new summit log with file upload (photos/GPX) and date normalization
+  *     tags:
+  *       - Summit Logs
++ *     parameters:
++ *       - in: header
++ *         name: Idempotency-Key
++ *         description: Persist one key per create. Reuse it with identical input after a lost response to recover the current record. Choose a fresh key for each new drive. Scoped to the signed-in user and collection.
++ *         schema:
++ *           type: string
++ *           pattern: '^[a-zA-Z0-9._:-]{1,128}$'
+  *     requestBody:
+  *       required: true
+  *       content:
+@@ -25,6 +32,8 @@ import type { RequestEvent } from '@sveltejs/kit';
+  *               $ref: '#/components/schemas/SummitLog'
+  *       400:
+  *         description: Bad Request
++ *       409:
++ *         description: Key already committed with different input or its record was deleted
+  *       500:
+  *         description: Internal Server Error
+  */
+diff --git a/web/src/routes/api/v1/trail/+server.ts b/web/src/routes/api/v1/trail/+server.ts
+index e6072f1..8004d67 100644
+--- a/web/src/routes/api/v1/trail/+server.ts
++++ b/web/src/routes/api/v1/trail/+server.ts
+@@ -112,6 +112,13 @@ export async function GET(event: RequestEvent) {
+  *     summary: Create trail
+  *     tags:
+  *       - Trails
++ *     parameters:
++ *       - in: header
++ *         name: Idempotency-Key
++ *         description: Persist one key per create. Reuse it with identical input after a lost response to recover the current record. Choose a fresh key for each new drive. Scoped to the signed-in user and collection.
++ *         schema:
++ *           type: string
++ *           pattern: '^[a-zA-Z0-9._:-]{1,128}$'
+  *     requestBody:
+  *       required: true
+  *       content:
+@@ -127,6 +134,8 @@ export async function GET(event: RequestEvent) {
+  *               $ref: '#/components/schemas/Trail'
+  *       400:
+  *         description: Bad Request
++ *       409:
++ *         description: Key already committed with different input or its record was deleted
+  *       500:
+  *         description: Internal Server Error
+  */
+diff --git a/web/src/routes/api/v1/trail/form/+server.ts b/web/src/routes/api/v1/trail/form/+server.ts
+index eb1a8f4..eee7e40 100644
+--- a/web/src/routes/api/v1/trail/form/+server.ts
++++ b/web/src/routes/api/v1/trail/form/+server.ts
+@@ -13,6 +13,13 @@ import type { RequestEvent } from '@sveltejs/kit';
+  *       `elevation_source` (`dem` or `file`) is a request-only field that is never stored. `dem` replaces the elevation gain, loss and track heights with terrain data measured by the server, `file` restores the heights of the GPX file (the new `gpx` part when the request has one); a failure of that step refuses the save with the codes of `/api/v1/elevation/correct`.
+  *     tags:
+  *       - Trails
++ *     parameters:
++ *       - in: header
++ *         name: Idempotency-Key
++ *         description: Persist one key per create. Reuse it with identical input after a lost response to recover the current record. Choose a fresh key for each new drive. Scoped to the signed-in user and collection.
++ *         schema:
++ *           type: string
++ *           pattern: '^[a-zA-Z0-9._:-]{1,128}$'
+  *     requestBody:
+  *       required: true
+  *       content:
+@@ -28,6 +35,8 @@ import type { RequestEvent } from '@sveltejs/kit';
+  *               $ref: '#/components/schemas/Trail'
+  *       400:
+  *         description: Bad Request
++ *       409:
++ *         description: Key already committed with different input or its record was deleted
+  *       500:
+  *         description: Internal Server Error
+  */
+diff --git a/web/src/routes/api/v1/trail/upload/+server.ts b/web/src/routes/api/v1/trail/upload/+server.ts
+index 2969ca5..ca65bdf 100644
+--- a/web/src/routes/api/v1/trail/upload/+server.ts
++++ b/web/src/routes/api/v1/trail/upload/+server.ts
+@@ -1,3 +1,4 @@
++import { createHash } from "node:crypto";
+ import { trailFromMeasurement } from "#lib/models/gpx_measurement.ts";
+ import type { Trail, TrailSearchResult } from "#lib/models/trail.ts";
+ import { measureGpx } from "#lib/server/gpx_measure.ts";
+@@ -20,6 +21,13 @@ import { ClientResponseError } from "pocketbase";
+  *     description: Converts the uploaded file to GPX and has the server measure it without the elevation correction (distance, duration, start point, the file's own elevation gain and loss, bounding box and the file's waypoints). Duplicates are trails starting within 100 m whose distance differs by less than 50 m and, when the file carries elevation, whose gain and loss differ by less than 50 m, or, for a file with elevation, trails within the same start and distance whose gain and loss were updated with terrain data. Then creates the trail, which is indexed in search. A supplied grade is stored; difficulty is not inferred from the file. Saving the trail computes gain and loss from Valhalla elevation data for a file without elevation when the server has VALHALLA_URL set, with one Valhalla request per file. The category is taken from the track's GPX type when it matches a category's name, short name or translated name (ignoring case, accents, "_" and "-"), or else a common activity name for it such as cycling for Biking. The name is the name stored in the file, else the name field without its file extension, else trail followed by the upload time.
+  *     tags:
+  *       - Trails
++ *     parameters:
++ *       - in: header
++ *         name: Idempotency-Key
++ *         description: Persist one key per create. Reuse it with identical input after a lost response to recover the current record. Choose a fresh key for each new drive. Scoped to the signed-in user and collection.
++ *         schema:
++ *           type: string
++ *           pattern: '^[a-zA-Z0-9._:-]{1,128}$'
+  *     requestBody:
+  *       required: true
+  *       content:
+@@ -53,6 +61,8 @@ import { ClientResponseError } from "pocketbase";
+  *         description: Unauthorized
+  *       413:
+  *         description: The file is too large to parse
++ *       409:
++ *         description: Key already committed with different input or its record was deleted
+  *       500:
+  *         description: Internal Server Error
+  *       503:
+@@ -82,6 +92,36 @@ export async function PUT(event: RequestEvent) {
+             });
+         }
+ 
++        // Replay before conversion, reverse geocoding and duplicate detection.
++        // Generated names and search results may change after the first commit.
++        const key = event.request.headers.get("Idempotency-Key");
++        let importHeaders: { "Idempotency-Key": string; "X-Upload-Source": string } | undefined;
++        if (key !== null) {
++            const file = data.get("file");
++            if (!/^[a-zA-Z0-9._:-]{1,128}$/.test(key) || !(file instanceof Blob)) {
++                return Response.json({ message: "Invalid upload key or file" }, { status: 400 });
++            }
++            const hash = createHash("sha256");
++            hash.update(JSON.stringify([data.get("name"), difficulty, data.get("ignoreDuplicates") === "true"]));
++            const reader = file.stream().getReader();
++            for (;;) {
++                const { done, value } = await reader.read();
++                if (done) break;
++                hash.update(value);
++            }
++            importHeaders = { "Idempotency-Key": key, "X-Upload-Source": hash.digest("hex") };
++        }
++        const replay = async () => {
++            if (!importHeaders) return null;
++            const result = await event.locals.pb.send<{ record: Trail | null }>("/trail/upload-replay", {
++                method: "POST", headers: importHeaders, requestKey: null,
++            });
++            if (result.record?.date) result.record.date = result.record.date.substring(0, 10);
++            return result.record;
++        };
++        const existing = await replay();
++        if (existing) return Response.json(existing);
++
+         const { gpxFile } = await withParseSlot(async () => {
+             const { gpxData, gpxFile } = await fromUpload(data.get("file") as Blob)
+ 
+@@ -113,6 +153,8 @@ export async function PUT(event: RequestEvent) {
+                 throw new ClientResponseError({ status: 500, response: { message: "Error checking for duplicates" } })
+             }
+             if (duplicate !== null) {
++                const committed = await replay();
++                if (committed) return Response.json(committed);
+                 throw new ClientResponseError({ status: 400, response: { message: `Duplicate trail`, id: duplicate.id, name: duplicate.name, domain: `${duplicate.author_name}${duplicate.domain ? '@' + duplicate.domain : ''}` }, })
+             }
+         }
+@@ -158,8 +200,16 @@ export async function PUT(event: RequestEvent) {
+ 
+ 
+         try {
+-            trail = await trails_create(trail, [], gpxFile, event.fetch, event.locals.user);
++            trail = importHeaders
++                ? await trails_create(trail, [], gpxFile, event.fetch, event.locals.user, undefined, importHeaders)
++                : await trails_create(trail, [], gpxFile, event.fetch, event.locals.user);
+         } catch (e: any) {
++            // Concurrent imports may generate different fallback names or
++            // locations. Only recover if the original file and options match.
++            if (importHeaders && e.status === 409) {
++                const committed = await replay();
++                if (committed) return Response.json(committed);
++            }
+             console.error(e)
+             return handleError(e)
+         }
+diff --git a/web/src/routes/api/v1/trail/upload/server.test.ts b/web/src/routes/api/v1/trail/upload/server.test.ts
+index 5765242..0b169d7 100644
+--- a/web/src/routes/api/v1/trail/upload/server.test.ts
++++ b/web/src/routes/api/v1/trail/upload/server.test.ts
+@@ -240,7 +240,7 @@ describe("targeted upload duplicate detection", () => {
+         expect(response.status).toBe(200);
+         expect(await response.json()).toMatchObject({ id: "created", name: "New upload", difficulty: expected });
+         expect(fetch).toHaveBeenCalledWith(expect.stringMatching(/^\/api\/v1\/trail\/form\?/), {
+-            method: "PUT", body: expect.any(FormData),
++            method: "PUT", body: expect.any(FormData), headers: { "Idempotency-Key": expect.any(String) },
+         });
+         expect(index).not.toHaveBeenCalled();
+     });
+@@ -355,6 +355,20 @@ describe("targeted upload duplicate detection", () => {
+         expect(external.trails_create).not.toHaveBeenCalled();
+     });
+ 
++    it("recovers a simultaneous import with the same source but a different generated name", async () => {
++        const { event } = request([], { force: true });
++        event.request.headers.set("Idempotency-Key", "import-1");
++        const send = vi.fn().mockResolvedValueOnce({ record: null })
++            .mockResolvedValueOnce({ record: { id: "first", date: "2026-01-11 00:00:00.000Z" } });
++        Object.assign(event.locals, { pb: { send } });
++        external.trails_create.mockRejectedValueOnce({ status: 409 });
++        const response = await PUT(event);
++        expect(response.status).toBe(200);
++        expect(await response.json()).toMatchObject({ id: "first", date: "2026-01-11" });
++        expect(send).toHaveBeenCalledTimes(2);
++        expect(send.mock.calls[0][1].headers).toEqual(send.mock.calls[1][1].headers);
++    });
++
+     it("does not run a candidate query or a state lookup for a preview without elevation that matched nothing", async () => {
+         external.measureGpx.mockResolvedValue({
+             ...preview, has_elevation: false, elevation_source: "none", elevation_gain: 0, elevation_loss: 0,
+diff --git a/web/src/routes/trail/edit/[id]/+page.svelte b/web/src/routes/trail/edit/[id]/+page.svelte
+index afdcb4a..a523990 100644
+--- a/web/src/routes/trail/edit/[id]/+page.svelte
++++ b/web/src/routes/trail/edit/[id]/+page.svelte
+@@ -15,6 +15,7 @@
+         type WaypointMergeOptions,
+     } from "#lib/components/waypoint/waypoint_merge_modal.svelte";
+     import WaypointModal from "#lib/components/waypoint/waypoint_modal.svelte";
++    import { uploadKey } from "#lib/util/upload_key.ts";
+     import { SummitLogCreateSchema } from "#lib/models/api/summit_log_schema.ts";
+     import { TrailCreateSchema } from "#lib/models/api/trail_schema.ts";
+     import { WaypointCreateSchema } from "#lib/models/api/waypoint_schema.ts";
+@@ -353,6 +354,8 @@
+     let routeAnchorListUpdating = $state(false);
+     let routeSegments = $state<TrackSegment[]>([]);
+ 
++    // Felte can rebuild the form object when the user retries a save.
++    const pendingCreate = {};
+     let savedAtLeastOnce = $state(false);
+     // Set when a refused save wrote waypoints or summit logs and the reload after it failed:
+     // saving on the old baseline would write them a second time.
+@@ -482,6 +485,7 @@
+                         undefined,
+                         undefined,
+                         sentElevationSource,
++                        { "Idempotency-Key": uploadKey(pendingCreate) },
+                     );
+                     setFields({
+                         ...copyTrailEditorValues(createdTrail),
+diff --git a/web/src/routes/view/[id]/+server.ts b/web/src/routes/view/[id]/+server.ts
+new file mode 100644
+index 0000000..9d73f12
+--- /dev/null
++++ b/web/src/routes/view/[id]/+server.ts
+@@ -0,0 +1,31 @@
++import type { RequestHandler } from "./$types";
++
++export const GET: RequestHandler = async ({ params, url, fetch }) => {
++  const share = url.searchParams.get("share");
++  const headers = {
++    "Cache-Control": "private, no-store",
++    "Referrer-Policy": "no-referrer",
++  };
++  if (share && /^[a-zA-Z0-9]{15}$/.test(params.id)) {
++    const query = new URLSearchParams({ share });
++    const response = await fetch("/api/v1/trail/" + params.id + "?" + query, {
++      credentials: "omit",
++    });
++    if (response.ok) {
++      return new Response(null, {
++        status: 303,
++        headers: {
++          ...headers,
++          Location: "/drive.html?view=" + params.id + "&" + query,
++        },
++      });
++    }
++  }
++  return new Response(
++    `<!DOCTYPE html><meta name="viewport" content="width=device-width,initial-scale=1"><title>Fieldbook · Link unavailable</title><body style="background:#eff2f8;font:16px system-ui;color:#11192b"><main style="max-width:390px;margin:15vh auto;border-radius:20px;padding:28px;background:white"><b>Fieldbook</b><h1>Link unavailable</h1><p>This route is private or the link has been revoked. Ask the driver for a new link.</p><a href="/drive.html">Open planner</a></main></body>`,
++    {
++      status: 403,
++      headers: { ...headers, "Content-Type": "text/html; charset=utf-8" },
++    },
++  );
++};

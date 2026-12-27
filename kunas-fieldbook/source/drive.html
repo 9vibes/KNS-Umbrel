@@ -1,0 +1,2019 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width, initial-scale=1"
+  />
+  <meta name="referrer" content="no-referrer" /><title>Fieldbook • 4×4</title>
+  <link rel="icon" href="/fieldbook.svg" />
+  <link rel="apple-touch-icon" href="/fieldbook.png" />
+  <meta name="theme-color" content="#ffffff" />
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    :root {
+      --ink: #11192b;
+      --muted: #626d80;
+      --edge: #e4e7ee;
+      --pane: rgba(250, 251, 253, 0.93);
+      --blue: #396cf2;
+      --shadow: 0 4px 20px #18253c14, 0 1px 4px #18253c12;
+      --left: 330px;
+      --right: 258px;
+    }
+    body {
+      margin: 0;
+      font:
+        14px/1.45 -apple-system,
+        BlinkMacSystemFont,
+        "Segoe UI",
+        sans-serif;
+      color: var(--ink);
+      background: #f1f4f6;
+    }
+    [hidden] {
+      display: none !important;
+    }
+    header,
+    .row,
+    nav,
+    button,
+    a,
+    .tools,
+    .brand,
+    .stats,
+    #net,
+    .segment {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    header,
+    .row,
+    .stats {
+      justify-content: space-between;
+    }
+    header {
+      height: 66px;
+      padding: 0 22px;
+      background: white;
+      position: relative;
+      z-index: 3;
+      box-shadow: 0 1px 4px #0001;
+    }
+    .brand {
+      font-size: 20px;
+      letter-spacing: -1px;
+      font-weight: 800;
+      gap: 9px;
+    }
+    .brand img {
+      width: 31px;
+      height: 31px;
+    }
+    h1,
+    h2,
+    p {
+      margin: 0;
+    }
+    h1 {
+      font-size: 14px;
+      letter-spacing: -0.3px;
+      padding-left: 16px;
+      border-left: 1px solid var(--edge);
+      margin-left: 8px;
+      max-width: 19vw;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    h2 {
+      font-size: 16px;
+      letter-spacing: -0.45px;
+    }
+    p,
+    #logs,
+    #status {
+      color: var(--muted);
+      font-size: 13px;
+    }
+    button,
+    input,
+    select,
+    textarea,
+    a {
+      color: inherit;
+      font: inherit;
+      font-size: 13px;
+    }
+    button,
+    a {
+      cursor: pointer;
+      text-decoration: none;
+      justify-content: center;
+      font-weight: 600;
+      white-space: nowrap;
+      transition:
+        background 0.15s,
+        box-shadow 0.15s;
+    }
+    button,
+    input,
+    select,
+    textarea {
+      border: 1px solid var(--edge);
+      border-radius: 10px;
+      padding: 9px 11px;
+      background: white;
+      min-width: 0;
+    }
+    button:hover,
+    a:hover {
+      background: #e9effc;
+      color: #233657;
+    }
+    button:disabled {
+      opacity: 0.5;
+      cursor: wait;
+    }
+    button.primary,
+    nav button.active {
+      background: var(--ink);
+      color: #fff;
+      border-color: var(--ink);
+      box-shadow: 0 2px 4px #18253c1c;
+    }
+    button.primary:hover,
+    nav button.active:hover {
+      background: #263655;
+    }
+    button svg,
+    a svg,
+    h2 svg {
+      width: 17px;
+      height: 17px;
+      flex: none;
+      vertical-align: middle;
+    }
+    nav {
+      background: #f4f5f8;
+      border-radius: 24px;
+      padding: 4px;
+      position: absolute;
+      left: 50%;
+      transform: translateX(-50%);
+      gap: 2px;
+    }
+    nav button,
+    nav a,
+    .link {
+      background: none;
+      border: none;
+      padding: 8px 17px;
+      border-radius: 20px;
+      color: #525d71;
+    }
+    #account {
+      border-radius: 24px;
+      max-width: 132px;
+      overflow: hidden;
+    }
+    #net {
+      font-size: 12px;
+      font-weight: 550;
+      color: var(--muted);
+      margin-right: 10px;
+    }
+    #net:before {
+      content: "";
+      height: 7px;
+      width: 7px;
+      border-radius: 50%;
+      background: #21af7c;
+    }
+    .offline #net:before {
+      background: #e58e1d;
+    }
+    main {
+      height: calc(100dvh - 66px);
+      position: relative;
+      overflow: hidden;
+      background: #eef1f4;
+    }
+    .map {
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(#c7cfd6 1px, transparent 1px) 0 0/18px 18px;
+    }
+    #canvas {
+      height: 100%;
+      width: 100%;
+      display: block;
+      touch-action: none;
+      cursor: grab;
+    }
+    #canvas:active {
+      cursor: grabbing;
+    }
+    #path polyline {
+      cursor: pointer;
+    }
+    #path text {
+      pointer-events: none;
+      font-size: 12px;
+      fill: white;
+      font-weight: 700;
+      text-anchor: middle;
+    }
+    .pane,
+    .tools,
+    .badge,
+    dialog {
+      background: var(--pane);
+      border: 1px solid #ffffffb3;
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border-radius: 18px;
+    }
+    .pane {
+      position: absolute;
+      top: 18px;
+      max-height: calc(100% - 52px);
+      padding: 14px;
+      overflow: auto;
+      scrollbar-width: thin;
+    }
+    aside {
+      left: 18px;
+      width: var(--left);
+    }
+    #details {
+      right: 18px;
+      width: var(--right);
+    }
+    .card {
+      border-radius: 14px;
+      border: 1px solid var(--edge);
+      background: #fff;
+      padding: 14px;
+      margin-top: 12px;
+    }
+    .tag,
+    small {
+      font-size: 10.5px;
+      letter-spacing: 0.8px;
+      text-transform: uppercase;
+      color: var(--muted);
+      font-weight: 700;
+    }
+    #new {
+      font-size: 20px;
+      padding: 2px;
+      width: 33px;
+      height: 33px;
+      border-radius: 50%;
+    }
+    #picker {
+      width: 100%;
+      margin-top: 10px;
+    }
+    label {
+      display: grid;
+      min-width: 0;
+      gap: 5px;
+      font-weight: 600;
+      font-size: 12px;
+      color: #414c61;
+      margin-top: 12px;
+    }
+    input,
+    select,
+    textarea {
+      background: #f7f8fa;
+      border-color: #edf0f4;
+      color: var(--ink);
+      width: 100%;
+      font-weight: 450;
+      min-height: 38px;
+    }
+    input::placeholder,
+    textarea::placeholder {
+      color: #748094;
+    }
+    input[type="file"] {
+      font-size: 12px;
+      padding: 7px;
+      background: #f6f8fe;
+      border: 1px dashed #c5cfea;
+    }
+    input::file-selector-button {
+      background: white;
+      border: 1px solid #dae0f0;
+      border-radius: 6px;
+      color: #324b8e;
+      padding: 5px;
+      margin-right: 6px;
+      cursor: pointer;
+    }
+    .field {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0 10px;
+    }
+    .wide {
+      margin-top: 14px;
+      width: 100%;
+      min-height: 42px;
+    }
+    #create p,
+    #summary,
+    #logs,
+    #status:not(:empty),
+    #error,
+    #sharing {
+      margin-top: 8px;
+    }
+    #status {
+      color: #974421;
+      overflow-wrap: anywhere;
+    }
+    #sharing {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+    }
+    #sharing button {
+      font-size: 12px;
+    }
+    #summary {
+      white-space: pre-line;
+      overflow-wrap: anywhere;
+    }
+    #full,
+    #plan {
+      font-size: 12px;
+      color: #345ec6;
+    }
+    #full:hover {
+      background: none;
+      text-decoration: underline;
+    }
+    .stats {
+      padding: 12px 0;
+      gap: 12px;
+    }
+    .stats b {
+      display: block;
+      font-size: 17px;
+      letter-spacing: -0.6px;
+    }
+    .stats div {
+      flex: 1;
+    }
+    .stats div + div {
+      border-left: 1px solid var(--edge);
+      padding-left: 14px;
+    }
+    #segments {
+      white-space: nowrap;
+    }
+    #kind {
+      font-size: 12px;
+      font-weight: 600;
+      color: #475166;
+      display: flex;
+      gap: 7px;
+      align-items: center;
+    }
+    #kind:before {
+      content: "";
+      width: 16px;
+      height: 4px;
+      border-radius: 4px;
+      background: var(--blue);
+    }
+    #hint {
+      font-size: 12px;
+      padding: 12px 0;
+      border-top: 1px solid var(--edge);
+    }
+    #download {
+      border: 1px solid var(--edge);
+      border-radius: 10px;
+      padding: 9px;
+    }
+    .segment {
+      width: 100%;
+      border: none;
+      background: #f5f7fa;
+      padding: 9px;
+      margin: 6px 0;
+      justify-content: flex-start;
+    }
+    .segment.selected {
+      background: #e7eeff;
+      color: #2146a5;
+    }
+    .segment i {
+      display: grid;
+      place-items: center;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      color: white;
+      font-size: 11px;
+      font-style: normal;
+    }
+    .segment span {
+      margin-left: auto;
+      font-weight: 500;
+      font-size: 12px;
+    }
+    .log {
+      border-top: 1px solid var(--edge);
+      padding: 12px 0;
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    .log img {
+      width: 50px;
+      height: 50px;
+      border-radius: 8px;
+      object-fit: cover;
+    }
+    .log span {
+      flex: 1;
+      overflow-wrap: anywhere;
+      min-width: 100px;
+    }
+    #history {
+      margin-top: 12px;
+    }
+    .tools,
+    .badge {
+      position: absolute;
+      left: calc(50% + (var(--left) - var(--right)) / 2);
+      transform: translateX(-50%);
+      padding: 5px;
+      bottom: 22px;
+      gap: 3px;
+      border-radius: 25px;
+    }
+    .tools button {
+      background: none;
+      border: none;
+      padding: 9px;
+      border-radius: 20px;
+      height: 36px;
+      min-width: 36px;
+    }
+    .tools button:hover {
+      background: #e1e7f3;
+    }
+    .tools button + button {
+      border-left: 1px solid var(--edge);
+    }
+    .badge {
+      top: 20px;
+      bottom: auto;
+      padding: 8px 15px;
+      white-space: nowrap;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    #credit {
+      position: absolute;
+      bottom: 0;
+      right: 0;
+      background: #fffd;
+      padding: 2px 6px;
+      font-size: 11px;
+      color: #45516a;
+    }
+    .focus .pane {
+      display: none;
+    }
+    .focus .tools,
+    .focus .badge {
+      left: 50%;
+    }
+    dialog {
+      width: min(410px, 94vw);
+      padding: 22px;
+      color: inherit;
+    }
+    dialog::backdrop {
+      background: #18213366;
+    }
+    #login p {
+      margin-top: 8px;
+    }
+    :focus-visible {
+      outline: 3px solid #799cf2;
+      outline-offset: 1px;
+    }
+    @media (max-width: 1120px) {
+      :root {
+        --left: 292px;
+        --right: 222px;
+      }
+      .pane {
+        padding: 10px;
+      }
+      .card {
+        padding: 11px;
+      }
+      aside {
+        left: 10px;
+      }
+      #details {
+        right: 10px;
+      }
+      h1 {
+        max-width: 14vw;
+      }
+      .stats b {
+        font-size: 15px;
+      }
+      nav button,
+      nav a {
+        padding: 8px 10px;
+      }
+      .stats div + div {
+        padding-left: 6px;
+      }
+      .stats {
+        gap: 6px;
+      }
+    }
+    @media (max-width: 920px) {
+      header {
+        height: 96px;
+        padding: 0 14px 44px;
+      }
+      .brand {
+        font-size: 18px;
+      }
+      .brand img {
+        width: 25px;
+        height: 25px;
+      }
+      h1 {
+        display: none;
+      }
+      nav {
+        bottom: 6px;
+        width: max-content;
+      }
+      nav a,
+      nav button {
+        padding: 7px 15px;
+      }
+      #net {
+        margin: 0;
+      }
+      #account {
+        padding: 6px 10px;
+      }
+      main {
+        height: calc(100dvh - 96px);
+        overflow: auto;
+        display: flex;
+        flex-direction: column;
+        scroll-padding-top: 38vh;
+      }
+      .map {
+        position: sticky;
+        top: 0;
+        flex: none;
+        height: 39dvh;
+        z-index: 1;
+      }
+      .pane {
+        position: static;
+        width: auto !important;
+        max-height: none;
+        overflow: visible;
+        margin: 10px 10px 0;
+        flex: none;
+        box-shadow: none;
+      }
+      aside {
+        order: 2;
+        margin: 0 10px 16px;
+        padding-top: 4px;
+      }
+      #details {
+        order: 1;
+        margin: 0 10px 8px;
+      }
+      .tools {
+        bottom: 18px;
+        left: auto;
+        right: 8px;
+        transform: none;
+        gap: 0;
+        padding: 3px;
+      }
+      .tools button {
+        min-width: 32px;
+        height: 32px;
+        padding: 7px;
+        font-size: 12px;
+      }
+      .badge {
+        top: 8px;
+        left: 50%;
+        padding: 5px 12px;
+        max-width: 90%;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .focus .map {
+        height: 100%;
+      }
+      .focus .tools {
+        left: auto;
+      }
+      #details > .row {
+        display: none;
+      }
+      #details .card {
+        margin: 0;
+        padding: 8px 12px;
+      }
+      .stats {
+        padding: 3px 0;
+        gap: 10px;
+      }
+      .stats b {
+        font-size: 15px;
+      }
+      .stats small {
+        font-size: 10px;
+      }
+      #hint {
+        padding: 4px 0 0;
+        border: none;
+        font-size: 11px;
+      }
+      #download {
+        font-size: 12px;
+        padding: 5px 9px;
+      }
+      #segmentList {
+        display: flex;
+        overflow: auto;
+        gap: 8px;
+      }
+      .segment {
+        margin: 5px 0;
+        padding: 6px;
+        font-size: 12px;
+        min-width: max-content;
+        flex: 1;
+      }
+      input,
+      select,
+      textarea {
+        font-size: 16px;
+      }
+      #kind {
+        display: none;
+      }
+    }
+    #results {
+      max-height: 48dvh;
+      overflow: auto;
+      margin-top: 14px;
+    }
+    #results button {
+      width: 100%;
+      text-align: left;
+      justify-content: flex-start;
+      white-space: normal;
+      overflow-wrap: anywhere;
+      margin: 6px 0;
+    }
+    #catalog .wide {
+      background: #eef1f8;
+      border-radius: 12px;
+    }
+    #picture {
+      width: min(760px, 95vw);
+    }
+    #large {
+      display: block;
+      width: 100%;
+      max-height: 70dvh;
+      object-fit: contain;
+      border-radius: 12px;
+      margin-top: 10px;
+    }
+    .log button.photo {
+      padding: 0;
+      overflow: hidden;
+    }
+    #driver {
+      overflow-wrap: anywhere;
+    }
+    dialog {
+      max-height: 90dvh;
+      overflow-y: auto;
+    }
+    #outbox {
+      margin: 12px 0 0;
+    }
+    #account {
+      white-space: nowrap;
+      text-overflow: ellipsis;
+      display: block;
+    }
+    #profile small {
+      display: block;
+    }
+    @media (max-width: 920px) {
+      header {
+        padding-top: env(safe-area-inset-top);
+      }
+      .tools button {
+        min-height: 37px;
+      }
+      main {
+        padding-bottom: env(safe-area-inset-bottom);
+      }
+      .wide {
+        min-height: 44px;
+      }
+      #copy {
+        font-size: 16px;
+      }
+      .log button {
+        min-height: 40px;
+      }
+      #editor {
+        padding-bottom: 20px;
+      }
+    }
+  </style>
+  <header>
+    <div class="brand">
+      <img src="/fieldbook.svg" alt="" />Fieldbook
+      <h1 id="name">Pine scrub loop</h1>
+    </div>
+    <nav aria-label="Workspace">
+      <button id="planner" class="active">
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="m3 5 6-2 6 2 6-2v16l-6 2-6-2-6 2zm6-2v16m6-14v16" /></svg
+        >Plan
+      </button>
+      <button id="drives">
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M3 11l2-6h14l2 6v8h-3v-2H6v2H3zM3 11h18M7 14h1m8 0h1" /></svg
+        >Drives
+      </button>
+      <button id="library">
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z" /></svg
+        >Library
+      </button>
+    </nav>
+    <div class="row">
+      <span id="net">Connecting</span><button id="account">Sign in</button>
+    </div>
+  </header>
+  <main>
+    <section class="map">
+      <svg id="canvas" role="img" aria-label="GPX preview, north up">
+        <g id="scene">
+          <g id="base"></g>
+          <g id="path"></g>
+        </g>
+      </svg>
+      <div class="badge" id="region">Ocala • synthetic preview</div>
+      <div class="tools">
+        <button id="minus" aria-label="Zoom out">
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M5 12h14" />
+          </svg></button
+        ><button id="plus" aria-label="Zoom in">
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M5 12h14M12 5v14" />
+          </svg></button
+        ><button id="fit" aria-label="Fit route" title="Fit route">
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5M9 12h6m-3-3v6" />
+          </svg></button
+        ><button id="focus">
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5" /></svg
+          >Full map
+        </button>
+      </div>
+      <a
+        id="credit"
+        href="https://www.openstreetmap.org/copyright"
+        target="_blank"
+        rel="noreferrer"
+        hidden
+        >© OpenStreetMap contributors</a
+      >
+    </section>
+    <aside class="pane" id="editor">
+      <div class="row">
+        <h2>
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path
+              d="M5 5a2 2 0 1 0 0 .1M5 7v7a5 5 0 0 0 10 0V9a3 3 0 0 1 6 0v5"
+            />
+          </svg>
+          &nbsp;<span id="panelTitle">Route planner</span>
+        </h2>
+        <button id="new" title="New route" aria-label="New route">+</button>
+      </div>
+      <select id="picker" aria-label="Saved routes" hidden></select>
+      <div id="edit" class="card">
+        <form id="create">
+          <h2>Route details</h2>
+          <p>Use the sample or import a GPX. Your route starts private.</p>
+          <label
+            >Route name<input
+              id="title"
+              required
+              maxlength="100"
+              value="Pine scrub loop"
+          /></label>
+          <label>GPX track<input type="file" accept=".gpx" id="file" /></label>
+          <div class="field">
+            <label
+              >Surface<select id="surface">
+                <option>Sand</option>
+                <option>Rock</option>
+                <option>Mud</option>
+                <option>Gravel</option>
+                <option>Mixed</option>
+                <option>Unknown</option>
+              </select></label
+            ><label>Segment<select id="segment"></select></label>
+            <label
+              >Difficulty (1–10)<input
+                id="score"
+                type="number"
+                min="1"
+                max="10"
+                placeholder="Unknown" /></label
+            ><label
+              >Clearance (in)<input
+                id="clear"
+                type="number"
+                min="0"
+                step=".1"
+                placeholder="Unknown"
+            /></label>
+          </div>
+          <label
+            >Drivetrain<select id="drive">
+              <option>Unknown</option>
+              <option>4WD</option>
+              <option>AWD</option>
+              <option>2WD</option>
+            </select></label
+          >
+          <div class="field">
+            <label
+              >Access source<input
+                id="source"
+                placeholder="Unverified"
+                maxlength="120" /></label
+            ><label>Verified on<input id="verified" type="date" /></label>
+          </div>
+          <button class="primary wide">Save private route</button>
+        </form>
+        <section id="saved" hidden>
+          <div class="row">
+            <h2>Route details</h2>
+            <a id="full">Open map ↗</a>
+          </div>
+          <p id="summary"></p>
+          <div id="sharing"></div>
+          <hr style="border: 0; border-top: 1px solid #ddd; margin: 20px 0" />
+          <form id="record">
+            <h2>Log a drive</h2>
+            <label>Drive date<input id="date" type="date" required /></label>
+            <label
+              >Recorded GPX (optional)<input
+                type="file"
+                accept=".gpx"
+                id="actual"
+            /></label>
+            <label
+              >Obstacle or trail conditions<textarea
+                id="note"
+                placeholder="Deep sand after the bend…"
+                maxlength="1500"
+              ></textarea>
+            </label>
+            <label
+              >Obstacle photo<input
+                id="photo"
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+            /></label>
+            <button class="wide primary">Save drive</button>
+          </form>
+        </section>
+      </div>
+      <div class="card" id="history" hidden>
+        <div class="row">
+          <h2>Drive history</h2>
+          <button id="plan" hidden>Show plan</button>
+        </div>
+        <button class="wide primary" id="logDrive" hidden>
+          Log another drive
+        </button>
+        <div id="logs">
+          Save your planned route to start logging individual drives.
+        </div>
+      </div>
+      <div id="status" role="status"></div>
+      <button id="retry" hidden>Retry pending uploads</button>
+    </aside>
+    <section class="pane" id="details">
+      <div class="row">
+        <h2>Route overview</h2>
+        <small>N ↑</small>
+      </div>
+      <div class="card">
+        <div id="kind">Planned route</div>
+        <div class="stats">
+          <div><small>Distance</small><b id="length"></b></div>
+          <div><small>Track</small><b id="segments"></b></div>
+        </div>
+        <div id="segmentList"></div>
+        <p id="hint">Synthetic track for testing only. Access unverified.</p>
+        <a id="download" download="route.gpx"
+          ><svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5" /></svg
+          >Export GPX</a
+        >
+      </div>
+    </section>
+  </main>
+  <dialog id="catalog">
+    <div class="row">
+      <h2>Route library</h2>
+      <button class="link" id="dismiss">Close</button>
+    </div>
+    <label
+      >Find a saved route<input
+        type="search"
+        placeholder="Search by name"
+        id="search"
+    /></label>
+    <div id="results"></div>
+    <button class="wide primary" id="addPlan">Plan a route</button>
+  </dialog>
+  <dialog id="profile">
+    <div class="row">
+      <h2>Driver profile</h2>
+      <button class="link" id="back">Close</button>
+    </div>
+    <div class="card">
+      <small>Signed in as</small>
+      <h2 id="driver"></h2>
+      <div class="stats">
+        <div><small>Routes</small><b id="routeCount"></b></div>
+        <div><small>Drives</small><b id="driveCount"></b></div>
+      </div>
+    </div>
+    <div class="card">
+      <label
+        >Distance units<select id="units">
+          <option value="km">Kilometers</option>
+          <option value="mi">Miles</option>
+        </select></label
+      >
+      <p id="outbox"></p>
+    </div>
+    <button class="wide primary" id="myRoutes">My routes</button>
+    <button class="wide" id="logout">Sign out</button>
+    <p style="text-align:center"><a href="https://github.com/9vibes/KNS-Umbrel/tree/master/kunas-fieldbook" target="_blank" rel="noreferrer">Fieldbook source · Based on Wanderer</a></p>
+  </dialog>
+  <dialog id="picture">
+    <div class="row">
+      <h2 id="caption">Drive photo</h2>
+      <button class="link" id="exitPhoto">Close</button>
+    </div>
+    <img id="large" alt="Drive photo" />
+  </dialog>
+  <dialog id="login">
+    <form id="auth">
+      <div class="row">
+        <h2>Driver account</h2>
+        <button type="button" id="close" class="link">Close</button>
+      </div>
+      <p>Use your local Fieldbook account. New drivers can create one below.</p>
+      <label>Username<input id="user" required autocomplete="username" /></label
+      ><label id="mail" hidden>Email<input type="email" id="email" /></label
+      ><label
+        >Password<input
+          type="password"
+          id="password"
+          minlength="8"
+          required
+          autocomplete="current-password" /></label
+      ><button class="primary wide" id="submit">Sign in</button
+      ><button type="button" class="wide" id="toggle">Create account</button>
+      <p role="alert" id="error"></p>
+    </form>
+  </dialog>
+  <script>
+    "use strict";
+    const $ = (id) => document.getElementById(id),
+      val = (id) => $(id).value.trim(),
+      msg = (s) => ($("status").textContent = s);
+    const sample = [
+      [
+        [60, 220],
+        [82, 176],
+        [132, 165],
+        [144, 130],
+        [182, 118],
+        [221, 140],
+        [249, 123],
+        [272, 78],
+        [305, 65],
+        [351, 92],
+        [385, 87],
+        [422, 121],
+        [472, 134],
+        [503, 124],
+        [550, 151],
+        [572, 205],
+      ],
+      [
+        [572, 205],
+        [555, 234],
+        [508, 250],
+        [498, 296],
+        [462, 318],
+        [412, 305],
+        [385, 330],
+        [319, 320],
+        [281, 287],
+        [271, 250],
+        [231, 238],
+        [190, 266],
+        [162, 254],
+        [131, 278],
+        [97, 253],
+        [60, 220],
+      ],
+    ];
+    const demo = new File(
+      [
+        '<gpx version="1.1" creator="Synthetic preview" xmlns="http://www.topografix.com/GPX/1/1"><trk><name>Synthetic Ocala test</name>' +
+          sample
+            .map(
+              (s) =>
+                "<trkseg>" +
+                s
+                  .map(
+                    ([x, y]) =>
+                      '<trkpt lat="' +
+                      (29.18 - y / 10000).toFixed(5) +
+                      '" lon="' +
+                      (-81.823 + x / 10000).toFixed(5) +
+                      '"/>',
+                  )
+                  .join("") +
+                "</trkseg>",
+            )
+            .join("") +
+          "</trk></gpx>",
+      ],
+      "synthetic.gpx",
+      { type: "application/gpx+xml" },
+    );
+    let state = {},
+      route = null,
+      track = demo,
+      url,
+      sequence = 0,
+      busy = false;
+    const today = new Date();
+    today.setMinutes(today.getMinutes() - today.getTimezoneOffset());
+    $("date").value = today.toISOString().slice(0, 10);
+    function draw(to, tag, attrs) {
+      const el = document.createElementNS("http://www.w3.org/2000/svg", tag);
+      for (const k in attrs) el.setAttribute(k, attrs[k]);
+      $(to).append(el);
+    }
+    const palette = ["#386cf3", "#9661df", "#db6437", "#008f87"];
+    let zoom = 1,
+      panX = 0,
+      panY = 0,
+      drag,
+      active = 0,
+      ocala = false;
+    const canvas = $("canvas"),
+      main = document.querySelector("main");
+    function frame(reset = false) {
+      if (reset) {
+        zoom = 1;
+        panX = panY = 0;
+      }
+      const w = canvas.clientWidth,
+        h = canvas.clientHeight;
+      const split = innerWidth > 920 && !main.classList.contains("focus");
+      const left = split ? $("editor").getBoundingClientRect().right + 12 : 0;
+      const right = split
+        ? innerWidth - $("details").getBoundingClientRect().left + 12
+        : 0;
+      const scale = Math.min((w - left - right) / 655, (h - 52) / 400) * zoom;
+      $("scene").setAttribute(
+        "transform",
+        "translate(" +
+          ((w + left - right) / 2 + panX) +
+          " " +
+          (h / 2 + panY) +
+          ") scale(" +
+          scale +
+          ") translate(-330 -205)",
+      );
+    }
+    new ResizeObserver(() => frame()).observe(canvas);
+    function magnify(f) {
+      zoom = Math.min(6, Math.max(0.7, zoom * f));
+      frame();
+    }
+    $("plus").onclick = () => magnify(1.35);
+    $("minus").onclick = () => magnify(1 / 1.35);
+    $("fit").onclick = () => frame(true);
+    $("focus").onclick = () => {
+      const expanded = main.classList.toggle("focus");
+      $("focus").lastChild.textContent = expanded ? "Show panels" : "Full map";
+      main.scrollTop = 0;
+      frame(true);
+    };
+    canvas.onpointerdown = (e) => {
+      drag = [e.clientX, e.clientY, panX, panY, e.target];
+      canvas.setPointerCapture(e.pointerId);
+    };
+    canvas.onpointermove = (e) => {
+      if (!drag) return;
+      panX = drag[2] + e.clientX - drag[0];
+      panY = drag[3] + e.clientY - drag[1];
+      frame();
+    };
+    canvas.onpointerup = (e) => {
+      if (
+        drag &&
+        Math.hypot(e.clientX - drag[0], e.clientY - drag[1]) < 5 &&
+        drag[4].hasAttribute("data-seg")
+      )
+        selectPart(+drag[4].dataset.seg);
+      drag = null;
+    };
+    canvas.onpointercancel = () => (drag = null);
+    canvas.onwheel = (e) => {
+      if (innerWidth > 920 || e.ctrlKey) {
+        e.preventDefault();
+        magnify(e.deltaY > 0 ? 0.9 : 1.1);
+      }
+    };
+    function selectPart(index) {
+      active = index;
+      if (!route) $("segment").selectedIndex = index;
+      document.querySelectorAll(".segment").forEach((el, i) => {
+        el.classList.toggle("selected", i === index);
+        el.setAttribute("aria-pressed", i === index);
+      });
+      document
+        .querySelectorAll("#path polyline")
+        .forEach((el) =>
+          el.setAttribute(
+            "stroke-width",
+            (+el.dataset.seg === index ? 6 : 4) +
+              (el.getAttribute("stroke") === "white" ? 3 : 0),
+          ),
+        );
+    }
+    $("segment").onchange = () => selectPart($("segment").selectedIndex);
+    function panel(history) {
+      main.classList.remove("focus");
+      $("focus").lastChild.textContent = "Full map";
+      $("panelTitle").textContent = history ? "Drives" : "Route planner";
+      $("history").hidden = !history;
+      $("edit").hidden = history;
+      $("planner").classList.toggle("active", !history);
+      $("drives").classList.toggle("active", history);
+      $("editor").scrollTop = 0;
+      main.scrollTop =
+        history && innerWidth <= 920 ? $("details").offsetHeight : 0;
+      frame();
+    }
+    $("logDrive").onclick = () => {
+      panel(false);
+      $("date").focus();
+      $("record").scrollIntoView({ block: "center" });
+    };
+    $("planner").onclick = () => panel(false);
+    $("drives").onclick = () => panel(true);
+    function paintMap(seg, xy, c, z, l, r, b, t, kind) {
+      ocala = l >= -81.91 && r <= -81.7 && b >= 29.11 && t <= 29.21;
+      $("credit").hidden = !ocala;
+      $("base").replaceChildren();
+      if (ocala) {
+        const [x, y] = xy([-81.91, 29.21]);
+        draw("base", "image", {
+          x,
+          y,
+          width: 0.21 * c * z,
+          height: 0.1 * z,
+          href: "/ocala.svg",
+          preserveAspectRatio: "none",
+        });
+      }
+      $("segmentList").replaceChildren();
+      let km = 0;
+      seg.forEach((s, j) => {
+        let length = 0;
+        for (let i = 1; i < s.length; i++)
+          length +=
+            111.195 *
+            Math.hypot((s[i][0] - s[i - 1][0]) * c, s[i][1] - s[i - 1][1]);
+        km += length;
+        const color =
+          kind === "Recorded drive" ? "#078878" : palette[j % palette.length];
+        const points = s.map((p) => xy(p).join(",")).join(" ");
+        for (const stroke of ["white", color])
+          draw("path", "polyline", {
+            points,
+            stroke,
+            "data-seg": j,
+            fill: "none",
+            "stroke-linejoin": "round",
+            "stroke-linecap": "round",
+          });
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "segment";
+        btn.innerHTML =
+          '<i style="background:' +
+          color +
+          '">' +
+          (j + 1) +
+          "</i> Segment " +
+          (j + 1) +
+          "<span>" +
+          length.toFixed(2) +
+          " km</span>";
+        btn.onclick = () => selectPart(j);
+        btn.querySelector("span").dataset.km = length;
+        btn.querySelector("span").textContent = measure(length);
+        $("segmentList").append(btn);
+      });
+      seg.forEach((s, j) => {
+        const [cx, cy] = xy(s[0]);
+        draw("path", "circle", {
+          cx,
+          cy,
+          r: 13,
+          fill: "#11192b",
+          stroke: "white",
+          "stroke-width": 2.5,
+          "data-seg": j,
+        });
+        draw("path", "text", { x: cx, y: cy + 4 });
+        $("path").lastChild.textContent = j + 1;
+      });
+      selectPart(0);
+      frame(true);
+      return km;
+    }
+    // Snapshot selected files before a network transition can interrupt a
+    // WebKit blob read. Release the bytes when their File is no longer used.
+    const snapshots = new WeakMap();
+    function fileBytes(file) {
+      if (!snapshots.has(file)) {
+        const read = file.arrayBuffer().catch(() => {
+          snapshots.delete(file);
+          throw Error(
+            "Could not read the file. Reconnect and select it again.",
+          );
+        });
+        snapshots.set(file, read);
+      }
+      return snapshots.get(file);
+    }
+    for (const input of ["file", "actual", "photo"]) {
+      $(input).addEventListener("change", () => {
+        const selected = $(input).files[0];
+        if (selected && selected.size <= 12000000)
+          fileBytes(selected).catch((error) => msg(error.message));
+      });
+    }
+    fileBytes(demo).catch((error) => msg(error.message));
+    async function preview(file, kind = "Planned route") {
+      const n = ++sequence;
+      if (!file || file.size > 12000000)
+        throw Error("Choose a GPX under 12 MB.");
+      const xml = new DOMParser().parseFromString(
+        new TextDecoder().decode(await fileBytes(file)),
+        "application/xml",
+      );
+      const seg = [...xml.querySelectorAll("trkseg,rte")]
+        .map((s) =>
+          [...s.querySelectorAll("trkpt,rtept")].map((p) =>
+            ["lon", "lat"].map((a) => Number(p.getAttribute(a) || "NaN")),
+          ),
+        )
+        .filter((s) => s.length);
+      const pts = seg.flat();
+      if (
+        xml.querySelector("parsererror") ||
+        xml.documentElement.localName !== "gpx" ||
+        !seg.some((s) => s.length > 1) ||
+        pts.some(([x, y]) => !(Math.abs(x) <= 180 && Math.abs(y) <= 90))
+      )
+        throw Error("Invalid GPX. Choose a track with valid coordinates.");
+      if (n !== sequence) return;
+      let l = 180,
+        r = -180,
+        b = 90,
+        t = -90,
+        km = 0;
+      for (const [x, y] of pts) {
+        l = Math.min(l, x);
+        r = Math.max(r, x);
+        b = Math.min(b, y);
+        t = Math.max(t, y);
+      }
+      const c = Math.cos(((t + b) * Math.PI) / 360),
+        z = Math.min(
+          535 / Math.max(0.000001, (r - l) * c),
+          280 / Math.max(0.000001, t - b),
+        );
+      const xy = ([x, y]) => [
+        330 + (x - (r + l) / 2) * c * z,
+        205 - (y - (b + t) / 2) * z,
+      ];
+      $("path").replaceChildren();
+      if (!route) {
+        $("segment").replaceChildren(
+          ...seg.map((s, i) => new Option("Segment " + (i + 1), i + 1)),
+        );
+      }
+      km = paintMap(seg, xy, c, z, l, r, b, t, kind);
+      $("kind").textContent = kind;
+      if (route) $("region").textContent = route.name + " · " + kind;
+      $("length").dataset.km = km;
+      $("length").textContent = "≈ " + measure(km);
+      $("segments").textContent =
+        seg.length + " segment" + (seg.length === 1 ? "" : "s");
+      if (url) URL.revokeObjectURL(url);
+      $("download").href = url = URL.createObjectURL(file);
+      $("download").hidden = false;
+    }
+    const api = "/api/v1/";
+    const params = new URLSearchParams(location.search);
+    const view = params.get("view");
+    const share = params.get("share");
+    const uid = /^[a-zA-Z0-9]{15}$/;
+    const shared = !!view;
+    function measure(km) {
+      const miles = $("units").value === "mi";
+      return (km * (miles ? 0.621371 : 1)).toFixed(2) + (miles ? " mi" : " km");
+    }
+    $("units").value =
+      localStorage.getItem("fieldbook-distance") === "mi" ? "mi" : "km";
+    $("units").onchange = () => {
+      localStorage.setItem("fieldbook-distance", $("units").value);
+      document
+        .querySelectorAll("[data-km]")
+        .forEach(
+          (el) =>
+            (el.textContent =
+              (el.id === "length" ? "≈ " : "") + measure(+el.dataset.km)),
+        );
+    };
+    $("addPlan").onclick = () => {
+      $("catalog").close();
+      $("new").click();
+    };
+    $("back").onclick = () => $("profile").close();
+    $("myRoutes").onclick = () => {
+      $("profile").close();
+      $("library").click();
+    };
+    $("logout").onclick = () => {
+      for (const name of ["pb_auth", "meilisearch_token"])
+        document.cookie = name + "=; Path=/; Max-Age=0; SameSite=Lax";
+      location.replace("/drive.html");
+    };
+    $("exitPhoto").onclick = () => $("picture").close();
+    $("picture").onclose = () => $("large").removeAttribute("src");
+
+    async function request(path, method = "GET", body, key) {
+      const headers = {};
+      if (key) headers["Idempotency-Key"] = key;
+      if (body && !(body instanceof FormData)) {
+        headers["Content-Type"] = "application/json";
+        body = JSON.stringify(body);
+      }
+      const res = await fetch(api + path, {
+        method,
+        headers,
+        body,
+        cache: "no-store",
+        signal: AbortSignal.timeout(30000),
+      });
+      if (!res.ok)
+        throw Error(
+          res.status === 409
+            ? "Upload conflict. The original was kept."
+            : "Request failed (" +
+                res.status +
+                "). Check your account and input.",
+        );
+      return res.status === 204 ? null : res.json();
+    }
+    const wrap = (fn) => async (e) => {
+      e?.preventDefault();
+      try {
+        await fn(e);
+      } catch (err) {
+        msg(err.message);
+      }
+    };
+    function button(id, text, fn) {
+      const btn = document.createElement("button");
+      btn.textContent = text;
+      btn.type = "button";
+      btn.onclick = wrap(fn);
+      $(id).append(btn);
+    }
+    const media = (type, item, file) =>
+      api +
+      "files/" +
+      type +
+      "/" +
+      item.id +
+      "/" +
+      encodeURIComponent(file) +
+      (shared ? "?share=" + encodeURIComponent(share) : "");
+    async function display(type, item) {
+      $("path").replaceChildren();
+      $("base").replaceChildren();
+      $("segmentList").replaceChildren();
+      $("credit").hidden = true;
+      $("length").textContent = "";
+      $("segments").textContent = "";
+      $("download").hidden = true;
+      $("kind").textContent = "Loading…";
+      if (!item.gpx) {
+        $("kind").textContent = "No GPX attached";
+        return;
+      }
+      const id = ++sequence,
+        res = await fetch(media(type, item, item.gpx), { cache: "no-store" });
+      if (id !== sequence) return;
+      if (!res.ok) {
+        $("kind").textContent = "Unavailable";
+        throw Error("This track is unavailable.");
+      }
+      const data = await res.blob();
+      if (id === sequence)
+        await preview(
+          data,
+          type === "trails" ? "Planned route" : "Recorded drive",
+        );
+    }
+    async function choose(id) {
+      if (route?.id !== id) {
+        $("record").reset();
+        $("date").value = today.toISOString().slice(0, 10);
+      }
+      sequence++;
+      route = state.routes?.find((r) => r.id === id);
+      msg("");
+      $("saved").hidden = !route;
+      $("create").hidden = !!route;
+      $("plan").hidden = !route;
+      $("record").hidden = shared;
+      $("sharing").hidden = shared;
+      $("saved").querySelector("hr").hidden = shared;
+      $("logDrive").hidden = !route || shared;
+      $("picker").value = route?.id || "";
+      $("name").textContent = route?.name || val("title") || "New route";
+      $("region").textContent = route
+        ? route.public
+          ? "Public route"
+          : "Private route"
+        : track === demo
+          ? "Ocala • synthetic preview"
+          : "GPX import";
+      $("hint").textContent =
+        (!route && track === demo) || route?.description?.includes("Synthetic")
+          ? "Synthetic track for testing only. Access unverified."
+          : "Track preview only. Verify access before driving.";
+      $("logs").textContent =
+        "Save your planned route to start logging individual drives.";
+      if (!route) return preview(track);
+      $("summary").textContent = route.description || "No conditions recorded.";
+      $("full").href = "#map";
+      $("full").textContent = "Full map";
+      $("full").onclick = (e) => {
+        e.preventDefault();
+        $("focus").click();
+      };
+      $("sharing").replaceChildren();
+      const link = state.links.find(
+        (x) => x.trail === id && x.permission === "view",
+      );
+      if (link) {
+        const input = document.createElement("input");
+        input.readOnly = true;
+        input.id = "copy";
+        input.setAttribute("aria-label", "View link");
+        input.value =
+          location.origin +
+          "/view/" +
+          id +
+          "?share=" +
+          encodeURIComponent(link.token);
+        $("sharing").append(input);
+        button("sharing", "Copy link", async () => {
+          input.select();
+          try {
+            if (navigator.clipboard)
+              await navigator.clipboard.writeText(input.value);
+            else if (!document.execCommand("copy")) throw Error();
+            msg("Copied. Share with someone on your network.");
+          } catch {
+            msg("Select and copy the view link above.");
+          }
+        });
+        button("sharing", "Revoke", async () => {
+          await request("trail-link-share/" + link.id, "DELETE");
+          await refresh(id);
+          msg("View link revoked.");
+        });
+      } else if (!route.public)
+        button("sharing", "Create view link", async () => {
+          await request("trail-link-share", "PUT", {
+            trail: id,
+            permission: "view",
+          });
+          await refresh(id);
+          msg(
+            "Anyone with this link on this server can view the route and drives.",
+          );
+        });
+      const logs = state.logs.filter((l) => l.trail === id);
+      $("logs").textContent = logs.length
+        ? ""
+        : "No drives yet. Add a dated observation or recorded track.";
+      for (const log of logs) {
+        const row = document.createElement("div");
+        row.className = "log";
+        row.id = "d" + log.id;
+        $("logs").append(row);
+        if (log.photos?.length) {
+          const img = new Image();
+          img.alt = "Obstacle";
+          const src = media("summit_logs", log, log.photos[0]);
+          img.src = src + (shared ? "&" : "?") + "thumb=100x100";
+          const photo = document.createElement("button");
+          photo.className = "photo";
+          photo.type = "button";
+          photo.append(img);
+          photo.onclick = () => {
+            $("caption").textContent = "Drive · " + log.date.slice(0, 10);
+            $("large").src = src;
+            $("picture").showModal();
+          };
+          row.append(photo);
+        }
+        const span = document.createElement("span");
+        span.textContent =
+          log.date.slice(0, 10) + " · " + (log.text || "Drive");
+        row.append(span);
+        if (log.gpx)
+          button(row.id, "View track", () => display("summit_logs", log));
+      }
+      await display("trails", route);
+    }
+    function catalog() {
+      const filter = val("search").toLowerCase();
+      const rows = (state.routes || []).filter((r) =>
+        r.name.toLowerCase().includes(filter),
+      );
+      $("results").replaceChildren();
+      for (const entry of rows)
+        button("results", entry.name, async () => {
+          $("catalog").close();
+          panel(false);
+          await choose(entry.id);
+        });
+      if (!rows.length) {
+        $("results").textContent = !state.actor
+          ? "Sign in to see your private routes."
+          : filter
+            ? "No matching routes."
+            : "Your saved routes will appear here.";
+        if (!state.actor)
+          button("results", "Sign in", () => {
+            $("catalog").close();
+            $("login").showModal();
+          });
+      }
+    }
+    $("library").onclick = () => {
+      $("search").value = "";
+      catalog();
+      $("catalog").showModal();
+    };
+    $("search").oninput = catalog;
+    $("dismiss").onclick = () => $("catalog").close();
+    async function refresh(id) {
+      state = await request("garage");
+      $("account").textContent = state.username || "Sign in";
+      const rows = state.routes || [];
+      $("picker").hidden = !rows.length;
+      $("picker").replaceChildren(
+        new Option("Choose route", ""),
+        ...rows.map((r) => new Option(r.name, r.id)),
+      );
+      await choose(id ?? rows[0]?.id);
+    }
+    $("picker").onchange = wrap(() => {
+      panel(false);
+      return choose(val("picker"));
+    });
+    $("new").onclick = wrap(() => {
+      panel(false);
+      return choose("");
+    });
+    $("title").oninput = () =>
+      ($("name").textContent = val("title") || "New route");
+    $("file").onchange = wrap(async () => {
+      track = $("file").files[0] || demo;
+      $("title").value =
+        track === demo ? "Pine scrub loop" : track.name.replace(/\.gpx$/i, "");
+      $("path").replaceChildren();
+      $("base").replaceChildren();
+      $("segmentList").replaceChildren();
+      $("credit").hidden = true;
+      $("length").textContent = "";
+      $("segments").textContent = "";
+      $("download").hidden = true;
+      await choose("");
+    });
+    $("plan").onclick = wrap(() => display("trails", route));
+    $("account").onclick = wrap(async () => {
+      if (shared) {
+        location.assign("/drive.html");
+        return;
+      }
+      if (!state.actor) return $("login").showModal();
+      $("driver").textContent = state.username;
+      $("routeCount").textContent = state.routes.length;
+      $("driveCount").textContent = state.logs.length;
+      $("profile").showModal();
+      const pending = (await store("getAll")).filter(
+        (j) => j.actor === state.actor,
+      ).length;
+      $("outbox").textContent = pending
+        ? pending + " uploads waiting on this device."
+        : "All uploads synced.";
+    });
+    $("close").onclick = () => $("login").close();
+    $("toggle").onclick = () => {
+      const reg = $("mail").hidden;
+      $("mail").hidden = !reg;
+      $("email").required = reg;
+      $("submit").textContent = reg ? "Create account" : "Sign in";
+      $("toggle").textContent = reg
+        ? "Already registered? Sign in"
+        : "Create account";
+      $("error").textContent = "";
+    };
+    $("auth").onsubmit = async (e) => {
+      e.preventDefault();
+      $("submit").disabled = true;
+      const username = val("user"),
+        password = $("password").value;
+      try {
+        if (!$("mail").hidden)
+          await request("user", "PUT", {
+            username,
+            password,
+            passwordConfirm: password,
+            email: val("email"),
+          });
+        await request("auth/login", "POST", { username, password });
+        $("password").value = "";
+        await refresh("");
+        $("login").close();
+        await drain();
+      } catch (err) {
+        $("error").textContent = err.message;
+      } finally {
+        $("submit").disabled = false;
+      }
+    };
+    // Store the original multipart fields, files and operation key together before sending.
+    const database = new Promise((resolve, reject) => {
+      const req = indexedDB.open("fieldbook-outbox", 1);
+      req.onupgradeneeded = () =>
+        req.result.createObjectStore("pending", { keyPath: "key" });
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    });
+    async function store(method, value) {
+      const db = await database;
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction("pending", "readwrite"),
+          req = tx.objectStore("pending")[method](value);
+        tx.oncomplete = () => resolve(req.result);
+        tx.onabort = () => reject(tx.error);
+      });
+    }
+    function network() {
+      document.body.classList.toggle("offline", !navigator.onLine);
+      $("net").textContent = navigator.onLine ? "Online" : "Offline";
+    }
+    async function drain() {
+      if (busy || !state.actor) return;
+      busy = true;
+      let id,
+        failed = 0;
+      try {
+        const jobs = (await store("getAll"))
+          .filter((j) => j.actor === state.actor)
+          .sort((a, b) => a.time - b.time);
+        for (const job of jobs) {
+          try {
+            const form = new FormData();
+            for (const [key, value] of Object.entries(job.fields))
+              form.append(
+                key,
+                value?.bytes instanceof ArrayBuffer
+                  ? new File([value.bytes], value.name, { type: value.type })
+                  : value,
+              );
+            const result = await request(job.path, "PUT", form, job.key);
+            await store("delete", job.key);
+            id = job.fields.trail || result.id;
+          } catch (err) {
+            failed++;
+            msg("Saved on this device. " + err.message);
+          }
+        }
+        if (id) {
+          await refresh(id);
+          if (jobs.some((j) => j.fields.trail)) panel(true);
+        }
+        $("retry").hidden = !failed;
+        if (failed)
+          msg(
+            failed +
+              " pending. Keep this browser profile and retry after reconnecting.",
+          );
+        else if (id) msg("Saved to your server.");
+      } finally {
+        busy = false;
+      }
+    }
+    async function enqueue(path, fields) {
+      if (busy)
+        throw Error("Finishing the previous upload. Please retry shortly.");
+      const actor = state.actor;
+      // WebKit private sessions can reject IndexedDB writes containing Blob objects.
+      for (const [key, value] of Object.entries(fields)) {
+        if (value instanceof File)
+          fields[key] = {
+            bytes: await fileBytes(value),
+            name: value.name,
+            type: value.type,
+          };
+      }
+      const existing = (await store("getAll")).filter(
+        (j) =>
+          j.actor === actor &&
+          j.path === path &&
+          j.fields.trail === fields.trail,
+      );
+      if (
+        existing.length &&
+        confirm(
+          "An upload is pending. Retry it instead of adding another entry?",
+        )
+      ) {
+        await drain();
+        throw Error("Retried the pending entry. No new entry was added.");
+      }
+      await store("put", {
+        actor,
+        path,
+        fields: { author: actor, ...fields },
+        time: Date.now(),
+        key: Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) =>
+          b.toString(16).padStart(2, "0"),
+        ).join(""),
+      });
+      $("retry").hidden = false;
+      msg("Queued on this device.");
+      await drain();
+    }
+    $("create").onsubmit = wrap(async () => {
+      if (!state.actor) return $("login").showModal();
+      const btn = $("create").querySelector("button");
+      btn.disabled = true;
+      try {
+        if (!val("title")) throw Error("Enter a route name.");
+        const seg = val("segment");
+        await preview(track);
+        $("segment").value = seg;
+        selectPart($("segment").selectedIndex);
+        const description = [
+          track === demo
+            ? "Synthetic Ocala test • no access implied"
+            : "Imported GPX",
+          "Segment " + seg + " • " + val("surface"),
+          "Difficulty " +
+            (val("score") ? val("score") + "/10" : "unknown") +
+            " • Clearance " +
+            (val("clear") ? val("clear") + " in" : "unknown"),
+          "Drivetrain: " + val("drive"),
+          "Access: " +
+            (val("source") || "unverified") +
+            " • " +
+            (val("verified") || "date unknown"),
+        ].join("\n");
+        await enqueue("trail/form", {
+          name: val("title"),
+          description,
+          public: "false",
+          gpx: track,
+        });
+      } finally {
+        btn.disabled = false;
+      }
+    });
+    $("record").onsubmit = wrap(async () => {
+      const btn = $("record").querySelector("button");
+      btn.disabled = true;
+      try {
+        const fields = {
+          trail: route.id,
+          date: val("date"),
+          text: val("note"),
+        };
+        const file = $("actual").files[0],
+          photo = $("photo").files[0];
+        if (file) {
+          await preview(file, "Recorded drive");
+          fields.gpx = file;
+        }
+        if (photo) {
+          if (
+            photo.size > 12000000 ||
+            !["image/jpeg", "image/png", "image/webp"].includes(photo.type)
+          )
+            throw Error("Choose a JPEG, PNG or WebP under 12 MB.");
+          fields.photos = photo;
+        }
+        await enqueue("summit-log/form", fields);
+        $("note").value = $("actual").value = $("photo").value = "";
+      } finally {
+        btn.disabled = false;
+      }
+    });
+    $("retry").onclick = wrap(drain);
+    window.addEventListener("online", () => {
+      network();
+      wrap(drain)();
+    });
+    window.addEventListener("offline", network);
+    network();
+    wrap(async () => {
+      if (shared) {
+        $("account").textContent = "My planner";
+        for (const id of [
+          "library",
+          "new",
+          "create",
+          "record",
+          "logDrive",
+          "download",
+          "picker",
+        ])
+          $(id).hidden = true;
+        $("panelTitle").textContent = "Shared route";
+        try {
+          if (!uid.test(view) || !share) throw Error();
+          const entry = await request(
+            "trail/" +
+              view +
+              "?expand=summit_logs_via_trail&share=" +
+              encodeURIComponent(share),
+          );
+          state = {
+            routes: [entry],
+            logs: entry.expand?.summit_logs_via_trail || [],
+            links: [],
+          };
+          await choose(view);
+          $("region").textContent = entry.name + " · View only";
+        } catch {
+          $("name").textContent = $("region").textContent = "Route unavailable";
+          $("hint").textContent = "The link may have expired or been revoked.";
+          $("logs").textContent = "No accessible drives.";
+          msg("Ask the driver for a new link.");
+        }
+        return;
+      }
+      await refresh();
+      await drain();
+    })();
+  </script>
+</html>
