@@ -14,11 +14,17 @@ Parse decimal and degrees, minutes and seconds (DMS) coordinates on the device. 
 
 A driver can explicitly send a place name via the server's search endpoint to [OpenStreetMap Nominatim](https://nominatim.openstreetmap.org/). Do not send keystrokes, trail lists or coordinates to the geocoder. Online map layers remain a separate preference.
 
+## Trail details
+
+Open a saved trail from Home, Trails or the map detail button. Keep the title readable over a cover photo or the bundled mountain illustration. The overview map and elevation chart share one cursor. Touch, pointer, scroll wheel and keyboard controls move the cursor by distance. A segment selection changes the map bounds and the statistics. Keep missing elevation samples and segment boundaries visible as gaps.
+
+Use the same layer preference as Map for the overview and photo picker. Place a photo at the cursor by default and let the driver move its pin. Show photo markers in the overview and on the full map. Re-encode the image on the device so its original metadata stays off the server. Store comments, cover changes and photo waypoints through the driver's existing upload queue.
+
 ## Pending uploads
 
 Keep Fieldbook's login and search cookie names separate from Wanderer's on a shared host. When a server rejects an upload with a 401, stop the batch and offer **Sign in again**. Resume only the authenticated driver's uploads.
 
-The profile shows the current driver's pending trail and drive uploads with their local timestamps, failure details and a GPX export when available. Preserve the original bytes and operation key when retrying. Only match submissions from the same driver with the same endpoint, fields, file names and contents. A new import should be able to save independently while another is pending.
+The profile shows the current driver's pending uploads with their local timestamps, failure details and a GPX export when available. Preserve the original bytes and operation key when retrying. Only match submissions from the same driver with the same endpoint, fields, file names and contents. A new import should be able to save independently while another is pending.
 
 ## Map credit
 

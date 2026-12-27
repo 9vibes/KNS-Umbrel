@@ -33,10 +33,24 @@ Coordinate conversion and saved trail matching happen locally. Only **Search pla
 
 **Map** shows every trail saved in your account with a readable GPX. **Fit trails** frames them together. Tap any line or starting point to see distance, surface, difficulty and access notes. **Trails** lets you search by name or conditions and select a trail even when lines overlap. Close the trail card to return to the full map.
 
-- **Details** opens the track, sharing controls, drive logs and photo viewer.
+- **Details** opens the trail page. Choose **Drive log & sharing** for drive history, GPX export and link controls.
 - Use **⇄** before starting to swap the start and finish. **Navigate** follows your position and shows the direction of the saved line, approximate distance remaining and distance from the trail. Drag to look around or tap **Recenter** to follow again.
 - Navigation does not record a drive. It ends if you hide the page. The indicator uses the closest part of the track, so overlapping lines, crossings and poor GPS reception can affect progress. Gaps between segments are excluded. There are no road directions or automatic detours. Check conditions and access separately.
 - Use **Layers** at the top right to select **Local grid** to display tracks without online map requests. Street and topo providers receive your IP address and the viewed area when you enable online layers.
+
+## Explore trail details
+
+Open **Trails** and tap a saved trail. Use **Add cover** to choose a title image. Tap **View on map** to open the trail on the main map.
+
+![Trail details with a sample route and elevation profile](detail.png)
+
+Slide a finger across **Elevation** or move your mouse over the chart. The blue dot follows that distance on the overview map. Select a segment to focus the map and see its distance, ascent, descent and high point. Heights come from the GPX. Gaps between segments contribute no distance or climb. Where the track has no heights, you can still follow distance on the map.
+
+1. Move the dot to a spot you want to mark.
+2. Under **Waypoints**, tap **Add photo**. Tap the map or drag the pin to adjust the location.
+3. Name the waypoint, pick an image and tap **Save waypoint**. Tap the photo pin on either map to open the image.
+
+Fieldbook saves a resized JPEG without the camera's location tags. The waypoint stores the location you picked. Review your trail's sharing settings before adding images or comments. To leave a note about the trail, write it under **Comments** and tap **Post**. Pending saves retry when you reconnect with the same account and browser. If your phone cannot open a photo offline, keep the photo editor open until the preview loads on reconnect, then save it.
 
 ## Plan a trail
 
@@ -62,7 +76,7 @@ Keep your original GPX and the browser data on the device you used to import it.
 
 Open Fieldbook using an HTTPS address trusted by your phone. If you used HTTP previously, reconnect there first to finish any pending uploads. The server account stays the same. Browser queues and drafts are specific to each address and browser.
 
-- **Drives → Record GPS** starts a new recording. To log a drive on an existing trail, select it on Map and choose **Details → Record GPS for this trail**. The planned path appears as a dashed blue line.
+- **Drives → Record GPS** starts a new recording. To log a drive on an existing trail, select it on Map and choose **Details → Drive log & sharing → Record GPS for this trail**. The planned path appears as a dashed blue line.
 - Allow location access. The recorder waits for an accuracy estimate of 50 m or better. It skips movement below 4 m and separates pauses or gaps over 90 seconds. A segment needs at least two points to be saved.
 - Keep the recorder visible and the screen awake. Switching away pauses recording. Use **Drives → Resume drive** to reopen a draft and tap **Resume** to continue. Signed-in drafts are stored locally in this browser until discarded or queued. Use a private device.
 - Tap **Finish**, review the track, then save the trail or drive. If disconnected, reconnect to Umbrel using the same address and driver account. Check the pending count in your profile before clearing browser data. Load Fieldbook and your planned route before leaving coverage. There are no downloaded offline map packs.
@@ -81,8 +95,8 @@ From this directory in a fresh checkout on Linux AMD64 with Git and Docker, run 
 
 ```sh
 sh source/prepare.sh
-docker build -t ghcr.io/9vibes/kunas-fieldbook:0.5.2 source/context
+docker build -t ghcr.io/9vibes/kunas-fieldbook:0.6.1 source/context
 bash source/smoke.sh
 ```
 
-The [build workflow](../.github/workflows/fieldbook.yml) checks startup, private GPX import, retries and restart before publishing. Store installs pull the image pinned in docker-compose.yml.
+The [build workflow](../.github/workflows/fieldbook.yml) checks elevation calculations, startup, private GPX import, photo waypoints, covers, comments, retries and restart before publishing. Store installs pull the image pinned in docker-compose.yml.

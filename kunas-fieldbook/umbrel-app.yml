@@ -3,7 +3,7 @@ id: kunas-fieldbook
 name: Fieldbook
 tagline: Map, plan and record private off-road trails
 category: productivity
-version: "0.5.2"
+version: "0.6.1"
 port: 28117
 storage:
   dataRoot: data
@@ -12,7 +12,8 @@ description: >-
   Explore your saved trails together on Map. Tap a trail to see its distance,
   surface and difficulty, choose a direction and follow the line using GPS.
   Draw a new trail or import GPX in Plan. My drives shows your own drawn routes,
-  recordings and trails with drive logs.
+  recordings and trails with drive logs. Open a trail in Trails to explore
+  its elevation profile, mark a spot with a photo or add a comment.
 
 
   Sign in through Umbrel and create a separate Fieldbook account if needed.
@@ -33,19 +34,18 @@ submission: https://github.com/9vibes/KNS-Umbrel
 repo: https://github.com/9vibes/KNS-Umbrel
 support: https://github.com/9vibes/KNS-Umbrel/issues
 gallery:
+  - https://raw.githubusercontent.com/9vibes/KNS-Umbrel/master/kunas-fieldbook/detail.png
   - https://raw.githubusercontent.com/9vibes/KNS-Umbrel/master/kunas-fieldbook/planner.png
   - https://raw.githubusercontent.com/9vibes/KNS-Umbrel/master/kunas-fieldbook/layers.png
   - https://raw.githubusercontent.com/9vibes/KNS-Umbrel/master/kunas-fieldbook/coordinates.png
   - https://raw.githubusercontent.com/9vibes/KNS-Umbrel/master/kunas-fieldbook/sign-in.png
-  - https://raw.githubusercontent.com/9vibes/KNS-Umbrel/master/kunas-fieldbook/home.png
 releaseNotes: >-
-  Fieldbook now keeps its login separate from Wanderer on the same Umbrel.
-  After updating, open the same address in the same browser and sign in
-  to your existing Fieldbook account to resume pending uploads.
-  Fixed a GPX import bug that could skip a new trail while retrying a pending upload.
-  Retrying the same pending file and details now reuses its original upload.
-  Tap your initial to see pending uploads, check the reason for a failure or export a GPX.
-  Check Trails and your profile before importing a missing file again.
+  Tap a saved trail in Trails to see its cover, map, elevation and comments.
+  Slide across the chart to move the blue dot on the map, or select a segment
+  to see its climb and descent. Elevation comes from the GPX.
+  Choose Add photo to place a waypoint at the dot. Drag the pin to adjust it.
+  Tap photo pins on the overview or full map to open them.
+  Drive history, GPX export and share links are under Drive log & sharing.
 dependencies: []
 path: ""
 defaultUsername: ""
