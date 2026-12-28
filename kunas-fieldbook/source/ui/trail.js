@@ -606,11 +606,10 @@ function setupTrailPage() {
       rating,
       difficulty: score ? score + "/10" : rating || "—",
       drive,
-      time: elapsed(r.duration),
     };
   }
   function trailFacts(r) {
-    const { label, grade, rating, difficulty, drive, time } = trailSummary(r);
+    const { label, grade, rating, difficulty, drive } = trailSummary(r);
     const place = $("trailLocation");
     place.textContent = label;
     place.parentElement.hidden = !label;
@@ -621,11 +620,7 @@ function setupTrailPage() {
     $("ratingCell").title = rating || "No difficulty rating";
     text("statDifficulty", difficulty);
     text("statDrivetrain", drive);
-    text("statTime", time);
-    $("statTime").title =
-      r.duration > 0
-        ? "Total recorded time across all segments"
-        : "No recorded time";
+    routing.showTime("statTime", r.duration, recordedDrive(r) ? null : course);
   }
   async function promote() {
     const drive = current,
@@ -779,6 +774,7 @@ function setupTrailPage() {
   function close() {
     generation++;
     current = null;
+    routing.hideTime("statTime");
     $("editSaved").hidden = true;
     $("editSaved").onclick = null;
     dispose(map);
@@ -911,6 +907,7 @@ function setupTrailPage() {
       }
     };
     course = profile(segments, false);
+    trailFacts(current);
     sections = elevationSections(course);
     map = makeMap("trailInset");
     bindHold(map);

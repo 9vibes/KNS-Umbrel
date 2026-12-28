@@ -1,6 +1,6 @@
 #!/bin/bash
 set -euo pipefail
-img=ghcr.io/9vibes/kunas-fieldbook:0.13.2
+img=ghcr.io/9vibes/kunas-fieldbook:0.14.0
 url=http://127.0.0.1:28117
 docker run --rm --user 0:0 --network none --read-only -v fieldbook-test:/data "$img" node /app/boot.mjs init
 export TRAILSPOTR_SETUP_PASSWORD=$(openssl rand -hex 32)
@@ -28,7 +28,7 @@ probe(){
    exit 1
  fi
  grep -q 'Tile URL or MapTiler style URL' /tmp/planner
- for field in driverMenu openSettings bulkImport bulkExport providerKey units locate northUp turnLeft turnRight mapCover mapTime mapPlace mapSegments mapPins wholeTrail editSaved reviseTools resumeDrive terrainDetail trailLocation statDifficulty statTime statDrivetrain; do
+ for field in driverMenu openSettings buildSpeed planningSpeed statTimeSource mapTimeSource bulkImport bulkExport providerKey units locate northUp turnLeft turnRight mapCover mapTime mapPlace mapSegments mapPins wholeTrail editSaved reviseTools resumeDrive terrainDetail trailLocation statDifficulty statTime statDrivetrain; do
    grep -q "id=\"$field\"" /tmp/planner
  done
  for file in symbols.js exif-reader.js solid.woff2 fontawesome-license.txt exifreader-license.txt; do

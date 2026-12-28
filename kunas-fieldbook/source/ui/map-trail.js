@@ -25,6 +25,7 @@ function setupMapTrail() {
   function clear() {
     clearFocus();
     target = null;
+    routing.hideTime("mapTime");
     clearCursor();
     section = null;
     sections = [];
@@ -531,7 +532,11 @@ function setupMapTrail() {
     text("trailLength", course.total ? measure(course.total / 1000) : "—");
     text("trailGrade", facts.difficulty);
     $("trailGrade").title = facts.rating || "No difficulty rating";
-    text("mapTime", log ? trailView.elapsed(segs.duration) : facts.time);
+    routing.showTime(
+      "mapTime",
+      log ? segs.duration : r.duration,
+      log || recordedDrive(r) ? null : course,
+    );
     text("mapUp", height(whole.pairs ? whole.up : null));
     text("mapDown", height(whole.pairs ? whole.down : null));
     text("mapHigh", height(whole.high));

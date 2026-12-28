@@ -1,0 +1,152 @@
+diff --git a/web/src/lib/server/routing.js b/web/src/lib/server/routing.js
+index d06d83b..7a2b2b5 100644
+--- a/web/src/lib/server/routing.js
++++ b/web/src/lib/server/routing.js
+@@ -6,5 +6,5 @@ import { pipeline } from "node:stream/promises";
+ import { execFile, spawn } from "node:child_process";
+ import { promisify } from "node:util";
+-import { tmpdir } from "node:os";
++import { tmpdir, availableParallelism, freemem } from "node:os";
+ import { join } from "node:path";
+ import regions from "./routing-regions.json" with { type: "json" };
+@@ -105,10 +105,52 @@ function validateBudget(bytes, items, available) {
+   if (available < reserve + bytes + total * 5) problem(space);
+ }
+-async function build(folder, items, signal) {
++// A regional job can take hours. Leave headroom for the running app, the
++// previous graph and other Umbrel services. Check again after the download.
++export function threadBudget(cpus, memory, sourceBytes, speed) {
++  const max = Math.max(
++    1,
++    Math.min(
++      16,
++      cpus - 1,
++      Math.floor((memory - 2 * 1024 * MiB - 3 * sourceBytes) / (768 * MiB)),
++    ),
++  );
++  const desired =
++    speed === "light" ? 2 : Math.floor(cpus * (speed === "fast" ? 0.75 : 0.5));
++  return Math.max(1, Math.min(max, desired));
++}
++async function capacity(items) {
++  const read = (path) => fs.readFile(path, "utf8").catch(() => "");
++  const [mem, limit, usage, quota] = await Promise.all([
++    read("/proc/meminfo"),
++    read("/sys/fs/cgroup/memory.max"),
++    read("/sys/fs/cgroup/memory.current"),
++    read("/sys/fs/cgroup/cpu.max"),
++  ]);
++  const available = Number(mem.match(/MemAvailable:\s+(\d+)/)?.[1]) * 1024;
++  let bytes = available || process.availableMemory?.() || freemem();
++  if (Number(limit) > 0 && usage)
++    bytes = Math.min(bytes, Math.max(0, Number(limit) - Number(usage)));
++  else if (process.constrainedMemory?.() > 0)
++    bytes = Math.min(bytes, process.availableMemory());
++  const [q, period] = quota.trim().split(/\s+/).map(Number);
++  const cpus = Math.min(
++    availableParallelism(),
++    q > 0 && period > 0 ? Math.max(1, Math.floor(q / period)) : Infinity,
++  );
++  const size = items.reduce((total, item) => total + item.bytes, 0);
++  return Object.fromEntries(
++    ["auto", "light", "fast"].map((mode) => [
++      mode,
++      threadBudget(cpus, bytes, size, mode),
++    ]),
++  );
++}
++async function build(folder, items, signal, threads) {
+   const cfg = await json(join(home, "default.json"));
+   const m = cfg.mjolnir;
+   Object.assign(m, {
+     tile_dir: "./tiles",
+-    concurrency: 1,
++    concurrency: threads,
+     max_cache_size: 96 * MiB,
+   });
+@@ -127,5 +169,11 @@ async function build(folder, items, signal) {
+     const child = spawn(
+       binary("build_tiles"),
+-      ["-c", "config.json", "-j", "1", ...items.map((i) => i.id + ".osm.pbf")],
++      [
++        "-c",
++        "config.json",
++        "-j",
++        String(threads),
++        ...items.map((i) => i.id + ".osm.pbf"),
++      ],
+       { cwd: folder, env: { HOME: folder, TMPDIR: folder }, stdio: "ignore" },
+     );
+@@ -189,8 +237,22 @@ async function change(user, dir, curr, id, remove, task) {
+       const bytes = Number(r.headers.get("content-length"));
+       task.status.total = bytes;
++      const tag = r.headers.get("etag");
++      const previous = curr.items.find((i) => i.id === id);
++      if (
++        tag &&
++        !tag.startsWith("W/") &&
++        previous?.sourceTag === tag &&
++        previous.bytes === bytes
++      ) {
++        await r.body?.cancel();
++        info[user] = "Region already up to date. No rebuild needed.";
++        return;
++      }
++      const started = Date.now();
+       try {
+         validateBudget(bytes, items, await free(dir));
+         const file = createWriteStream(join(folder, id + ".osm.pbf"), {
+           flags: "wx",
++          highWaterMark: MiB,
+         });
+         await pipeline(
+@@ -200,4 +262,8 @@ async function change(user, dir, curr, id, remove, task) {
+               const before = task.status.done;
+               task.status.done += chunk.length;
++              task.status.bytesPerSecond = Math.round(
++                (task.status.done * 1000) /
++                  Math.max(1000, Date.now() - started),
++              );
+               if (
+                 Math.floor(before / (32 * MiB)) !==
+@@ -218,10 +284,12 @@ async function change(user, dir, curr, id, remove, task) {
+         throw e;
+       }
+-      items.push({ id, bytes, date: new Date().toISOString() });
++      items.push({ id, bytes, sourceTag: tag, date: new Date().toISOString() });
+     }
+     signal.throwIfAborted();
+     task.status.phase = "Building roads";
+     if (items.length) {
+-      await build(folder, items, signal);
++      task.status.threads = (await capacity(items))[task.speed];
++      signal.throwIfAborted();
++      await build(folder, items, signal, task.status.threads);
+       if (!(await fs.readdir(join(folder, "tiles"))).length)
+         problem("No routing roads found. Previous data kept.");
+@@ -381,4 +449,5 @@ export async function router(user, body) {
+       ...current,
+       catalog,
++      threads: await capacity(current.items),
+       free: await free(dir),
+       busy: !!job,
+@@ -406,4 +475,13 @@ export async function router(user, body) {
+     );
+     const bytes = Number(r.headers.get("content-length"));
++    const tag = r.headers.get("etag");
++    if (
++      tag &&
++      !tag.startsWith("W/") &&
++      current.items.some(
++        (i) => i.id === id && i.bytes === bytes && i.sourceTag === tag,
++      )
++    )
++      return { unchanged: true };
+     const keep = current.items.filter((i) => i.id !== id);
+     validateBudget(bytes, keep, await free(dir));
+@@ -428,4 +506,5 @@ export async function router(user, body) {
+   job = {
+     user,
++    speed: ["light", "fast"].includes(body.speed) ? body.speed : "auto",
+     controller: new AbortController(),
+     status: {

@@ -48,11 +48,20 @@ function setupRouting() {
     forget();
     stop();
     status = null;
+    timeView = null;
+    estimates = new WeakMap();
     clearTimeout(poll);
     token++;
     loading = 0;
     actor = state.actor || "";
-    prefs = { enabled: false, how: "free", auto: false, keep: true };
+    prefs = {
+      enabled: false,
+      how: "free",
+      auto: false,
+      keep: true,
+      pace: 10,
+      speed: "auto",
+    };
     $("regionList").replaceChildren();
     $("routingRegion").replaceChildren();
     message("routingUsage", "");
@@ -60,6 +69,8 @@ function setupRouting() {
     try {
       Object.assign(prefs, JSON.parse(preference(key())));
     } catch {}
+    if (!speeds.includes(prefs.pace)) prefs.pace = 10;
+    if (!["light", "fast", "auto"].includes(prefs.speed)) prefs.speed = "auto";
     updateOptions();
   }
   function save() {
@@ -69,14 +80,37 @@ function setupRouting() {
     updateOptions();
     if (selected?.course && navWatch === null) selection();
     if (surface === "plan" && mode === "draw") render();
+    refreshTime();
   }
   function updateOptions() {
     $("useRouting").checked = prefs.enabled;
     $("defaultRoute").value = prefs.how;
     $("autoRoute").checked = prefs.auto;
     $("keepTurns").checked = prefs.keep;
+    $("buildSpeed").value = prefs.speed;
+    speedOptions();
     $("defaultRoute").disabled = $("autoRoute").disabled = !active();
   }
+  const speeds = [3, 5, 8, 10, 12, 15, 20, 25, 30, 40, 50];
+  function speedLabel(mph) {
+    return $("units").value === "mi"
+      ? mph + " mph"
+      : Number((mph * 1.609344).toFixed(1)) + " km/h";
+  }
+  function speedOptions() {
+    $("planningSpeed").replaceChildren(
+      ...speeds.map((v) => new Option(speedLabel(v), v)),
+    );
+    $("planningSpeed").value = prefs.pace;
+  }
+  $("planningSpeed").onchange = () => {
+    prefs.pace = Number($("planningSpeed").value);
+    save();
+  };
+  $("buildSpeed").onchange = () => {
+    prefs.speed = $("buildSpeed").value;
+    save();
+  };
   $("useRouting").onchange = () => {
     prefs.enabled = $("useRouting").checked;
     cancelDraw();
@@ -161,6 +195,13 @@ function setupRouting() {
       $("downloadRegion").disabled = s.busy || !select.value;
     };
     select.onchange();
+    for (const opt of $("buildSpeed").options) {
+      const n = s.threads?.[opt.value];
+      opt.textContent =
+        opt.value[0].toUpperCase() +
+        opt.value.slice(1) +
+        (n ? " · " + n + (n === 1 ? " thread" : " threads") : "");
+    }
     const task = s.task;
     $("regionTask").hidden = !task;
     if (task) {
@@ -176,8 +217,18 @@ function setupRouting() {
           " · " +
           label(task.id) +
           (task.total && task.phase === "Downloading"
-            ? " · " + sizes(task.done) + " / " + sizes(task.total)
-            : "") +
+            ? " · " +
+              sizes(task.done) +
+              " / " +
+              sizes(task.total) +
+              (task.bytesPerSecond
+                ? " · " + sizes(task.bytesPerSecond) + "/s"
+                : "")
+            : task.threads
+              ? " · " +
+                task.threads +
+                (task.threads === 1 ? " thread" : " threads")
+              : "") +
           " · You can close Settings.",
       );
     } else
@@ -201,8 +252,13 @@ function setupRouting() {
     try {
       const s = await send();
       if (current !== token) return;
+      const changed = status?.version !== s.version;
       status = s;
       paint(s);
+      if (changed) {
+        estimates = new WeakMap();
+        refreshTime();
+      }
       if (s.busy && $("settings").open && !$("routingPanel").hidden)
         poll = setTimeout(refresh, 1800);
     } catch (e) {
@@ -221,6 +277,13 @@ function setupRouting() {
         message("routingStatus", "Checking download size…");
         const q = await send({ action: "quote", id });
         if (current !== token || !$("settings").open) return;
+        if (q.unchanged) {
+          message(
+            "routingStatus",
+            name + " is up to date. No download or rebuild needed.",
+          );
+          return;
+        }
         if (
           !confirm(
             "Download " +
@@ -245,7 +308,7 @@ function setupRouting() {
         )
       )
         return;
-      await send({ action, id, version });
+      await send({ action, id, version, speed: prefs.speed });
       if (current !== token) return;
       if (action === "install" && !active()) {
         prefs.enabled = true;
@@ -464,6 +527,7 @@ function setupRouting() {
   }
   function display(route, retained) {
     prepared = { ...route, course: selected.course };
+    refreshTime();
     message(
       "routeInfo",
       minutes(route.seconds) +
@@ -502,9 +566,12 @@ function setupRouting() {
       throw Error(
         "Use track guidance for multi-segment trails or trails over 99 km.",
       );
-    const n = Math.min(999, Math.max(2, Math.ceil(course.total / 45)));
+    return matchPart(course, 0, course.total);
+  }
+  async function matchPart(course, start, length) {
+    const n = Math.min(999, Math.max(2, Math.ceil(length / 45)));
     const points = Array.from({ length: n + 1 }, (_, i) =>
-      along(course, (course.total * i) / n),
+      along(course, start + (length * i) / n),
     );
     const data = await send({
       action: "match",
@@ -514,7 +581,7 @@ function setupRouting() {
     const alt = profile([data.line], false);
     if (
       !alt.total ||
-      Math.abs(alt.total - course.total) > Math.max(40, course.total * 0.05) ||
+      Math.abs(alt.total - length) > Math.max(40, length * 0.05) ||
       points.some(
         (p, i) => L.latLng(p).distanceTo(along(alt, (alt.total * i) / n)) > 40,
       )
@@ -524,10 +591,123 @@ function setupRouting() {
       );
     const steps = distances(data.line, data.steps).map((m) => ({
       ...m,
-      at: (m.at * course.total) / alt.total,
+      at: (m.at * length) / alt.total,
     }));
     return { steps, seconds: data.seconds };
   }
+  // Keep estimates in memory only. The GPX and its recorded duration are
+  // never changed. Separate segments do not include the gaps between them.
+  let timeView = null,
+    estimates = new WeakMap();
+  function hideTime(id) {
+    if (timeView?.id === id) timeView = null;
+  }
+  function showTime(id, seconds, course) {
+    timeView = { id, seconds, course };
+    refreshTime();
+  }
+  async function estimate(course, owner, mode) {
+    // Bound automatic work per view and validate every piece with the same
+    // shape checks as turn guidance. Never present a partial match as a total.
+    if (course.ordered.length > 8 || course.total > 200000) return null;
+    let seconds = 0,
+      requests = 0;
+    for (const line of course.ordered) {
+      const part =
+        course.ordered.length === 1 ? course : profile([line], false);
+      const count = Math.ceil(part.total / 25000);
+      if (requests + count > 8) return null;
+      const length = part.total / count;
+      for (let i = 0; i < count; i++) {
+        if (
+          !active() ||
+          actor !== owner ||
+          prefs.how !== mode ||
+          timeView?.course?.ordered !== course.ordered
+        )
+          return null;
+        const result = await matchPart(part, i * length, length);
+        if (!(result.seconds > 0)) return null;
+        seconds += result.seconds;
+        requests++;
+      }
+    }
+    return seconds;
+  }
+  function refreshTime() {
+    if (!timeView) return;
+    const view = timeView,
+      { id, seconds, course } = view;
+    const source = $(id + "Source");
+    const renderTime = (duration, label, note) => {
+      if (timeView !== view) return;
+      message(id + "Label", label ? "Est. time" : "Total time");
+      message(id, trailView.elapsed(duration));
+      $(id).title = note;
+      source.hidden = !label;
+      source.textContent = label || "";
+      source.title = note;
+      source.setAttribute("aria-label", note + " · Routing settings");
+      source.onclick = openSettings;
+    };
+    if (seconds > 0 || !course?.total || !actor || shared) {
+      renderTime(
+        seconds,
+        "",
+        seconds > 0 ? "Recorded time across all segments" : "No recorded time",
+      );
+      return;
+    }
+    const pace = speedLabel(prefs.pace);
+    const fallback = () =>
+      renderTime(
+        Math.max(
+          60,
+          Math.round((course.total / (prefs.pace * 1609.344)) * 60) * 60,
+        ),
+        pace + " avg",
+        "Estimated driving time at " +
+          pace +
+          " without stops. Adjust planning speed in Routing.",
+      );
+    const matched = (s) =>
+      renderTime(
+        Math.max(60, Math.round(s / 60) * 60),
+        "Valhalla",
+        "Estimated driving time on matching roads, excluding stops.",
+      );
+    if (!active()) return fallback();
+    const key = signature(course);
+    const route =
+      prepared?.course === course
+        ? prepared
+        : key && saved().find((r) => r.key === key);
+    if (route?.seconds > 0) return matched(route.seconds);
+    fallback();
+    if (navigator.onLine === false || status?.items.length === 0) return;
+    let entry = estimates.get(course.ordered);
+    if (!entry || entry.mode !== prefs.how || entry.until < Date.now()) {
+      entry = {
+        mode: prefs.how,
+        until: Date.now() + 60000,
+        promise: estimate(course, actor, prefs.how).catch(() => null),
+      };
+      estimates.set(course.ordered, entry);
+    }
+    entry.promise.then((duration) => {
+      if (
+        duration > 0 &&
+        timeView === view &&
+        active() &&
+        entry === estimates.get(course.ordered) &&
+        entry.mode === prefs.how &&
+        prepared?.course !== course
+      ) {
+        matched(duration);
+      }
+    });
+  }
+
   async function prepare(course, seq) {
     $("prepTurns").disabled = true;
     message("routeInfo", "Checking this track against mapped roads…");
@@ -767,6 +947,12 @@ function setupRouting() {
     },
     onConnector: () => Boolean(navigation?.head || navigation?.detour),
     refresh,
+    showTime,
+    hideTime,
+    units() {
+      speedOptions();
+      refreshTime();
+    },
     account,
     reset,
     handles,

@@ -1695,7 +1695,7 @@
             <circle cx="12" cy="12" r="9.5" />
             <path d="M12 6.5V12l4 2.5" />
           </svg>
-          <span>Total time<b id="statTime">—</b></span>
+          <span><span id="statTimeLabel">Total time</span><b id="statTime">—</b><button class="timeSource" id="statTimeSource" hidden></button></span>
         </div>
         <div>
           <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -2427,7 +2427,7 @@
         </div>
         <div class="mapNumbers">
           <div><small>Distance</small><b id="trailLength"></b></div>
-          <div><small>Total time</small><b id="mapTime"></b></div>
+          <div><small id="mapTimeLabel">Total time</small><b id="mapTime"></b><button class="timeSource" id="mapTimeSource" hidden></button></div>
           <div><small>Difficulty</small><b id="trailGrade"></b></div>
           <div><small>Ascent</small><b id="mapUp"></b></div>
           <div><small>Descent</small><b id="mapDown"></b></div>
@@ -2854,9 +2854,13 @@
           <label class="unitRow">Enable routing on this device<input type="checkbox" id="useRouting" /></label>
           <label class="unitRow">Drawing mode<select id="defaultRoute"><option value="free">Freehand</option><option value="road">Road</option><option value="track">Off-road</option></select></label>
           <label class="unitRow">Automatic rerouting<input type="checkbox" id="autoRoute"/></label>
+          <label class="unitRow">Planning speed<select id="planningSpeed"></select></label>
         </div>
-        <p>Off-road favors mapped vehicle tracks and avoids highways when possible. Check access and terrain. Rerouting creates temporary guidance without rewriting the GPX.</p>
+        <p>Trails without recorded times use your planning speed unless routing is on and Valhalla can match the whole trail. Estimates exclude stops.</p>
+        <p>Off-road favors mapped vehicle tracks. Check access and terrain. Rerouting preserves the original GPX.</p>
         <div class="row"><h3>Regions on Umbrel</h3><small id="routingUsage"></small></div>
+        <div class="prefList"><label class="unitRow">Build speed<select id="buildSpeed"><option value="auto">Auto</option><option value="light">Light</option><option value="fast">Fast</option></select></label></div>
+        <small class="buildHint">Applies to future builds. Thread counts adjust to available CPU and memory. Downloads depend on network speed.</small>
         <div id="regionList"></div>
         <div class="regionTools"><select id="routingRegion" aria-label="Routing region"></select><button class="primary" id="downloadRegion">Download</button></div>
         <div id="regionTask" hidden><progress id="regionProgress"></progress><button class="link" id="cancelRegion">Cancel</button></div>
@@ -3719,6 +3723,7 @@
     }
     function applyUnits() {
       updateScale();
+      routing.units();
       trailView.units();
       trailFilters.units();
       driveFilters.units();

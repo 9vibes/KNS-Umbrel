@@ -74,11 +74,14 @@ assert(actor);
 const routeRequest = data => api("routing","POST",data);
 const snapshot = await api("routing");
 assert.equal(snapshot.items.length,0);
+assert(snapshot.threads.light>=1 && snapshot.threads.light<=2);
+assert(snapshot.threads.auto>=1 && snapshot.threads.auto<=16);
+assert(snapshot.threads.fast>=snapshot.threads.auto && snapshot.threads.fast<=16);
 assert(snapshot.catalog.some(r=>r.id==="florida"));
 await assert.rejects(routeRequest({action:"install",id:"unknown",version:""}),/returned 422/);
 const trip={action:"route",mode:"road",points:[[43.7384,7.4246],[43.7481,7.4360]]};
 await assert.rejects(routeRequest(trip),/returned 422/);
-await routeRequest({action:"install",id:"monaco",version:snapshot.version});
+await routeRequest({action:"install",id:"monaco",speed:"fast",version:snapshot.version});
 let updated;
 for(let i=0;i<150;i++){
   await new Promise(resolve=>setTimeout(resolve,1000));
