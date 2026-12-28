@@ -3,14 +3,15 @@ id: kunas-fieldbook
 name: Fieldbook
 tagline: Map, plan and record private off-road trails
 category: productivity
-version: "0.9.0"
+version: "0.9.1"
 port: 28117
 storage:
   dataRoot: data
 icon: https://raw.githubusercontent.com/9vibes/KNS-Umbrel/master/kunas-fieldbook/source/fieldbook.png
 description: >-
-  Explore your saved trails together on Map. Tap a trail to see its distance,
-  surface and difficulty, choose a direction and follow the line using GPS.
+  Explore your saved trails together on Map. Tap a trail to see its cover,
+  location, stats and waypoints. Explore segments on the map or choose a
+  direction and follow the trail using GPS.
   Draw, import and edit saved trails in Plan. My drives shows your own drawn routes,
   recordings and trails with drive logs. Open a trail in Trails to explore
   its location, difficulty, total time, drivetrain and elevation profile.
@@ -37,6 +38,7 @@ submission: https://github.com/9vibes/KNS-Umbrel
 repo: https://github.com/9vibes/KNS-Umbrel
 support: https://github.com/9vibes/KNS-Umbrel/issues
 gallery:
+  - https://raw.githubusercontent.com/9vibes/KNS-Umbrel/master/kunas-fieldbook/map-trail.png
   - https://raw.githubusercontent.com/9vibes/KNS-Umbrel/master/kunas-fieldbook/editor.png
   - https://raw.githubusercontent.com/9vibes/KNS-Umbrel/master/kunas-fieldbook/detail.png
   - https://raw.githubusercontent.com/9vibes/KNS-Umbrel/master/kunas-fieldbook/sign-in.png
@@ -45,15 +47,15 @@ gallery:
   - https://raw.githubusercontent.com/9vibes/KNS-Umbrel/master/kunas-fieldbook/planner.png
   - https://raw.githubusercontent.com/9vibes/KNS-Umbrel/master/kunas-fieldbook/layers.png
 releaseNotes: >-
-  Tap Edit trail to open a saved GPX or drawing in Plan. Move, insert, extend
-  or remove points with undo and redo. Edit difficulty, drivetrain, surface,
-  clearance and notes. Change the cover or manage photo and map waypoints.
-  Covers and waypoints save separately.
+  Select a trail on Map to open a panel on the right, or at the bottom on
+  narrow phones. See its cover, location, time, surface, difficulty, drivetrain
+  and elevation. Tap a segment to zoom in, or choose Show all to see the full
+  trail. Open a waypoint directly from the list.
 
 
-  Missing heights now use estimated terrain from a coarse grid on Umbrel.
-  Improve detail asks before requesting finer Mapzen tiles from Amazon S3,
-  which can see the approximate area and server IP.
+  The mountain scene now sits to the left of the sign-in and registration
+  forms on wider screens. The built-in Ocala demo has been removed.
+  Your saved trails stay in place.
 dependencies: []
 path: ""
 defaultUsername: ""

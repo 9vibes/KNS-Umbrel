@@ -6,7 +6,7 @@ Install **Fieldbook** from the KUNAS community store on an x86-64 Umbrel. Open i
 
 ## Account and appearance
 
-**Explore as guest** opens Home with a sample route. Sign in to save private trails or record drives. Use **Remember me** on your personal device to keep your login until its token expires. With the switch off, Fieldbook uses a browser session cookie. Use **Sign out** before sharing a device. **Forgot password?** requires working outbound email and a reachable reset link on your server.
+On wide screens the mountain scene is on the left and the form is on the right. Phones show the form alone. **Explore as guest** opens Home, where you can try drawing or importing a route in Plan. Sign in to save private trails or record drives. Use **Remember me** on your personal device to keep your login until its token expires. With the switch off, Fieldbook uses a browser session cookie. Use **Sign out** before sharing a device. **Forgot password?** requires working outbound email and a reachable reset link on your server.
 
 Use the sun or moon to switch themes. Your browser remembers this choice. On phones, tap your initial to open your profile, change distance units or check pending uploads.
 
@@ -31,8 +31,14 @@ Coordinate conversion and saved trail matching happen locally. Only **Search pla
 
 ## Browse and follow a trail
 
-**Map** shows every trail saved in your account with a readable GPX. **Fit trails** frames them together. Tap any line or starting point to see distance, surface, difficulty and access notes. **Trails** lets you search by name or conditions and select a trail even when lines overlap. Close the trail card to return to the full map.
+**Map** shows every trail saved in your account with a readable GPX. **Fit trails** frames them together. Tap a line or starting point to open the trail panel. It appears on the right on wide screens and opens at the bottom on narrow phones. Use **Trails** to choose by name when lines overlap.
 
+![Map with cover, trail statistics, segment profiles and waypoints](map-trail.png)
+
+- The header shows the selected trail and its location. Fieldbook uses the saved cover, then the first waypoint photo if available, then a mountain illustration.
+- Scroll the panel to see total distance, time, difficulty, ascent, descent, high point, drivetrain and clearance, segments, waypoints and notes. A dash means there is no recorded value. Estimated elevations are labeled.
+- Tap a segment to highlight it and zoom to its bounds. Each row shows distance and, when available, elevation change and a small profile. **Show all** restores the full trail. Navigation still follows the whole course.
+- Choose a waypoint to open its photo or edit its details. Use **Edit** in the header to open the trail in Plan. Collapse the panel with the arrow or close it with **×** to return to all saved trails.
 - **Details** opens the trail page. Choose **Drive log & sharing** for drive history, GPX export and link controls.
 - Use **⇄** before starting to swap the start and finish. **Navigate** follows your position and shows the direction of the saved line, approximate distance remaining and distance from the trail. Drag to look around or tap **Recenter** to follow again.
 - Navigation does not record a drive. It ends if you hide the page. The indicator uses the closest part of the track, so overlapping lines, crossings and poor GPS reception can affect progress. Gaps between segments are excluded. There are no road directions or automatic detours. Check conditions and access separately.
@@ -140,7 +146,7 @@ From this directory in a fresh checkout on Linux AMD64 with Git and Docker, run 
 
 ```sh
 sh source/prepare.sh
-docker build -t ghcr.io/9vibes/kunas-fieldbook:0.9.0 source/context
+docker build -t ghcr.io/9vibes/kunas-fieldbook:0.9.1 source/context
 bash source/smoke.sh
 ```
 
