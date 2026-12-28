@@ -341,8 +341,8 @@
 }
 .swatch.grid {
   background:
-    radial-gradient(var(--muted) 0.8px, transparent 1px) center/7px 7px,
-    var(--grid);
+    linear-gradient(35deg, transparent 46%, #fffa 47% 52%, transparent 53%),
+    linear-gradient(115deg, #89b694 38%, #b6d6bb 39% 65%, #72aec9 66%);
 }
 .swatch.street {
   background:

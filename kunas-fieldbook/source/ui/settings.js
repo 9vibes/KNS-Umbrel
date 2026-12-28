@@ -598,7 +598,7 @@ function setupTileSources() {
         const empty = document.createElement("p");
         empty.textContent =
           kind === "base"
-            ? "Local grid, Street and Topo are built in."
+            ? "Protomaps, Street and Topo are built in."
             : "Add a transparent terrain shading layer.";
         box.append(empty);
       }

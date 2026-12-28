@@ -33,7 +33,7 @@ LABEL org.opencontainers.image.source="https://github.com/9vibes/KNS-Umbrel"
 WORKDIR /app/web
 COPY web/package*.json ./
 RUN npm ci --omit=dev --ignore-scripts --no-fund --no-audit && npm cache clean --force
-COPY web/server.js ./
+COPY web/server.js archive.mjs world.pmtiles ./
 COPY web/fieldbook-places/places.bin ./fieldbook-places/places.bin
 COPY --from=terrain /terrain/relief.bin ./fieldbook-terrain/relief.bin
 COPY web/src/lib/server/upload_body_limit.js ./src/lib/server/

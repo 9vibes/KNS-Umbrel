@@ -29,7 +29,10 @@ cp backend/migrations/*.go context/db/migrations/
 cp backend/offroad.test.ts context/web/src/routes/api/v1/garage/
 cp -R fieldbook-terrain context/web/
 cp -R fieldbook-places context/web/
+git -C context apply ../protomaps/server.patch
+cp protomaps/archive.mjs protomaps/world.pmtiles context/
 cp -R leaflet ui context/web/static/
+cp protomaps/protomaps.js protomaps/notices.txt context/web/static/leaflet/
 cp drive.html fieldbook.svg fieldbook.png context/web/static/
 cp Dockerfile boot.mjs context/
 printf '.git\n' >context/.dockerignore

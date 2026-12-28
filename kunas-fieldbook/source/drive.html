@@ -12,6 +12,7 @@
   <link rel="stylesheet" href="/leaflet/leaflet.css" />
   <script src="/leaflet/leaflet.js"></script>
   <script src="/leaflet/rotate.js"></script>
+  <script src="/leaflet/protomaps.js"></script>
   <script src="/ui/compass.js"></script>
   <style>
     * {
@@ -2328,7 +2329,7 @@
       <div class="layerOptions">
         <button type="button" data-layer="grid" aria-pressed="false">
           <i class="swatch grid" aria-hidden="true"></i
-          ><span>Local grid<small>No online tiles</small></span
+          ><span>Protomaps<small id="protoStatus">Local · World overview</small></span
           ><svg
             class=""
             aria-hidden="true"
@@ -2629,7 +2630,7 @@
       trail names stay on TrailSpotr.
     </p>
     <button id="allow" class="primary wide">Use online maps</button
-    ><button class="wide" id="decline">Keep local grid</button>
+    ><button class="wide" id="decline">Use local Protomaps</button>
   </dialog>
   <main hidden>
     <section class="map">
@@ -2642,7 +2643,7 @@
       <div class="badge" id="region">Trail preview</div>
       <div class="tools">
         <select id="geoMode" aria-label="Route map layer">
-          <option value="grid">Local</option>
+          <option value="grid">Protomaps</option>
           <option value="street">Street</option>
           <option value="topo">Topo</option>
         </select>
@@ -3047,7 +3048,7 @@
           <div class="prefList" id="shadeProviders"></div>
           <p class="prefHelp">
             Select a saved source in Map → Layers. Online providers receive the
-            area you view. Local grid keeps all online layers off.
+            area you view. Protomaps uses a local world overview. For detailed roads and trails, place a public Protomaps vector archive at /data/maps/protomaps.pmtiles on the server and reload. All visitors can read this map.
           </p>
           <p role="status" id="providerStatus" class="prefStatus"></p>
         </div>
@@ -4254,7 +4255,11 @@
       if (!map) return;
       tiles.get(map)?.remove();
       tiles.delete(map);
-      if (mode === "grid") return;
+      // Preserve the offline preference of users who previously chose Grid.
+      if (mode === "grid") {
+        tiles.set(map, localProtomaps.layer().addTo(map));
+        return;
+      }
       const base = appSettings.sources.find(mode);
       const shade = appSettings.sources.overlay();
       const topo = mode === "topo";
@@ -4344,7 +4349,7 @@
     };
     function showDetail() {
       if (main.hidden) return;
-      const visible = pref !== "grid" && detailSeg.length;
+      const visible = detailSeg.length > 0;
       $("geo").hidden = !visible;
       canvas.hidden = !!visible;
       if (!visible) {
