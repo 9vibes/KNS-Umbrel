@@ -273,8 +273,8 @@ function setupMapTrail() {
   function journal(item, facts, surfaces) {
     const { r, course } = item,
       meta = activity(r);
-    const notes = [],
-      details = $("mapFacts");
+    const { notes, offroad: spec } = trailDetails(r);
+    const details = $("mapFacts");
     details.replaceChildren();
     function row(key, value) {
       if (value) details.append(el("dt", key), el("dd", value));
@@ -304,40 +304,13 @@ function setupMapTrail() {
       row("Start", coords(start));
       row("Finish", coords(end));
     }
-    let surface = "",
-      clearance = "";
-    for (const [i, line] of trailText(r.description).split(/\r?\n/).entries()) {
-      if (
-        !i &&
-        /^(Imported GPX|Recorded GPS|From drive|Drawn route)$/.test(line)
-      )
-        continue;
-      const road = line.match(
-          /^Segment (\d+) • (Sand|Rock|Mud|Gravel|Mixed|Unknown)$/,
-        ),
-        grade = line.match(
-          /^Difficulty (?:\d+\/10|unknown) • Clearance (unknown|[\d.]+ in)$/,
-        ),
-        access = line.match(
-          /^Access: (.*) • (date unknown|\d{4}-\d{2}-\d{2})$/,
-        );
-      if (road) {
-        if (!surface) surface = road[2];
-        surfaces.set(Number(road[1]), road[2]);
-      } else if (grade) clearance = grade[1];
-      else if (access) {
-        row("Access", access[1] === "unverified" ? "Unverified" : access[1]);
-        if (access[2] !== "date unknown") row("Verified on", access[2]);
-      } else if (!/^Drivetrain: (Unknown|4WD|AWD|2WD|4x4|4x2)$/i.test(line))
-        notes.push(line);
-    }
-    text("trailSurface", surface || "—");
+    if (spec.segment && spec.surface) surfaces.set(spec.segment, spec.surface);
+    row("Access", spec.accessSource || "Unverified");
+    row("Verified on", spec.verifiedOn);
+    text("trailSurface", spec.surface || "Unknown");
     text("mapDrive", facts.drive === "—" ? "Unknown" : facts.drive);
-    text(
-      "mapClearance",
-      clearance === "unknown" ? "Unknown" : clearance || "—",
-    );
-    text("mapNotes", notes.join("\n").trim());
+    text("mapClearance", spec.clearanceIn == null ? "Unknown" : `${spec.clearanceIn} in`);
+    text("mapNotes", notes.trim());
     trailView.renderComments(r, $("mapComments"), $("mapCommentCount"));
     const logs = $("mapLogs");
     logs.replaceChildren();

@@ -26,6 +26,10 @@ function journalFilters(id, render) {
     <label>Difficulty<select name="level">
       <option value="">All levels</option><option value="easy">Easy · 1–3</option><option value="middle">Moderate · 4–6</option><option value="hard">Difficult · 7–10</option><option value="unknown">Unrated</option>
     </select></label>
+    <label>Drivetrain<select name="drivetrain">
+      <option value="">All drivetrains</option><option>4WD</option><option>AWD</option><option>2WD</option><option>Unknown</option>
+    </select></label>
+    <label>Max clearance required (in)<input name="clearance" type="number" min="0" step="any" placeholder="Any"></label>
     <fieldset><legend>Surface</legend><div class="terrainChoices">${terrain.map((v) => '<label><input type="checkbox" name="terrain" value="' + v + '"><span>' + v + "</span></label>").join("")}</div></fieldset>
     <fieldset><legend>Distance (<span class="distanceUnit"></span>)</legend>
       <div class="rangePair"><input type="number" name="min" inputmode="decimal" min="0" step="any" aria-label="Minimum distance" placeholder="Min"><span>–</span><input type="number" name="max" inputmode="decimal" min="0" step="any" aria-label="Maximum distance" placeholder="Max"></div></fieldset>
@@ -66,6 +70,8 @@ function journalFilters(id, render) {
     const q = input.value.trim().toLowerCase(),
       source = values.get("source"),
       level = values.get("level"),
+      drivetrain = values.get("drivetrain"),
+      clearance = values.get("clearance"),
       status = values.get("status"),
       surfaces = values.getAll("terrain");
     const count = [...values.entries()].filter(([, v]) => v).length;
@@ -81,10 +87,10 @@ function journalFilters(id, render) {
     );
     const result = rows.filter((r) => {
       const a = activity(r),
-        info = r.description || "";
+        { source: origin, notes, offroad } = trailDetails(r);
       if (
         q &&
-        ![r.name, info, ...(drives ? a.logs.map((l) => l.text) : [])]
+        ![r.name, origin, notes, ...Object.values(offroad), ...(drives ? a.logs.map((l) => l.text) : [])]
           .join(" ")
           .toLowerCase()
           .includes(q)
@@ -95,7 +101,11 @@ function journalFilters(id, render) {
         source !== (a.drawn ? "drawn" : a.promoted ? "recorded" : "import")
       )
         return false;
-      const grade = Number(info.match(/Difficulty (\d+)\//)?.[1]);
+      const { difficulty: grade, surface: road, clearanceIn } = offroad;
+      const drive = (offroad.drivetrain || "").toUpperCase()
+        .replace(/^4X4$/, "4WD").replace(/^4X2$/, "2WD") || "Unknown";
+      if (drivetrain && drivetrain !== drive) return false;
+      if (clearance && (clearanceIn == null || clearanceIn > Number(clearance))) return false;
       if (
         level &&
         level !==
@@ -108,7 +118,6 @@ function journalFilters(id, render) {
                 : "hard")
       )
         return false;
-      const road = info.match(/Segment \d+ • ([^\n•]+)/)?.[1]?.trim();
       if (
         surfaces.length &&
         !surfaces.includes(terrain.includes(road) ? road : "Unknown")

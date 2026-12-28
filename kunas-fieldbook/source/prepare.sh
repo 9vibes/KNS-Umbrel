@@ -23,6 +23,10 @@ git -C context apply ../routing.patch
 git -C context apply ../ownership.patch
 git -C context apply ../regional-build.patch
 git -C context apply ../public-routing.patch
+git -C context apply ../offroad.patch
+cp -R backend/offroad context/db/
+cp backend/migrations/*.go context/db/migrations/
+cp backend/offroad.test.ts context/web/src/routes/api/v1/garage/
 cp -R fieldbook-terrain context/web/
 cp -R fieldbook-places context/web/
 cp -R leaflet ui context/web/static/

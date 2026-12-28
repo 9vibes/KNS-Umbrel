@@ -243,3 +243,11 @@ bash source/smoke.sh
 ```
 
 The [build workflow](../.github/workflows/fieldbook.yml) checks terrain access, in-place GPX edits, stale saves, elevation calculations, startup, private GPX import, photo GPS, waypoint icons, edits and deletions, GPX overrides, covers, comments, retries and restart before publishing. Store installs pull the image pinned in docker-compose.yml.
+
+## TrailSpotr releases and recovery
+
+Develop on `development`. Push the tested commit to `master` by fast-forward only. Development runs the package and upgrade checks but cannot publish an image or update the store. On master, the release workflow calculates the next patch version from the manifest, builds and tests the candidate, verifies the registry digest, and commits both image pins, the manifest and build example together. For a minor release or custom notes, add `kunas-fieldbook/next-release.txt` with the next version on line one and notes below. The release commit removes the file. Fast-forward development to the release commit before the next change. Never force-push if another change lands during the build.
+
+Before upgrading, finish syncing queued drives and stop TrailSpotr. Back up the **entire** app data directory including `keys.json`, `records`, media, uploads, search and routing data together. Keep this backup private. GPX export alone cannot restore an account or its photos. Verify the backup on an isolated instance before upgrading. After upgrade, sign in and compare trail counts, GPX downloads, photos and specifications with the originals.
+
+To roll back, stop the new version, retain its data separately, restore the untouched pre-upgrade backup to a clean data directory with original permissions and run the matching older image. Do not point an old image at a migrated database. Changes since backup must be reconciled separately. CI exercises this on disposable volumes with the pinned 0.15.2 image, not on your installed data.

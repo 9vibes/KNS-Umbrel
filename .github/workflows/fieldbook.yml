@@ -1,7 +1,7 @@
 name: TrailSpotr for Umbrel
 on:
   push:
-    branches: [master]
+    branches: [master, development]
     paths: ['kunas-fieldbook/source/**', 'kunas-fieldbook/release.py', 'kunas-fieldbook/next-release.txt', '.github/workflows/fieldbook.yml']
 concurrency:
   group: trailspotr-release
@@ -40,6 +40,9 @@ jobs:
         run: node kunas-fieldbook/source/uploads.test.cjs
       - name: Check segment heights, gaps and map cursor positions
         run: node kunas-fieldbook/source/elevation.test.cjs
+      - name: Check structured trail editing and offline sync
+        working-directory: kunas-fieldbook/source
+        run: node --test offroad-client.test.cjs
       - run: sh kunas-fieldbook/source/prepare.sh
       - name: Check regional build limits and trail time estimates
         run: node kunas-fieldbook/source/routing-time.test.mjs
@@ -59,12 +62,16 @@ jobs:
           cache-to: type=gha,mode=min,scope=fieldbook
       - name: Check startup, GPX edits, terrain, photos, waypoints, retries and restart
         run: bash kunas-fieldbook/source/smoke.sh
+      - name: Upgrade 0.15.2 data, restart and restore the backup
+        run: bash kunas-fieldbook/source/upgrade-smoke.sh
       - uses: docker/login-action@v3
+        if: github.ref == 'refs/heads/master'
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
       - id: push
+        if: github.ref == 'refs/heads/master'
         shell: bash
         run: |
           set -euo pipefail
@@ -74,6 +81,7 @@ jobs:
           docker buildx imagetools inspect "$IMAGE" | grep -E "^Digest: +${digest}$"
           echo "digest=$digest" >> "$GITHUB_OUTPUT"
   publish:
+    if: github.ref == 'refs/heads/master'
     needs: package
     runs-on: ubuntu-latest
     permissions:

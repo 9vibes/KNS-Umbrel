@@ -16,6 +16,82 @@ function storeTrailText(value) {
     .replaceAll(">", "&gt;");
 }
 
+// The whole object is authoritative, including omitted fields. Only old
+// records without one need the description parser. Never parse edited notes.
+function trailDetails(r) {
+  const lines = trailText(r.description).split(/\r?\n/);
+  const source = /^(Imported GPX|Recorded GPS|From drive|Drawn route)$/.test(lines[0])
+    ? lines.shift() : "";
+  if (r.offroad && typeof r.offroad === "object")
+    return { source, notes: lines.join("\n"), offroad: r.offroad };
+
+  const offroad = {}, notes = [];
+  for (const line of lines) {
+    const road = line.match(/^Segment ([1-9]\d*) • (Sand|Rock|Mud|Gravel|Mixed|Unknown)$/);
+    const grade = line.match(
+      /^Difficulty (?:(10|[1-9])\/10|unknown) • Clearance (unknown|(?:\d+(?:\.\d+)?|\.\d+) in)$/,
+    );
+    const drive = line.match(/^Drivetrain:\s*(Unknown|4WD|AWD|2WD|4x4|4x2)$/i);
+    const access = line.match(/^Access: (.*) • (date unknown|\d{4}-\d{2}-\d{2})$/);
+    if (road) {
+      offroad.segment = Number(road[1]);
+      offroad.surface = road[2] === "Unknown" ? null : road[2];
+    } else if (grade) {
+      offroad.difficulty = Number(grade[1]) || null;
+      offroad.clearanceIn = grade[2] === "unknown" ? null : parseFloat(grade[2]);
+    } else if (drive) {
+      offroad.drivetrain = /^unknown$/i.test(drive[1]) ? null : drive[1].toUpperCase();
+    } else if (access) {
+      offroad.accessSource = access[1] === "unverified" ? null : access[1];
+      offroad.verifiedOn = access[2] === "date unknown" ? null : access[2];
+    } else {
+      const score = line.match(/^Difficulty\s+(10|[1-9])\s*\/\s*10$/i);
+      if (score) offroad.difficulty = Number(score[1]);
+      else notes.push(line);
+    }
+  }
+  return { source, notes: notes.join("\n"), offroad };
+}
+
+function offroadFields(score, clearance, drive, road, segment, source, verified) {
+  return {
+    difficulty: score ? Number(score) : null,
+    clearanceIn: clearance === "" ? null : Number(clearance),
+    drivetrain: drive && drive !== "Unknown" ? drive : null,
+    surface: road && road !== "Unknown" ? road : null,
+    segment: segment ? Number(segment) : null,
+    accessSource: source || null,
+    verifiedOn: verified || null,
+  };
+}
+
+// Keep existing nonstandard values selectable, without injecting HTML.
+function selectSpec(id, value) {
+  const control = $(id);
+  for (const option of [...control.options])
+    if (option.dataset.extra) option.remove();
+  control.value = value || "Unknown";
+  if (value && !control.value) {
+    const option = new Option(value, value);
+    option.dataset.extra = "1";
+    control.add(option);
+    control.value = value;
+  }
+}
+
+function trailConditions(r) {
+  const { source, notes, offroad: s } = trailDetails(r);
+  return [
+    source,
+    [s.segment && `Segment ${s.segment}`, s.surface].filter(Boolean).join(" • "),
+    [s.difficulty && `Difficulty ${s.difficulty}/10`,
+      s.clearanceIn != null && `Clearance ${s.clearanceIn} in`].filter(Boolean).join(" • "),
+    s.drivetrain && `Drivetrain: ${s.drivetrain}`,
+    `Access: ${s.accessSource || "unverified"} • ${s.verifiedOn || "date unknown"}`,
+    notes,
+  ].filter(Boolean).join("\n");
+}
+
 function setupTrailPage() {
   let generation = 0,
     current = null,
@@ -580,26 +656,21 @@ function setupTrailPage() {
     const label =
       r.location?.trim() ||
       (knownStart ? r.lat.toFixed(5) + ", " + r.lon.toFixed(5) : "");
-    const notes = r.description || "";
-    const score = Number(
-      notes.match(/^Difficulty\s+(10|[1-9])\s*\/\s*10\b/im)?.[1],
-    );
+    const spec = trailDetails(r).offroad;
+    const { difficulty: score, drivetrain } = spec;
     const grade = score
       ? score <= 3
         ? "easy"
         : score <= 6
           ? "moderate"
           : "difficult"
-      : r.difficulty;
+      : r.offroad || "difficulty" in spec ? "" : r.difficulty;
     const rating = {
       easy: "Easy",
       moderate: "Moderate",
       difficult: "Difficult",
     }[grade];
-    const drive =
-      notes
-        .match(/^Drivetrain:[ \t]*(4WD|AWD|2WD|4x4|4x2)\b/im)?.[1]
-        .toUpperCase() || "—";
+    const drive = drivetrain || "—";
     return {
       label,
       grade: rating ? grade : "",
@@ -731,7 +802,7 @@ function setupTrailPage() {
     } else fieldbookSession.image(coverImg);
     text(
       "trailNotes",
-      trailText(r.description) || "No trail conditions recorded.",
+      trailConditions(r) || "No trail conditions recorded.",
     );
     renderComments(r, $("commentList"), $("commentCount"));
     if (pins) renderPoints();

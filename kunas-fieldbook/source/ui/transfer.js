@@ -297,8 +297,8 @@ function setupTrailTransfer() {
           "trail/form",
           {
             name: Array.from(clean(name)).slice(0, 100).join(""),
-            description:
-              "Imported GPX\nSegment 1 • Unknown\nDifficulty unknown • Clearance unknown\nDrivetrain: Unknown\nAccess: unverified • date unknown",
+            description: "Imported GPX",
+            offroad: JSON.stringify({ segment: 1 }),
             public: "false",
             gpx: {
               bytes: bytes.buffer.slice(

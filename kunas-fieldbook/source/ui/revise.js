@@ -105,8 +105,11 @@ function setupPlanEdit() {
     <label>Difficulty (1–10)<input id="editDifficulty" type="number" inputmode="numeric" min="1" max="10" placeholder="Unrated"/></label>
     <label>Drivetrain<select id="editDrive"></select></label>
     <label>Surface<select id="editSurface"></select></label>
-    <label>Clearance (in)<input id="editClearance" type="number" min="0" step="0.1" placeholder="Unknown"/></label>
+    <label>Clearance (in)<input id="editClearance" type="number" min="0" step="any" placeholder="Unknown"/></label>
+    <label>Segment<input id="editSpecSegment" type="number" min="1" placeholder="Unknown"/></label>
+    <label>Verified on<input id="editVerified" type="date"/></label>
    </div>
+   <label>Access source<input id="editAccess" maxlength="120" placeholder="Unverified"/></label>
    <label>Trail notes<textarea id="editNotes" rows="2" placeholder="Conditions and access"></textarea></label>
    <button id="saveOriginal" class="link">Download current GPX</button>
  </div>
@@ -133,9 +136,12 @@ function setupPlanEdit() {
     "editDrive",
     "editSurface",
     "editClearance",
+    "editSpecSegment",
+    "editAccess",
+    "editVerified",
     "editNotes",
   ];
-  const values = () => fields.map((id) => $(id).value.trim());
+  const values = () => fields.map((id) => id === "editNotes" ? $(id).value : $(id).value.trim());
   const changed = () =>
     ctx && (ctx.undo.length || JSON.stringify(values()) !== ctx.before);
   const sources = (r) =>
@@ -195,45 +201,22 @@ function setupPlanEdit() {
         throw Error("Can't open the GPX. Reconnect to Umbrel and try again.");
       const track = editableTrack(await parsed.original.text());
       if (!live()) return;
-      const info = trailText(r.description).split(/\r?\n/);
-      const source = /^(Drawn route|Recorded GPS|From drive|Imported GPX)/.test(
-        info[0],
-      )
-        ? info.shift()
-        : null;
-      const notes = [],
-        meta = {};
-      for (const row of info) {
-        const seg = row.match(
-          /^Segment (\d+) • (Sand|Rock|Mud|Gravel|Mixed|Unknown)$/,
-        );
-        const grade = row.match(
-          /^Difficulty (\d+\/10|unknown) • Clearance (unknown|[\d.]+ in)$/,
-        );
-        const drivetrain = row.match(/^Drivetrain: (Unknown|4WD|AWD|2WD)$/);
-        if (seg) {
-          meta.seg = seg[1];
-          meta.road = seg[2];
-        } else if (grade) {
-          meta.score = parseInt(grade[1]) || "";
-          meta.clear = grade[2].split(" ")[0];
-        } else if (drivetrain) meta.drive = drivetrain[1];
-        else notes.push(row);
-      }
+      const { source, notes, offroad: spec } = trailDetails(r);
       $("editName").value = r.name;
-      $("editDifficulty").value = meta.score || "";
-      $("editClearance").value =
-        meta.clear === "unknown" ? "" : meta.clear || "";
-      $("editDrive").value = meta.drive || "Unknown";
-      $("editSurface").value = meta.road || "Unknown";
-      $("editNotes").value = notes.join("\n");
+      $("editDifficulty").value = spec.difficulty ?? "";
+      $("editClearance").value = spec.clearanceIn ?? "";
+      $("editSpecSegment").value = spec.segment ?? "";
+      $("editAccess").value = spec.accessSource ?? "";
+      $("editVerified").value = spec.verifiedOn ?? "";
+      selectSpec("editDrive", spec.drivetrain);
+      selectSpec("editSurface", spec.surface);
+      $("editNotes").value = notes;
       const orig = JSON.stringify(values());
       ctx = {
         actor,
         r,
         base: r,
         source,
-        seg: meta.seg || 1,
         before: orig,
         raw: parsed,
         track,
@@ -630,27 +613,18 @@ function setupPlanEdit() {
     }
     const edit = ctx,
       { base, actor } = edit;
-    const [name, score, drive, surfaceType, clearance, notes] = values();
-    const original = JSON.parse(edit.before);
-    const description = original.slice(1).every((v, i) => v === values()[i + 1])
+    const [name, score, drive, road, clearance, segment, access, verified, notes] = values();
+    const offroad = offroadFields(score, clearance, drive, road, segment, access, verified);
+    const description = base.offroad && notes === JSON.parse(edit.before).at(-1)
       ? base.description
-      : [
-          edit.source || "Imported GPX",
-          "Segment " + edit.seg + " • " + surfaceType,
-          "Difficulty " +
-            (score ? score + "/10" : "unknown") +
-            " • Clearance " +
-            (clearance ? clearance + " in" : "unknown"),
-          "Drivetrain: " + drive,
-          storeTrailText(notes),
-        ]
-          .filter(Boolean)
-          .join("\n");
+      : [edit.source, storeTrailText(notes)].filter(Boolean).join("\n");
     const args = {
       kind: "trailEdit",
       trail: base.id,
       name,
       description,
+      offroad: JSON.stringify(offroad),
+      baseOffroad: JSON.stringify(trailDetails(base).offroad),
       baseName: base.name,
       baseDescription: base.description,
       baseGpx: base.gpx,
@@ -701,6 +675,8 @@ function setupPlanEdit() {
         !saved ||
         saved.name !== name ||
         saved.description !== description ||
+        !saved.offroad ||
+        Object.keys(offroad).some((key) => (saved.offroad[key] ?? null) !== offroad[key]) ||
         (args.gpx && base.gpx === saved.gpx)
       )
         throw Error("Saved. Reload TrailSpotr to see the updated trail.");

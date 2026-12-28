@@ -2684,7 +2684,7 @@
                 <option>Mud</option>
                 <option>Gravel</option>
                 <option>Mixed</option>
-                <option>Unknown</option>
+                <option selected>Unknown</option>
               </select></label
             ><label>Segment<select id="segment"></select></label>
             <label
@@ -2699,7 +2699,7 @@
                 id="clear"
                 type="number"
                 min="0"
-                step=".1"
+                step="any"
                 placeholder="Unknown"
             /></label>
           </div>
@@ -3974,7 +3974,7 @@
         return showPage("planner");
       }
       $("summary").textContent =
-        trailText(route.description) || "No conditions recorded.";
+        trailConditions(route) || "No conditions recorded.";
       $("full").href = "#map";
       $("full").textContent = "Full map";
       $("full").onclick = (e) => {
@@ -5584,11 +5584,13 @@
           ? (guide.name + " · " + title.slice(-10)).slice(0, 100)
           : title;
         if (guide) {
-          $("drive").value =
-            guide.description?.match(/Drivetrain: (4WD|2WD|AWD)/)?.[1] ||
-            "Unknown";
-          $("score").value =
-            guide.description?.match(/Difficulty (\d+)\//)?.[1] || "";
+          const spec = trailDetails(guide).offroad;
+          selectSpec("drive", spec.drivetrain);
+          selectSpec("surface", spec.surface);
+          $("score").value = spec.difficulty ?? "";
+          $("clear").value = spec.clearanceIn ?? "";
+          $("source").value = spec.accessSource ?? "";
+          $("verified").value = spec.verifiedOn ?? "";
         }
       }
       track = prepared = file;
@@ -6386,22 +6388,14 @@
         $("segment").value = seg;
         selectPart($("segment").selectedIndex);
         const capture = captured.get(track);
-        const description = [
-          capture?.source || "Imported GPX",
-          "Segment " + seg + " • " + val("surface"),
-          "Difficulty " +
-            (val("score") ? val("score") + "/10" : "unknown") +
-            " • Clearance " +
-            (val("clear") ? val("clear") + " in" : "unknown"),
-          "Drivetrain: " + val("drive"),
-          "Access: " +
-            (val("source") || "unverified") +
-            " • " +
-            (val("verified") || "date unknown"),
-        ].join("\n");
+        const offroad = offroadFields(
+          val("score"), val("clear"), val("drive"), val("surface"),
+          seg, val("source"), val("verified"),
+        );
         await enqueue("trail/form", {
           name: val("title"),
-          description,
+          description: capture?.source || "Imported GPX",
+          offroad: JSON.stringify(offroad),
           public: "false",
           ...(capture?.source === "Recorded GPS" ? { date: capture.day } : {}),
           gpx: track,

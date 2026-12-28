@@ -1,0 +1,155 @@
+diff --git a/db/main.go b/db/main.go
+index 668b80a..5cbf85e 100644
+--- a/db/main.go
++++ b/db/main.go
+@@ -21,6 +21,7 @@ import (
+ 	"pocketbase/commands"
+ 	"pocketbase/federation"
+ 	"pocketbase/hooks"
++	"pocketbase/offroad"
+ 	"pocketbase/pluginsystem"
+ 	"pocketbase/routes"
+ 	"pocketbase/services/regions"
+@@ -223,6 +224,7 @@ func setupEventHandlers(app *pocketbase.PocketBase, client meilisearch.ServiceMa
+ 	app.OnRecordUpdateRequest("user_subcategory_preferences").BindFunc(hooks.ValidateUserSubcategoryPreferenceHandler())
+ 
+ 	hooks.BindUploadReceipts(app)
++	offroad.Bind(app)
+ 	app.OnRecordCreateRequest("trails", "lists").BindFunc(hooks.PreserveLocalObjectSyncState())
+ 	app.OnRecordUpdateRequest("trails", "lists").BindFunc(hooks.PreserveLocalObjectSyncState())
+ 	app.OnRecordCreateRequest("trails").BindFunc(hooks.ValidateTrailSubcategoryHandler())
+diff --git a/web/src/lib/models/api/trail_schema.ts b/web/src/lib/models/api/trail_schema.ts
+index 11401ea..2053151 100644
+--- a/web/src/lib/models/api/trail_schema.ts
++++ b/web/src/lib/models/api/trail_schema.ts
+@@ -10,6 +10,16 @@ const Difficulty = z.preprocess(
+     z.enum(["easy", "moderate", "difficult"]).optional(),
+ );
+ 
++export const OffroadSchema = z.strictObject({
++    difficulty: z.number().int().min(1).max(10).nullish(),
++    clearanceIn: z.number().nonnegative().nullish(),
++    drivetrain: z.enum(["2WD", "4WD", "AWD"]).nullish(),
++    surface: z.enum(["Sand", "Rock", "Mud", "Gravel", "Mixed"]).nullish(),
++    segment: z.number().int().positive().nullish(),
++    accessSource: z.string().trim().max(120).nullish(),
++    verifiedOn: z.iso.date().nullish(),
++});
++
+ const TrailCreateSchema = z.object({
+     id: z.string().length(15).optional(),
+     name: z.string().min(1, "required"),
+@@ -20,6 +30,7 @@ const TrailCreateSchema = z.object({
+     completed: z.boolean(),
+     completed_at: z.string().optional().refine((val) => !val || !isNaN(Date.parse(val)), "invalid-date"),
+     difficulty: Difficulty,
++    offroad: OffroadSchema.optional(),
+     lat: z.number().min(-90).max(90).optional(),
+     lon: z.number().min(-180).max(180).optional(),
+     distance: z.coerce.number().nonnegative().optional(),
+@@ -52,6 +63,7 @@ const TrailUpdateSchema = z.object({
+     completed: z.boolean().optional(),
+     completed_at: z.string().optional().refine((val) => !val || !isNaN(Date.parse(val)), "invalid-date"),
+     difficulty: Difficulty,
++    offroad: OffroadSchema.optional(),
+     lat: z.number().min(-90).max(90).optional(),
+     lon: z.number().min(-180).max(180).optional(),
+     distance: z.coerce.number().nonnegative().optional(),
+diff --git a/web/src/lib/models/trail.ts b/web/src/lib/models/trail.ts
+index 74408d3..7ad5b94 100644
+--- a/web/src/lib/models/trail.ts
++++ b/web/src/lib/models/trail.ts
+@@ -20,6 +20,15 @@ const defaultTrailDuplicateOptions: TrailDuplicateOptions = {
+ };
+ 
+ class Trail {
++    offroad?: {
++        difficulty?: number | null;
++        clearanceIn?: number | null;
++        drivetrain?: "2WD" | "4WD" | "AWD" | null;
++        surface?: "Sand" | "Rock" | "Mud" | "Gravel" | "Mixed" | null;
++        segment?: number | null;
++        accessSource?: string | null;
++        verifiedOn?: string | null;
++    };
+     id?: string;
+     name: string;
+     location?: string;
+diff --git a/web/src/routes/api/v1/garage/+server.ts b/web/src/routes/api/v1/garage/+server.ts
+index 3ae3740..43fc319 100644
+--- a/web/src/routes/api/v1/garage/+server.ts
++++ b/web/src/routes/api/v1/garage/+server.ts
+@@ -16,7 +16,7 @@ export const GET: RequestHandler = async ({ locals }) => {
+       .getFullList({
+         filter,
+         sort: "-created",
+-        fields: "id,author,name,gpx,description,public,photos,thumbnail,created,date,distance,elevation_gain,location,lat,lon,duration,difficulty",
++        fields: "id,author,name,gpx,description,public,photos,thumbnail,created,date,distance,elevation_gain,location,lat,lon,duration,difficulty,offroad",
+       }),
+     pb
+       .collection("summit_logs")
+diff --git a/web/src/routes/api/v1/garage/[id]/+server.ts b/web/src/routes/api/v1/garage/[id]/+server.ts
+index b2e09cf..7e72219 100644
+--- a/web/src/routes/api/v1/garage/[id]/+server.ts
++++ b/web/src/routes/api/v1/garage/[id]/+server.ts
+@@ -1,9 +1,16 @@
++import { OffroadSchema } from '#lib/models/api/trail_schema.ts';
+ import { isDrive, pendingCopy, promoteDrive } from "../drives";
+ import type { RecordModel } from 'pocketbase';
+ import { json, type RequestHandler } from '@sveltejs/kit';
+ import { icons } from '#lib/util/icon_util.ts';
+ import { handleError } from '#lib/util/api_util.ts';
+ 
++// Canonical schema order; explicit nulls and missing fields both mean unknown.
++function specs(raw: unknown) {
++    const data = OffroadSchema.parse(typeof raw === 'string' ? JSON.parse(raw) : raw);
++    return JSON.stringify(data, (_key, value) => value ?? undefined);
++}
++
+ const waypointIcons = new Set<string>(icons);
+ const fail = (message: string, status = 400) => json({ message }, { status });
+ const receipt = (id: string) => json({ id }, { headers: { 'Cache-Control': 'private, no-store' } });
+@@ -19,7 +26,7 @@ export const PUT: RequestHandler = async (event) => {
+     if (!/^[A-Za-z0-9]{15}$/.test(trail) || !/^[a-f0-9]{32}$/.test(key)) return fail('invalid_request');
+     const { pb } = locals;
+     try {
+-        const route = await pb.collection('trails').getOne(trail, { fields: 'id,author,photos,thumbnail,gpx,name,description,difficulty,location' });
++        const route = await pb.collection('trails').getOne(trail, { fields: 'id,author,photos,thumbnail,gpx,name,description,difficulty,location,offroad' });
+         if (route.author !== actor) return fail('Not found', 404);
+         const input = await request.formData();
+         if (input.get('author') !== actor || input.get('trail') !== trail) return fail('wrong_driver', 403);
+@@ -43,15 +50,19 @@ export const PUT: RequestHandler = async (event) => {
+             // the line is only possible on a separately promoted trail.
+             if (description === pendingCopy || isDrive(route) !== isDrive({description, gpx: route.gpx}) ||
+                 (file && isDrive(route))) return fail('invalid_recording_edit', 409);
+-            const done = (r: RecordModel) => json({ id: r.id, gpx: r.gpx }, { headers: { 'Cache-Control': 'private, no-store' } });
++            const current = specs(route.offroad ?? {});
++            const next = input.has('offroad') ? specs(input.get('offroad')) : current;
++            const done = (r: RecordModel) => json({ id: r.id, gpx: r.gpx, offroad: r.offroad }, { headers: { 'Cache-Control': 'private, no-store' } });
+             const prefix = 'fb' + key;
+-            if (name === route.name && description === lines(route.description) &&
++            if (next === current && name === route.name && description === lines(route.description) &&
+                 (!file || route.gpx?.startsWith(prefix + '_'))) return done(route);
+-            if (route.name !== input.get('baseName') || lines(route.description) !== lines(input.get('baseDescription')) ||
++            if ((input.has('baseOffroad') && specs(input.get('baseOffroad')) !== current) ||
++                route.name !== input.get('baseName') || lines(route.description) !== lines(input.get('baseDescription')) ||
+                 route.gpx !== input.get('baseGpx')) return fail('trail_changed', 409);
+             const changes = new FormData();
+             changes.set('name', name);
+             changes.set('description', description);
++            if (input.has('offroad')) changes.set('offroad', next);
+             if (file instanceof File) {
+                 const hidden = await pb.collection('fieldbook_gpx_skips').getFullList({
+                     filter: pb.filter('trail = {:trail}', { trail }), fields: 'source'
+diff --git a/web/src/routes/api/v1/garage/drives.ts b/web/src/routes/api/v1/garage/drives.ts
+index 3c3d9a1..d463f2c 100644
+--- a/web/src/routes/api/v1/garage/drives.ts
++++ b/web/src/routes/api/v1/garage/drives.ts
+@@ -94,6 +94,7 @@ export async function promoteDrive(event: RequestEvent, drive: RecordModel) {
+     await pins.create(data);
+   }
+   await trails.update(id, {
++    offroad: drive.offroad ?? {},
+     description: drive.description.replace(/^Recorded GPS/, "From drive"),
+   });
+   return id;
