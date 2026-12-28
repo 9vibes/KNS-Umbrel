@@ -238,7 +238,7 @@ From this directory in a fresh checkout on Linux AMD64 with Git and Docker, run 
 
 ```sh
 sh source/prepare.sh
-docker build -t ghcr.io/9vibes/kunas-fieldbook:0.15.1 source/context
+docker build -t ghcr.io/9vibes/kunas-fieldbook:0.15.2 source/context
 bash source/smoke.sh
 ```
 

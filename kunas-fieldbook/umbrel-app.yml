@@ -3,7 +3,7 @@ id: kunas-fieldbook
 name: TrailSpotr
 tagline: Map, plan and record private off-road trails
 category: productivity
-version: "0.15.1"
+version: "0.15.2"
 port: 28117
 storage:
   dataRoot: data
@@ -59,10 +59,8 @@ gallery:
   - https://raw.githubusercontent.com/9vibes/KNS-Umbrel/master/kunas-fieldbook/trail-data.png
   - https://raw.githubusercontent.com/9vibes/KNS-Umbrel/master/kunas-fieldbook/setup.png
 releaseNotes: >-
-  Settings → Routing now labels the default server LOCAL. Choose Public
-  server to use the prefilled Valhalla address or enter your own. Select
-  Use server to activate it. Public routing never falls back to LOCAL if
-  the provider is unavailable. Switch back to LOCAL to use saved regions.
+  TrailSpotr now checks the built image before publishing an Umbrel update.
+  Both startup and server containers use the same verified image.
 dependencies: []
 path: ""
 defaultUsername: ""
