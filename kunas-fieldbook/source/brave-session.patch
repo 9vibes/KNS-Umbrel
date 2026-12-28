@@ -1,0 +1,99 @@
+diff --git a/web/src/hooks.server.ts b/web/src/hooks.server.ts
+index c192d7e..4da76ba 100644
+--- a/web/src/hooks.server.ts
++++ b/web/src/hooks.server.ts
+@@ -116,6 +116,25 @@ const auth: Handle = async ({ event, resolve }) => {
+   const signingIn = event.request.method === "POST" && url.pathname === "/api/v1/auth/login";
+   let receivedSession = false;
+-  // Handle API token based auth for API requests
+-  if (event.request.headers.has("Authorization") && url.pathname.startsWith("/api")) {
++  // A mobile browser may decline the login cookie. Only Fieldbook's private
++  // API calls accept the in-memory credential. Never substitute a cookie
++  // identity if this explicit credential is missing, expired or rejected.
++  const tabToken = event.request.headers.get("X-Fieldbook-Session");
++  const tabRequest = tabToken !== null;
++  if (tabRequest) {
++    const invalid = () => Response.json({ message: "Session expired" }, {
++      status: 401, headers: { "Cache-Control": "private, no-store" }
++    });
++    if (!/^\/api\/v1\/(?:garage|terrain|files|settings|user\/[a-zA-Z0-9]{15}|trail-link-share|trail\/form|summit-log\/form)(?:\/|$)/.test(url.pathname)
++        || !tabToken || tabToken.length > 4096 || !/^[A-Za-z0-9_.-]+$/.test(tabToken)) return invalid();
++    pb.authStore.save(tabToken, null);
++    if (!pb.authStore.isValid) return invalid();
++    try {
++      await pb.collection("users").authRefresh({ requestKey: null, signal });
++      if (!pb.authStore.record?.id) return invalid();
++    } catch (e) {
++      if (e instanceof ClientResponseError && (e.status === 401 || e.status === 403)) return invalid();
++      return backendUnavailable(url);
++    }
++  } else if (event.request.headers.has("Authorization") && url.pathname.startsWith("/api")) {
+     const authHeader = event.request.headers.get("Authorization") as string;
+     const apiToken = authHeader.replace("Bearer ", "");
+@@ -158,5 +177,5 @@ const auth: Handle = async ({ event, resolve }) => {
+
+   const secure = publicOrigin(event.url).startsWith("https:")
+-  let meiliCookie = event.cookies.get('fieldbook_search');
++  let meiliCookie = tabRequest ? undefined : event.cookies.get('fieldbook_search');
+   let meilisearchToken: string | undefined = undefined;
+   const currentUserId = pb.authStore.record?.id || 'public';
+@@ -171,5 +190,6 @@ const auth: Handle = async ({ event, resolve }) => {
+   }
+
+-  if (!meilisearchToken) {
++  // None of the tab endpoints use the search client. Avoid issuing an unrelated search cookie.
++  if (!tabRequest && !meilisearchToken) {
+     try {
+       const tokenResponse = await pb.send("/search/token", { method: "GET", fetch: backendFetch, requestKey: null, signal });
+@@ -209,5 +229,5 @@ const auth: Handle = async ({ event, resolve }) => {
+   try {
+     // get an up-to-date auth store state by verifying and refreshing the loaded auth model (if any)
+-    if (pb.authStore.isValid) {
++    if (!tabRequest && pb.authStore.isValid) {
+       await pb.collection('users').authRefresh({ requestKey: null, signal })
+     }
+@@ -261,6 +281,19 @@ const auth: Handle = async ({ event, resolve }) => {
+   }
+
++  const tabAccount = tabRequest ? pb.authStore.record?.id : undefined;
+   const response = await resolve(event)
+
++  if (tabAccount) {
++    response.headers.set("Cache-Control", "private, no-store");
++    response.headers.set("X-Fieldbook-Account", tabAccount);
++    // Email and password changes can replace the authenticated session.
++    if (response.ok && event.request.method === "POST" &&
++        (url.pathname === "/api/v1/user/" + tabAccount || url.pathname === "/api/v1/user/" + tabAccount + "/email") &&
++        pb.authStore.record?.id === tabAccount && pb.authStore.token) {
++      response.headers.set("X-Fieldbook-Session", pb.authStore.token);
++    }
++    return response;
++  }
++
+   // A delayed guest response (e.g. another tab opening Home) must never
+   // send an expiry cookie that erases a concurrent successful login.
+diff --git a/web/src/routes/api/v1/auth/login/+server.ts b/web/src/routes/api/v1/auth/login/+server.ts
+index f8d6877..8501932 100644
+--- a/web/src/routes/api/v1/auth/login/+server.ts
++++ b/web/src/routes/api/v1/auth/login/+server.ts
+@@ -60,5 +60,5 @@ export async function POST(event: RequestEvent) {
+             event.cookies.delete("fieldbook_session", { path: "/", secure: event.url.protocol === "https:" });
+         }
+-        return Response.json(r);
++        return Response.json(r, { headers: { "Cache-Control": "private, no-store" } });
+     } catch (e: any) {
+         return handleError(e);
+diff --git a/web/src/routes/api/v1/garage/drives.ts b/web/src/routes/api/v1/garage/drives.ts
+index 92a57c1..3c3d9a1 100644
+--- a/web/src/routes/api/v1/garage/drives.ts
++++ b/web/src/routes/api/v1/garage/drives.ts
+@@ -39,4 +39,9 @@ export async function promoteDrive(event: RequestEvent, drive: RecordModel) {
+         "/" +
+         encodeURIComponent(name),
++      // SvelteKit forwards cookies for this internal read, but not custom
++      // headers. Keep a tab's verified identity for the file permission check.
++      event.request.headers.has("X-Fieldbook-Session")
++        ? { headers: { "X-Fieldbook-Session": pb.authStore.token }, redirect: "error" }
++        : undefined,
+     );
+     if (!response.ok) throw Error("Could not copy drive attachment");

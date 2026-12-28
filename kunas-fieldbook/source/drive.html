@@ -925,6 +925,13 @@
     .bottom .link {
       flex: none;
     }
+    #tabNotice,
+    #tabProfile {
+      margin: 16px 0 0;
+      font-size: 0.875rem;
+      line-height: 1.5;
+      color: var(--muted);
+    }
     #trailPage #exportTrack {
       border-radius: 20px;
       color: inherit;
@@ -1324,6 +1331,7 @@
   <link rel="stylesheet" href="/ui/settings.css" />
   <script src="/ui/fflate.js"></script>
   <script src="/ui/transfer.js"></script>
+  <script src="/ui/session.js"></script>
   <script src="/ui/settings.js"></script>
   <header>
     <div class="brand">
@@ -1529,6 +1537,10 @@
         </div>
       </div>
       <p id="syncHome" role="status"></p>
+      <p id="tabNotice" role="status" hidden>
+        Signed in for this tab. You’ll need to sign in again if you reload or
+        close it.
+      </p>
     </div>
   </section>
   <section class="screen" id="trailsPage" hidden>
@@ -3041,6 +3053,10 @@
       <small>Signed in as</small>
       <h2 id="driver"></h2>
       <p id="driverEmail"></p>
+      <p id="tabProfile" hidden>
+        Session cookies are unavailable. This sign-in lasts until you reload or
+        close the tab.
+      </p>
       <div class="stats">
         <div><small>Trails</small><b id="routeCount"></b></div>
         <div><small>Drives</small><b id="driveCount"></b></div>
@@ -3654,13 +3670,18 @@
       $("profileSignIn").onclick =
       $("logout").onclick =
         () => {
-          for (const name of ["fieldbook_auth", "fieldbook_search"])
-            document.cookie = name + "=; Path=/; Max-Age=0; SameSite=Lax";
+          fieldbookSession.clear();
+          try {
+            for (const name of ["fieldbook_auth", "fieldbook_search"])
+              document.cookie = name + "=; Path=/; Max-Age=0; SameSite=Lax";
+          } catch {
+            // Browsers that deny cookies can deny deleting them too.
+          }
           location.replace("/drive.html");
         };
     $("exitPhoto").onclick = () => $("picture").close();
     $("picture").onclose = () => {
-      $("large").removeAttribute("src");
+      fieldbookSession.image($("large"));
       $("editShownPoint").hidden = true;
       $("editShownPoint").onclick = null;
     };
@@ -3682,15 +3703,17 @@
         timer = setTimeout(() => controller.abort(), 30000);
         signal = controller.signal;
       }
-      const res = await fetch(api + path, {
-        method,
-        headers,
-        body,
-        cache: "no-store",
-        credentials: "same-origin",
-        redirect: signingIn ? "manual" : "follow",
-        signal,
-      }).finally(() => clearTimeout(timer));
+      const res = await fieldbookSession
+        .fetch(api + path, {
+          method,
+          headers,
+          body,
+          cache: "no-store",
+          credentials: "same-origin",
+          redirect: signingIn ? "manual" : "follow",
+          signal,
+        })
+        .finally(() => clearTimeout(timer));
       if (
         signingIn &&
         (res.type === "opaqueredirect" ||
@@ -3774,7 +3797,9 @@
         return;
       }
       const id = ++sequence,
-        res = await fetch(media(type, item, item.gpx), { cache: "no-store" });
+        res = await fieldbookSession.fetch(media(type, item, item.gpx), {
+          cache: "no-store",
+        });
       if (id !== sequence) return;
       if (!res.ok) {
         $("kind").textContent = "Unavailable";
@@ -3905,14 +3930,17 @@
           const img = new Image();
           img.alt = "Obstacle";
           const src = media("summit_logs", log, log.photos[0]);
-          img.src = src + (shared ? "&" : "?") + "thumb=100x100";
+          fieldbookSession.image(
+            img,
+            src + (shared ? "&" : "?") + "thumb=100x100",
+          );
           const photo = document.createElement("button");
           photo.className = "photo";
           photo.type = "button";
           photo.append(img);
           photo.onclick = () => {
             $("caption").textContent = "Trail log · " + log.date.slice(0, 10);
-            $("large").src = src;
+            fieldbookSession.image($("large"), src);
             $("picture").showModal();
           };
           row.append(photo);
@@ -4610,7 +4638,7 @@
       if (!tracks.has(r.id)) {
         const p = (async () => {
           if (!r.gpx) return [];
-          const res = await fetch(media("trails", r, r.gpx), {
+          const res = await fieldbookSession.fetch(media("trails", r, r.gpx), {
             cache: "no-store",
           });
           if (!res.ok) throw Error();
@@ -4723,7 +4751,7 @@
         img.className = "routePhoto";
         img.alt = "";
         img.loading = "lazy";
-        img.src = media("trails", r, cover) + "?thumb=600x0";
+        fieldbookSession.image(img, media("trails", r, cover) + "?thumb=600x0");
         img.onerror = () => img.remove();
         b.append(img);
       }
@@ -5483,6 +5511,7 @@
       keepReview = false,
       pointsChanged = false,
       signedInId = "",
+      loginToken = "",
     ) {
       const currentSequence = sequence;
       let nextGarage;
@@ -5498,6 +5527,14 @@
           throw err;
         await new Promise((resolve) => setTimeout(resolve, 450));
         nextGarage = await request("garage");
+      }
+      // A late cookie can settle on the second read. Never retry the
+      // password, or switch identities if we received another account.
+      if (signedInId && nextGarage?.actor === null && !nextGarage.accountId) {
+        await new Promise((resolve) => setTimeout(resolve, 300));
+        nextGarage = await request("garage");
+        if (nextGarage?.actor === null && !nextGarage.accountId)
+          nextGarage = await fieldbookSession.verify(loginToken, signedInId);
       }
       // Credentials alone don't establish a browser session. Verify the
       // account before showing private data or retrying pending uploads.
@@ -5556,6 +5593,7 @@
         }
       }
       state = nextGarage;
+      $("tabNotice").hidden = $("tabProfile").hidden = !fieldbookSession.active;
       restore();
       $("account").textContent = state.username || "Sign in";
       $("account").dataset.initial =
@@ -5716,7 +5754,7 @@
     function authProblem(err, signedIn, reg, reset) {
       if (err.gateway) return err.message;
       if (err.sessionMissing)
-        return "This browser didn’t keep your Fieldbook session. Allow cookies for this site and open Fieldbook directly from Umbrel.";
+        return "Fieldbook couldn’t verify this session. Open Fieldbook in a new tab and sign in again.";
       if (err.viewFailed)
         return "You’re signed in. Your trails loaded, but the page couldn’t display them. Reload Fieldbook to refresh the app.";
       if (signedIn)
@@ -5789,6 +5827,7 @@
         const identity = username.includes("@")
           ? { email: username }
           : { username };
+        fieldbookSession.clear();
         const result = await request("auth/login", "POST", {
           ...identity,
           password,
@@ -5799,7 +5838,7 @@
         signedIn = true;
         $("password").value = "";
         $("authAction").textContent = "Loading trails…";
-        await refresh("", false, false, owner);
+        await refresh("", false, false, owner, result.token);
         $("login").close();
       } catch (err) {
         if (created) accountForm("login");

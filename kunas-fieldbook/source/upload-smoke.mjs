@@ -341,7 +341,7 @@ cookie = "";
 const lateGuest = await fetch(root + "garage");
 assert.equal((await lateGuest.json()).actor, null);
 assert(!lateGuest.headers.getSetCookie().some(c => c.startsWith("fieldbook_auth=")));
-await api("auth/login", "POST", {
+const mobileSession = await api("auth/login", "POST", {
   email: nextMail.toUpperCase(),
   password: newPassword,
   remember: false
@@ -352,11 +352,41 @@ assert.equal(mobile.accountId, accountId);
 assert.equal(mobile.routes.length, changed.routes.length);
 console.log("Mobile email sign-in and saved trails passed");
 
+// Simulate a browser discarding all the sign-in cookies. The tab can
+// still verify the account and read its protected files without a cookie.
+const tabHeaders = { "X-Fieldbook-Session": mobileSession.token };
+const tabResponse = await fetch(root + "garage", { headers: tabHeaders });
+assert.equal(tabResponse.status, 200);
+assert.equal(tabResponse.headers.get("X-Fieldbook-Account"), accountId);
+assert.match(tabResponse.headers.get("Cache-Control"), /no-store/);
+assert.equal(tabResponse.headers.getSetCookie().length, 0);
+assert(!tabResponse.headers.has("X-Fieldbook-Session"));
+const tabGarage = await tabResponse.json();
+assert.equal(tabGarage.actor, actor);
+assert.equal(tabGarage.routes.length, mobile.routes.length);
+const privateTrail = tabGarage.routes.find(r => r.gpx && !r.public);
+assert(privateTrail);
+const gpxResponse = await fetch(root + "files/trails/" + privateTrail.id + "/" +
+  encodeURIComponent(privateTrail.gpx), { headers: tabHeaders, redirect: "error" });
+assert.equal(gpxResponse.status, 200);
+assert.match(await gpxResponse.text(), /<gpx/);
+const tabTerrain = await fetch(root + "terrain?x=35&y=25", { headers: tabHeaders });
+assert.equal(tabTerrain.status, 200);
+await tabTerrain.arrayBuffer();
+// The server must not silently adopt the valid cookie on an invalid tab request.
+const rejected = await fetch(root + "garage", {
+  headers: { Cookie: cookie, "X-Fieldbook-Session": "expired" },
+});
+assert.equal(rejected.status, 401);
+assert.equal(rejected.headers.getSetCookie().length, 0);
+console.log("Cookie-free sign-in, private GPX, terrain and session isolation passed");
+
 // A stale journal.js can break authenticated startup even after a valid
 // login. Verify the compressed page asks for matching, versioned assets.
 const { createHash } = await import("node:crypto");
 const page = await (await fetch(new URL("/drive.html", root))).text();
 const files = [...page.matchAll(/(?:src|href)="(\/[^"]+?\.(?:js|css)(?:\?[^"]*)?)"/g)];
+assert(files.some(([, path]) => path.startsWith("/ui/session.") && path.endsWith(".js")));
 assert(files.some(([, path]) => path.startsWith("/ui/journal.") && path.endsWith(".js")));
 for (const [, path] of files) {
   const match = path.match(/\.([a-f0-9]{16})\.(?:js|css)$/);

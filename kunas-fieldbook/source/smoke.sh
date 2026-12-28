@@ -1,6 +1,6 @@
 #!/bin/bash
 set -euo pipefail
-img=ghcr.io/9vibes/kunas-fieldbook:0.11.2
+img=ghcr.io/9vibes/kunas-fieldbook:0.11.3
 url=http://127.0.0.1:28117
 docker run --rm --user 0:0 --network none --read-only -v fieldbook-test:/data "$img" node /app/boot.mjs init
 docker run -d --name fieldbook --init --read-only --tmpfs /tmp --cap-drop ALL --security-opt no-new-privileges:true -v fieldbook-test:/data -e ORIGIN="$url" -p 127.0.0.1:28117:3000 "$img"
@@ -31,7 +31,7 @@ probe(){
  grep -q 'id="deletePoint"' /tmp/planner
  grep -q 'id="driveFilters"' /tmp/planner
  grep -q 'id="trailFilters"' /tmp/planner
- for name in settings.css settings.js transfer.js fflate.js fflate-LICENSE.txt compass.js compass.css map-trail.js map-trail.css revise.js revise.css terrain.js terrain-credits.txt journal.js journal.css night-range.jpg waypoint.js trail.js elevation.js trail.css trail-ranges.svg uploads.js coordinates.js map.css map-tools.js fieldbook.css appearance.js atlas.svg poppins-latin-500-normal.woff2 museomoderno-latin-wght-normal.woff2; do
+ for name in settings.css settings.js session.js transfer.js fflate.js fflate-LICENSE.txt compass.js compass.css map-trail.js map-trail.css revise.js revise.css terrain.js terrain-credits.txt journal.js journal.css night-range.jpg waypoint.js trail.js elevation.js trail.css trail-ranges.svg uploads.js coordinates.js map.css map-tools.js fieldbook.css appearance.js atlas.svg poppins-latin-500-normal.woff2 museomoderno-latin-wght-normal.woff2; do
    curl -fsS "$url/ui/$name" >/dev/null
  done
  curl -fsS "$url/leaflet/leaflet.js" -o /tmp/leaflet.js

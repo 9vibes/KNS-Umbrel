@@ -6,7 +6,7 @@ const terrain = (() => {
   async function load(key, fine) {
     if (cache.has(key)) return cache.get(key);
     const job = (async () => {
-      const r = await fetch("/api/v1/terrain?" + key, {
+      const r = await fieldbookSession.fetch("/api/v1/terrain?" + key, {
         signal: AbortSignal.timeout(22000),
       });
       if (!r.ok) throw Error("Terrain unavailable");

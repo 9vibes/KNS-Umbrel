@@ -585,7 +585,10 @@ function setupPlanEdit() {
       title.textContent = w.name || "Waypoint";
       if (w.photos?.length) {
         const img = new Image();
-        img.src = media("waypoints", w, w.photos[0]) + "?thumb=300x300";
+        fieldbookSession.image(
+          img,
+          media("waypoints", w, w.photos[0]) + "?thumb=300x300",
+        );
         img.alt = "";
         b.append(img);
       } else b.append(pointSymbol(w.icon));
@@ -611,7 +614,7 @@ function setupPlanEdit() {
     if (cover) {
       const img = new Image();
       img.alt = "";
-      img.src = media("trails", r, cover) + "?thumb=600x0";
+      fieldbookSession.image(img, media("trails", r, cover) + "?thumb=600x0");
       $("editCover").prepend(img);
     }
     pins();

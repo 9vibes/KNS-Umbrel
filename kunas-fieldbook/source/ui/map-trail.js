@@ -32,7 +32,7 @@ function setupMapTrail() {
     sheet.classList.remove("peek");
     const cover = $("mapCover");
     cover.hidden = true;
-    cover.removeAttribute("src");
+    fieldbookSession.image(cover);
     text("mapPlace", "");
     $("mapPlace").removeAttribute("title");
     $("atlasTitle").removeAttribute("title");
@@ -404,7 +404,7 @@ function setupMapTrail() {
     const img = new Image();
     img.alt = alt;
     img.loading = "lazy";
-    img.src = url + "?thumb=600x0";
+    fieldbookSession.image(img, url + "?thumb=600x0");
     img.onerror = () => img.remove();
     return img;
   }
@@ -511,13 +511,13 @@ function setupMapTrail() {
       cover.onerror = () => {
         cover.hidden = true;
       };
-      if (cover.getAttribute("src") !== src) {
+      if (!fieldbookSession.matches(cover, src)) {
         cover.hidden = false;
-        cover.src = src;
+        fieldbookSession.image(cover, src);
       }
     } else {
       cover.hidden = true;
-      cover.removeAttribute("src");
+      fieldbookSession.image(cover);
     }
     text("mapPlace", facts.label);
     $("mapPlace").title = facts.label;

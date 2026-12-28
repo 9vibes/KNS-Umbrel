@@ -129,11 +129,14 @@ function setupTrailTransfer() {
         let raw;
         try {
           if (!r.gpx) throw Error();
-          const response = await fetch(media("trails", r, r.gpx), {
-            cache: "no-store",
-            redirect: "error",
-            signal: run.controller.signal,
-          });
+          const response = await fieldbookSession.fetch(
+            media("trails", r, r.gpx),
+            {
+              cache: "no-store",
+              redirect: "error",
+              signal: run.controller.signal,
+            },
+          );
           if (!response.ok) throw Error();
           raw = new Uint8Array(await response.arrayBuffer());
           if (

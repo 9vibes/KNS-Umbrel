@@ -87,7 +87,7 @@ function setupTrailPage() {
       $("picture").close();
       change();
     };
-    $("large").src = src;
+    fieldbookSession.image($("large"), src);
     $("large").alt = title;
     text("caption", title);
     $("picture").showModal();
@@ -96,7 +96,7 @@ function setupTrailPage() {
     const image = new Image();
     image.alt = alt;
     image.loading = "lazy";
-    image.src = src;
+    fieldbookSession.image(image, src);
     return image;
   }
   function thumbnail(src, w) {
@@ -695,6 +695,18 @@ function setupTrailPage() {
     if (r.gpx) {
       $("exportTrack").href = media("trails", r, r.gpx);
       $("exportTrack").download = r.name + ".gpx";
+      $("exportTrack").onclick = fieldbookSession.active
+        ? wrap(async () => {
+            const data = await routeGps(r);
+            if (!data.original || current?.id !== r.id)
+              return notice("Couldn’t export this GPX. Try again.");
+            const link = document.createElement("a");
+            link.href = URL.createObjectURL(data.original);
+            link.download = r.name + ".gpx";
+            link.click();
+            setTimeout(() => URL.revokeObjectURL(link.href), 60000);
+          })
+        : null;
     }
     text("trailName", r.name);
     trailFacts(r);
@@ -707,8 +719,9 @@ function setupTrailPage() {
       coverImg.onerror = () => {
         coverImg.hidden = true;
       };
-      if (coverImg.getAttribute("src") !== src) coverImg.src = src;
-    } else coverImg.removeAttribute("src");
+      if (!fieldbookSession.matches(coverImg, src))
+        fieldbookSession.image(coverImg, src);
+    } else fieldbookSession.image(coverImg);
     text(
       "trailNotes",
       trailText(r.description) || "No trail conditions recorded.",
@@ -762,8 +775,9 @@ function setupTrailPage() {
     drawLayer = null;
     selectedSection = null;
     $("photoEditor").close();
-    $("trailCover").removeAttribute("src");
+    fieldbookSession.image($("trailCover"));
     $("exportTrack").removeAttribute("href");
+    $("exportTrack").onclick = null;
     segments = course = sections = null;
     $("commentForm").reset();
     for (const id of [
@@ -977,7 +991,7 @@ function setupTrailPage() {
     marker = null;
     if (photoURL) URL.revokeObjectURL(photoURL);
     photoURL = null;
-    $("photoPreview").removeAttribute("src");
+    fieldbookSession.image($("photoPreview"));
     $("photoPreview").hidden = true;
     $("photoForm").reset();
   }
@@ -1100,8 +1114,10 @@ function setupTrailPage() {
     if (existing) {
       text("photoName", "Change photo");
       text("photoSource", "Keep the current photo or choose another");
-      $("photoPreview").src =
-        media("waypoints", w, existing) + "?thumb=300x300";
+      fieldbookSession.image(
+        $("photoPreview"),
+        media("waypoints", w, existing) + "?thumb=300x300",
+      );
       $("photoPreview").hidden = false;
       $("removePicture").hidden = false;
     }
@@ -1202,7 +1218,7 @@ function setupTrailPage() {
     photoURL = null;
     const file = $("pointPhoto").files[0],
       preview = $("photoPreview");
-    preview.removeAttribute("src");
+    fieldbookSession.image(preview);
     preview.hidden = true;
     text("photoIssue", "");
     checking = false;
