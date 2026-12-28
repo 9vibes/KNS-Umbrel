@@ -95,6 +95,7 @@ function setupPlanEdit() {
    <div class="editModes" role="group" aria-label="Line tools">
      <button data-vertex="move">Move</button><button data-vertex="insert">Insert</button><button data-vertex="extend">Extend</button><button id="vertexRemove">Delete</button>
    </div>
+   <label id="extendType" hidden>Extend by <select id="extendMode"><option value="free">Freehand</option><option value="road">Road</option><option value="track">Off-road</option></select></label>
    <div id="vertexHint"></div>
  </div>
  <div id="infoTab" hidden>
@@ -371,6 +372,7 @@ function setupPlanEdit() {
             : "Point " +
               (ctx.chosen + 1) +
               " selected. Tap a new position or drag to move.";
+    $("extendType").hidden = ctx.tool !== "extend";
     text("vertexHint", message);
     for (const b of pane.querySelectorAll("[data-vertex]"))
       b.setAttribute("aria-pressed", String(ctx.tool === b.dataset.vertex));
@@ -535,7 +537,31 @@ function setupPlanEdit() {
       return;
     }
     const pt = [ll.lat, ll.lng];
-    if (ctx.tool === "extend") return modify(line.length, 0, pt);
+    if (ctx.tool === "extend") {
+      const how = $("extendMode").value;
+      if (how === "free") return modify(line.length, 0, pt);
+      const current = ctx,
+        last = line.at(-1),
+        length = line.length;
+      const valid = () =>
+        current === ctx &&
+        !ctx.saving &&
+        ctx.tool === "extend" &&
+        ctx.tab === "line" &&
+        ctx.lines[ctx.index] === line &&
+        line.length === length &&
+        last === line.at(-1) &&
+        $("extendMode").value === how;
+      text("vertexHint", "Finding a route…");
+      return routing
+        .leg(last, pt, how)
+        .then(({ line: path }) => {
+          if (valid()) modify(length, 0, ...path.slice(1));
+        })
+        .catch((e) => {
+          if (valid()) text("vertexHint", e.message);
+        });
+    }
     let best = Infinity,
       slot = 1;
     const cursor = world.latLngToLayerPoint(ll);

@@ -81,6 +81,7 @@ function setupSettings(openProfile) {
     }
     $("settingsBody").scrollTop = 0;
     if (id === "transferPanel") transfer.summary();
+    if (id === "routingPanel") routing.refresh();
   }
   for (const tab of tabs) tab.onclick = () => panel(tab.dataset.panel);
   $("openSettings").onclick = () => {

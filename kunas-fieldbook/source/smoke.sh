@@ -1,6 +1,6 @@
 #!/bin/bash
 set -euo pipefail
-img=ghcr.io/9vibes/kunas-fieldbook:0.12.0
+img=ghcr.io/9vibes/kunas-fieldbook:0.13.0
 url=http://127.0.0.1:28117
 docker run --rm --user 0:0 --network none --read-only -v fieldbook-test:/data "$img" node /app/boot.mjs init
 export TRAILSPOTR_SETUP_PASSWORD=$(openssl rand -hex 32)
@@ -32,7 +32,7 @@ probe(){
  grep -q 'id="deletePoint"' /tmp/planner
  grep -q 'id="driveFilters"' /tmp/planner
  grep -q 'id="trailFilters"' /tmp/planner
- for name in settings.css settings.js session.js transfer.js fflate.js fflate-LICENSE.txt compass.js compass.css map-trail.js map-trail.css revise.js revise.css terrain.js terrain-credits.txt journal.js journal.css night-range.jpg waypoint.js trail.js elevation.js trail.css trail-ranges.svg uploads.js coordinates.js map.css map-tools.js fieldbook.css appearance.js atlas.svg poppins-latin-500-normal.woff2 museomoderno-latin-wght-normal.woff2; do
+ for name in routing.css routing.js settings.css settings.js session.js transfer.js fflate.js fflate-LICENSE.txt compass.js compass.css map-trail.js map-trail.css revise.js revise.css terrain.js terrain-credits.txt journal.js journal.css night-range.jpg waypoint.js trail.js elevation.js trail.css trail-ranges.svg uploads.js coordinates.js map.css map-tools.js fieldbook.css appearance.js atlas.svg poppins-latin-500-normal.woff2 museomoderno-latin-wght-normal.woff2; do
    curl -fsS "$url/ui/$name" >/dev/null
  done
  curl -fsS "$url/leaflet/leaflet.js" -o /tmp/leaflet.js
@@ -46,5 +46,6 @@ probe before
 node "$(dirname "$0")/upload-smoke.mjs"
 docker restart fieldbook
 probe after
+docker exec fieldbook sh -c 'test -f /data/routing/*/active.json && test -f /data/routing/*/build-*/monaco.osm.pbf'
 curl -fsS "$url/api/v1/auth/setup" | grep -q '"pending":false'
 cmp /tmp/before /tmp/after

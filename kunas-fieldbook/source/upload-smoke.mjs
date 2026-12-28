@@ -45,6 +45,8 @@ assert.deepEqual(await api("auth/setup"),{pending:true});
 await assert.rejects(api("user","PUT",{}),/returned 403/);
 await assert.rejects(api("terrain?x=35&y=25"),/returned 401/);
 await assert.rejects(setup({action:"verify",initial:randomUUID()}),/returned 403/);
+await assert.rejects(api("routing"),/returned 401/);
+await assert.rejects(api("routing","POST",{action:"route"}),/returned 401/);
 const proof=await setup({action:"verify",initial});
 assert.match(proof.username,/^driver[a-z0-9]{10}$/);
 const {username,ticket}=proof;
@@ -67,6 +69,31 @@ await api("auth/login", "POST", { username, password });
 cookie += "; pb_auth=other_session; meilisearch_token=other_session";
 const { actor } = await api("garage");
 assert(actor);
+// Install a small real extract on the disposable CI volume. This also
+// tests the Linux binaries and their libraries in the read-only image.
+const routeRequest = data => api("routing","POST",data);
+const snapshot = await api("routing");
+assert.equal(snapshot.items.length,0);
+assert(snapshot.catalog.some(r=>r.id==="florida"));
+await assert.rejects(routeRequest({action:"install",id:"unknown",version:""}),/returned 422/);
+const trip={action:"route",mode:"road",points:[[43.7384,7.4246],[43.7481,7.4360]]};
+await assert.rejects(routeRequest(trip),/returned 422/);
+await routeRequest({action:"install",id:"monaco",version:snapshot.version});
+let updated;
+for(let i=0;i<150;i++){
+  await new Promise(resolve=>setTimeout(resolve,1000));
+  updated=await api("routing");
+  if(!updated.busy)break;
+}
+assert.equal(updated.items[0]?.id,"monaco",updated.message);
+const result=await routeRequest(trip);
+assert(result.line.length>5 && result.steps.length>1 && result.seconds>0);
+const matched=await routeRequest({action:"match",mode:"road",points:result.line});
+assert(matched.steps.length>1 && Math.abs(matched.meters-result.meters)<100);
+assert((await routeRequest({...trip,mode:"track"})).line.length>5);
+await assert.rejects(routeRequest({...trip,points:[[43.73,7.42],[41,-75]]}),/returned 422/);
+await assert.rejects(routeRequest({...trip,points:[[99,0],[0,0]]}),/returned 422/);
+console.log("Bundled Valhalla route, directions, matching and coverage checks passed");
 const track =
   '<?xml version="1.0" encoding="UTF-8"?><gpx version="1.1" creator="Fieldbook" xmlns="http://www.topografix.com/GPX/1/1"><wpt lat="38.575" lon="-109.555"><name>Lookout</name></wpt><trk><trkseg><trkpt lat="38.57" lon="-109.55"><time>2026-09-12T15:00:00Z</time></trkpt><trkpt lat="38.58" lon="-109.56"><time>2026-09-12T16:27:00Z</time></trkpt></trkseg></trk></gpx>';
 async function upload(key, xml, source = "Imported GPX") {

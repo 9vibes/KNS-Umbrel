@@ -22,6 +22,8 @@ const fieldbookSession = (() => {
       headers,
       cache: "no-store",
       mode: "same-origin",
+      // WebKit otherwise sends Origin: null on same-origin writes with no-referrer.
+      referrerPolicy: "same-origin",
       credentials: "same-origin",
       redirect: "error",
     });

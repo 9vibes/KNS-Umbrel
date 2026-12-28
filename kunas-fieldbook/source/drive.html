@@ -1364,6 +1364,8 @@
   <script src="/ui/transfer.js"></script>
   <script src="/ui/session.js"></script>
   <script src="/ui/settings.js"></script>
+  <link rel="stylesheet" href="/ui/routing.css" />
+  <script src="/ui/routing.js"></script>
   <header>
     <div class="brand">
       <svg
@@ -2422,6 +2424,11 @@
         role="region"
         aria-label="Selected trail details"
       >
+        <div id="routeChoices" hidden>
+          <button id="toTrailhead">Drive to start</button><button id="prepTurns">Get directions</button>
+          <small id="routeInfo" role="status"></small>
+          <details id="turnPreview" hidden><summary>Turn list</summary><ol id="turnList"></ol></details>
+        </div>
         <div class="mapNumbers">
           <div><small>Distance</small><b id="trailLength"></b></div>
           <div><small>Total time</small><b id="mapTime"></b></div>
@@ -2491,6 +2498,7 @@
         </div>
       </div>
       <div id="progressBox" hidden>
+        <div id="cueBox" hidden><b id="turnCue" role="status"></b><small id="turnEta"></small></div>
         <div id="progressTrack"><div id="progressBar"></div></div>
         <div class="row"><b id="navLeft"></b><span id="navGap"></span></div>
       </div>
@@ -2528,6 +2536,13 @@
       <div id="reviseTools" hidden></div>
       <div id="planExtras" hidden>
         <button class="link" id="pickSaved" hidden>Edit saved trail</button>
+      </div>
+      <div id="drawRouting" hidden>
+        <div role="group" aria-label="Drawing mode" class="routeSwitch">
+          <button data-drawmode="free">Freehand</button><button data-drawmode="road">Road</button><button data-drawmode="track">Off-road</button>
+          <button title="Routing settings" aria-label="Routing settings" id="routeSettings"><svg width="18" height="18" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" fill="none"><path d="M3 7h5m4 0h9M3 17h9m4 0h5"/><circle cx="10" cy="7" r="2.4"/><circle cx="14" cy="17" r="2.4"/></svg></button>
+        </div>
+        <small id="drawRoutingInfo" role="status"></small>
       </div>
       <div class="actions" id="editing" hidden>
         <button id="discard">Discard</button><button id="undo">Undo</button>
@@ -2842,6 +2857,9 @@
             <path d="m3 5 6-2 6 2 6-2v16l-6 2-6-2-6 2zM9 3v16m6-14v16" /></svg
           >Maps &amp; units
         </button>
+        <button data-panel="routingPanel" aria-pressed="false">
+          <svg viewBox="0 0 24 24"><circle cx="6" cy="18" r="3"/><circle cx="18" cy="6" r="3"/><path d="M9 18h8a3 3 0 0 0 0-6H7a3 3 0 0 1 0-6h8"/></svg>Routing
+        </button>
         <button data-panel="transferPanel" aria-pressed="false">
           <svg viewBox="0 0 24 24"><path d="M4 8h15l-4-4m5 12H5l4 4" /></svg
           >Trail data
@@ -2849,6 +2867,26 @@
       </div>
     </div>
     <div id="settingsBody">
+      <section id="routingPanel" hidden>
+        <div class="row"><h3>Routing &amp; offline maps</h3><span class="prefPill">Valhalla</span></div>
+        <p>Routes are calculated on Umbrel. Geofabrik sees the region you download and your server’s IP address.</p>
+        <div class="prefList">
+          <label class="unitRow">Enable routing on this device<input type="checkbox" id="useRouting" /></label>
+          <label class="unitRow">Drawing mode<select id="defaultRoute"><option value="free">Freehand</option><option value="road">Road</option><option value="track">Off-road</option></select></label>
+          <label class="unitRow">Automatic rerouting<input type="checkbox" id="autoRoute"/></label>
+        </div>
+        <p>Off-road favors mapped vehicle tracks and avoids highways when possible. Check access and terrain. Rerouting creates temporary guidance without rewriting the GPX.</p>
+        <div class="row"><h3>Regions on Umbrel</h3><small id="routingUsage"></small></div>
+        <div id="regionList"></div>
+        <div class="regionTools"><select id="routingRegion" aria-label="Routing region"></select><button class="primary" id="downloadRegion">Download</button></div>
+        <div id="regionTask" hidden><progress id="regionProgress"></progress><button class="link" id="cancelRegion">Cancel</button></div>
+        <p id="routingStatus" role="status"></p>
+        <div class="prefList">
+          <label class="unitRow">Keep directions in this tab<input type="checkbox" id="keepTurns"/></label>
+        </div>
+        <p>Open a trail and prepare directions before losing signal. Keep this tab open to follow the line and turns offline. New routes and rerouting need Umbrel. Region downloads don’t include background map images.</p>
+        <small>Routing data © <a href="https://www.openstreetmap.org/copyright" rel="noreferrer" target="_blank">OpenStreetMap contributors</a> · ODbL</small>
+      </section>
       <section id="identityPanel">
         <div class="accountHeading">
           <b id="userBadge"></b>
@@ -3742,6 +3780,7 @@
               return;
             }
           }
+          routing.forget();
           fieldbookSession.clear();
           location.replace("/drive.html");
         };
@@ -3806,6 +3845,10 @@
             ),
             { status: res.status },
           );
+      }
+      if (!res.ok && path === "routing") {
+        const error = await res.json().catch(() => null);
+        throw Error(res.status === 422 && error?.message || "Routing unavailable. Check your Umbrel connection.");
       }
       if (!res.ok)
         throw Object.assign(
@@ -4285,6 +4328,7 @@
       });
     }
     function switchScreen(key, next) {
+      routing.cancelDraw();
       compass.reset();
       if (surface === "trailPage") trailView.close();
       if (surface === "revise") planEdit.close();
@@ -4462,6 +4506,7 @@
       if (navWatch === null || !selected) return;
       const { latitude, longitude, accuracy } = p.coords;
       if (accuracy > 50) {
+        routing.weak();
         $("notice").textContent =
           "Weak GPS signal · ±" +
           shortDistance(accuracy) +
@@ -4499,8 +4544,10 @@
         " · " +
         (reverse ? "Reverse" : "Forward") +
         " · Keep screen awake";
+      routing.fix([latitude, longitude], near, off, end);
       // The arrow shows the saved direction on the route, not a shortcut to it.
       navArrow?.remove();
+      if (routing.onConnector()) return;
       const leg = near.leg;
       const angle =
         (Math.atan2(
@@ -4524,6 +4571,7 @@
       }).addTo(guideLayer);
     }
     function stopNavigation() {
+      routing.stop();
       if (navWatch !== null) navigator.geolocation.clearWatch(navWatch);
       navWatch = null;
       progressFix = null;
@@ -4532,7 +4580,7 @@
       $("atlasNav").classList.remove("live");
       $("navActions").hidden = $("progressBox").hidden = true;
     }
-    function navigate() {
+    function navigate(toStart = false) {
       if (!selected?.course?.total || navWatch !== null || !canLocate()) return;
       mapTools.reset();
       mapTrail.clear();
@@ -4553,6 +4601,7 @@
       $("progressBar").style.width = "0%";
       $("progressBox").classList.remove("off");
       $("atlasNav").classList.add("live");
+      routing.begin(toStart === true);
       const watchId = navigator.geolocation.watchPosition(
         (p) => {
           if (navWatch === watchId) updateNavigation(p);
@@ -4607,6 +4656,7 @@
         $("trailActions").hidden =
           false;
       $("navigate").disabled = !course.total;
+      routing.selection();
       $("reverseTrail").setAttribute("aria-pressed", reverse);
       $("readout").textContent = course.total
         ? ""
@@ -5063,8 +5113,8 @@
           if (mapTools.dismissedTap()) return;
           if (surface === "revise") return planEdit.tap(e.latlng);
           if (surface === "plan" && mode === "draw") {
-            parts[0].push([e.latlng.lat, e.latlng.lng]);
-            updateDraft();
+            const ll = e.latlng.wrap();
+            routing.add([ll.lat, ll.lng]);
           }
         });
       }
@@ -5088,6 +5138,7 @@
         "trailStats",
         "trailActions",
         "editing",
+        "drawRouting",
         "planActions",
         "planExtras",
         "reviseTools",
@@ -5166,8 +5217,7 @@
         if (surface === "revise") return planEdit.tap(L.latLng(latlng));
         if (!mode) start("draw");
         if (mode !== "draw" || surface !== "plan") return;
-        parts[0].push(latlng);
-        updateDraft();
+        routing.add(latlng);
         mapTools.fold(false);
       },
       focusPoint(latlng) {
@@ -5196,7 +5246,7 @@
       try {
         localStorage.setItem(
           draftOwner,
-          JSON.stringify({ mode, parts, targetId }),
+          JSON.stringify({ mode, parts, targetId, turns: mode === "draw" ? routing.draft() : null }),
         );
       } catch {
         $("notice").textContent =
@@ -5224,12 +5274,14 @@
         summaries.clear();
         loadId++;
         draftOwner = draftKey();
+        routing.reset();
         try {
           const d = JSON.parse(localStorage.getItem(draftOwner));
           if (d) {
             mode = d.mode;
             parts = d.parts;
             targetId = d.targetId;
+            if (mode === "draw") routing.reset(d.turns);
           }
         } catch {}
       }
@@ -5255,7 +5307,7 @@
         }).addTo(editLayer);
         for (let i = 1; i < ll.length; i++)
           meters += ll[i].distanceTo(ll[i - 1]);
-        for (const p of gps ? [ll[0], ll.at(-1)] : ll)
+        for (const p of gps ? [ll[0], ll.at(-1)] : routing.handles(ll))
           L.circleMarker(p, {
             radius: 6,
             color: "white",
@@ -5286,7 +5338,8 @@
         " points · " +
         (gps
           ? "Keep screen awake."
-          : "Tap map to add points. Straight lines only.");
+          : "Tap the map to add points.");
+      routing.render();
       $("startGPS").textContent = mode
         ? mode === "gps"
           ? "Resume drive"
@@ -5398,6 +5451,7 @@
       mode = which;
       targetId = id;
       parts = [[]];
+      routing.reset();
       $("notice").textContent = "";
       $("planActions").hidden = $("planExtras").hidden = true;
       updateDraft();
@@ -5428,7 +5482,7 @@
       }
     };
     $("undo").onclick = () => {
-      parts[0].pop();
+      routing.undo();
       updateDraft();
     };
     function clearDraft() {
@@ -5438,6 +5492,7 @@
       } catch {
         msg("Couldn’t remove the draft on this device.");
       }
+      routing.reset();
       mode = "";
       parts = [];
       targetId = "";
@@ -5461,6 +5516,7 @@
       stopGPS();
       updateDraft();
       const segs = parts.filter((s) => s.length > 1);
+      if (mode === "draw") routing.rememberDraft();
       if (!segs.length) return;
       const started = new Date(segs[0][0][2] || Date.now());
       started.setMinutes(started.getMinutes() - started.getTimezoneOffset());
@@ -5659,6 +5715,7 @@
         }
       }
       state = nextGarage;
+      routing.account();
       $("tabNotice").hidden = $("tabProfile").hidden = !fieldbookSession.active;
       restore();
       $("account").textContent = state.username || "Sign in";
@@ -5739,6 +5796,7 @@
       if (actor === state.actor) renderUploads(jobs);
     });
     const appSettings = setupSettings(openProfile);
+    const routing = setupRouting();
     function showPassword(visible) {
       $("password").type = visible ? "text" : "password";
       $("reveal").setAttribute(

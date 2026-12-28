@@ -1,0 +1,278 @@
+#settings .settingsTabs {
+  grid-template-columns: 1fr 1.25fr 1fr 1fr;
+}
+#routingPanel h3 {
+  margin: 0;
+}
+#routingPanel > p {
+  margin: 9px 0 15px;
+}
+#routingPanel .prefList {
+  margin: 8px 0;
+}
+#routingPanel .unitRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-weight: 500;
+}
+#settings #routingPanel input[type="checkbox"] {
+  appearance: none;
+  border: 0;
+  width: 42px;
+  height: 25px;
+  flex: none;
+  border-radius: 25px;
+  background: var(--edge);
+  cursor: pointer;
+  margin: 0;
+  padding: 3px;
+}
+#settings #routingPanel input[type="checkbox"]:checked {
+  background: #008b7b;
+}
+#routingPanel input[type="checkbox"]:before {
+  content: "";
+  display: block;
+  background: white;
+  border-radius: 50%;
+  width: 19px;
+  height: 19px;
+  box-shadow: 0 1px 5px #0003;
+}
+#routingPanel input[type="checkbox"]:checked:before {
+  transform: translateX(17px);
+}
+#regionList > div,
+.regionTools,
+#regionTask {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+}
+#regionList > div {
+  background: var(--soft);
+  padding: 12px;
+  border-radius: 16px;
+  font-size: 13px;
+}
+#regionList > div > div,
+#routingRegion,
+#regionProgress {
+  flex: 1;
+  min-width: 0;
+}
+#regionList small,
+#drawRoutingInfo:not(:empty),
+#turnEta {
+  display: block;
+}
+#settings #regionList button,
+#settings .regionTools button,
+#settings #cancelRegion {
+  padding: 8px 11px;
+  font-size: 12px;
+  min-height: 39px;
+  flex: none;
+}
+#settings #regionList button:last-child {
+  color: var(--alert);
+}
+#regionProgress {
+  accent-color: var(--ok);
+}
+#routingRegion,
+#extendMode {
+  font: inherit;
+  font-size: 14px;
+  min-height: 40px;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--edge);
+  border-radius: 12px;
+  padding: 6px 8px;
+}
+#routingPanel a {
+  color: var(--ink);
+}
+#routeChoices:not([hidden]) {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+  margin: 2px 0 12px;
+}
+#sheet #routeChoices button {
+  font-size: 12px;
+  min-height: 40px;
+  justify-content: center;
+  padding: 5px 6px;
+  flex: 1;
+  background: var(--soft);
+  color: var(--ink);
+  border: 1px solid var(--edge);
+  box-shadow: none;
+  border-radius: 13px;
+}
+#routeInfo,
+#turnPreview,
+#drawRoutingInfo,
+#turnEta,
+#extendType {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.55;
+  grid-column: 1/-1;
+}
+#routeInfo:empty {
+  display: none;
+}
+#turnPreview summary {
+  font-weight: 600;
+  color: var(--ink);
+  cursor: pointer;
+  padding: 4px 0;
+}
+#turnList {
+  padding: 0 10px 0 24px;
+  margin: 0;
+}
+#turnList li {
+  padding: 5px 0;
+}
+#drawRouting {
+  margin-top: 10px;
+}
+.routeSwitch {
+  display: grid;
+  grid-template-columns: 1fr 0.8fr 1fr 40px;
+  gap: 3px;
+  padding: 4px;
+  border-radius: 16px;
+  border: 1px solid var(--edge);
+  background: var(--soft);
+}
+#sheet .routeSwitch button {
+  border: none;
+  background: none;
+  color: var(--label);
+  box-shadow: none;
+  min-height: 38px;
+  justify-content: center;
+  display: flex;
+  align-items: center;
+  font-size: 13px;
+  padding: 6px 2px;
+  border-radius: 12px;
+}
+#sheet .routeSwitch button[aria-pressed="true"] {
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--raised);
+}
+#drawRoutingInfo {
+  padding: 6px 4px 0;
+}
+#cueBox {
+  background: var(--soft);
+  border: 1px solid var(--edge);
+  border-radius: 16px;
+  padding: 12px 14px;
+  margin: 10px 0;
+}
+#turnCue {
+  font-size: 16px;
+  line-height: 1.35;
+}
+#turnEta {
+  margin-top: 5px;
+}
+#extendMode {
+  font-size: 13px;
+  margin-left: 6px;
+}
+@media (max-width: 590px) {
+  #settings .settingsTabs svg {
+    display: none;
+  }
+  #settings .settingsTabs button {
+    font-size: 11px;
+    padding: 4px 0;
+  }
+  #routingRegion {
+    font-size: 16px;
+  }
+  #settings #regionList button {
+    padding: 7px;
+  }
+  #routingPanel .row {
+    flex-wrap: wrap;
+  }
+}
+@media (max-width: 390px) {
+  #settings .settingsTabs {
+    grid-template-columns: 1fr 1fr;
+  }
+  #sheet .routeSwitch button {
+    font-size: 12px;
+  }
+}
+#settings #routingPanel input[type="checkbox"] {
+  min-height: 25px;
+  max-height: 25px;
+  box-sizing: border-box;
+  border-radius: 22px;
+}
+#sheet #routeInfo,
+#sheet #turnEta,
+#sheet #drawRoutingInfo {
+  text-transform: none;
+  font-weight: 500;
+  letter-spacing: 0;
+  padding-bottom: 5px;
+}
+@media (max-width: 719px) {
+  #sheet:has(#cueBox:not([hidden])):not(.folded) #navActions {
+    position: sticky;
+    bottom: -1px;
+    z-index: 1;
+    margin: 5px 0 0;
+    gap: 7px;
+    background: var(--surface);
+    border-radius: 22px;
+    box-shadow: 0 0 0 4px var(--surface);
+  }
+  #sheet:has(#cueBox:not([hidden])) #eyebrow,
+  #sheet:has(#cueBox:not([hidden])) #readout {
+    display: none;
+  }
+  #sheet:has(#cueBox:not([hidden])) #atlasTitle {
+    font-size: 15px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    overflow: hidden;
+  }
+  #sheet:has(#cueBox:not([hidden])) #progressBox {
+    margin: 5px 0;
+  }
+  #sheet:has(#cueBox:not([hidden])) #notice {
+    font-size: 11px;
+    margin: 4px 0;
+  }
+  #sheet #cueBox {
+    margin: 6px 0 8px;
+    padding: 8px 11px;
+  }
+  #sheet #turnCue {
+    font-size: 15px;
+  }
+  #sheet #turnEta {
+    margin-top: 2px;
+    padding-bottom: 0;
+  }
+  #sheet:has(#cueBox:not([hidden])) #navActions button {
+    min-height: 40px;
+    font-size: 13px;
+  }
+}

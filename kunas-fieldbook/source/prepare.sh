@@ -19,6 +19,7 @@ git -C context apply ../mobile-login.patch
 git -C context apply ../asset-cache.patch
 git -C context apply ../brave-session.patch
 git -C context apply ../trailspotr.patch
+git -C context apply ../routing.patch
 cp -R fieldbook-terrain context/web/
 cp -R fieldbook-places context/web/
 cp -R leaflet ui context/web/static/

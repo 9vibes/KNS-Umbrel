@@ -32,6 +32,16 @@ Parse decimal and degrees, minutes and seconds (DMS) coordinates on the device. 
 
 A driver can explicitly send a place name via the server's search endpoint to [OpenStreetMap Nominatim](https://nominatim.openstreetmap.org/). Do not send keystrokes, trail lists or coordinates to the geocoder. Online map layers remain a separate preference.
 
+## Routing and offline guidance
+
+Use **Settings → Routing** to download regions and enable routing on this device. Use the sliders in **Plan → Draw trail** to open the same settings. Pick **Freehand**, **Road** or **Off-road** for each leg. Off-road favors mapped vehicle tracks. Check actual access, closures and conditions. A route never grants permission to drive a road. Undo removes one tap and its entire generated leg. In the saved trail editor, choose **Extend** to add a routed leg to the current segment.
+
+Use **Drive to start** for the selected direction of travel. **Get directions** checks the current single-segment track against the road network before offering a turn list and ETA. Multi-segment, long or poorly matched tracks retain original track guidance. Automatic rerouting is optional. A temporary dashed green line can lead back to the original trail. Rejoining the trail clears that overlay. The original GPX stays intact.
+
+Each signed-in account has its own downloads on Umbrel. The pinned [Valhalla engine](https://github.com/valhalla/valhalla/tree/3.9.3) builds one network from selected [Geofabrik extracts](https://download.geofabrik.de/) with data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), ODbL. The app serves routing requests through its existing authenticated API. Geofabrik sees your chosen region and server IP. Route calculations run inside TrailSpotr. Adding, updating and removing regions rebuilds the network. Keep free space for a second copy during a rebuild. Only one build runs at a time. The previous network remains available until the replacement is ready. Interrupted or cancelled downloads do not replace it.
+
+**Keep directions in this tab** retains up to six prepared routes in session storage when available. To use guidance away from Umbrel, open the trail, check that the turn list is ready, and keep this tab open with the screen awake. Signing out removes those directions. New routes and automatic rerouting require a connection to Umbrel. Regional routing data does not include offline background map tiles. **Local grid** works without a tile service.
+
 ## Map orientation
 
 Place the compass immediately after My location in the toolbar. Keep the dial the same width as My location. Wrap the red rotation arrows around its left and right edges. Give each arc a generous tap area and keep the center available to reset north. Each tap on an arc rotates the map 15°. The red needle points north. After an accurate fix, the location button toggles between heading up and north up. In heading mode, position the driver below the center of the unobstructed map to show more of the route ahead. Keep the position arrow, waypoints, line and tap targets aligned at every bearing.
