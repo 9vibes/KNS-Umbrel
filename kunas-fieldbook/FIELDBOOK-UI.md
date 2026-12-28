@@ -6,6 +6,14 @@ Home uses raised tabs, translucent cards and a dashed planning button. Map keeps
 
 The driver view is served at /drive.html. Home, Map, Trails, Plan and Drives share one navigation bar. The private grid shows the current driver’s trails. An empty trail collection directs drivers to Plan. An empty drive journal offers GPS recording. Keep the attribution visible for any online map layer.
 
+## Account and Settings
+
+Keep the green status dot in the header and label the offline state. Open the avatar menu for User profile, Settings and Sign out. The settings dialog uses the same three sections and selected-tab treatment on desktop and mobile. Account changes use the signed-in account record and retain the driver ID used for trail ownership and the upload queue.
+
+Remember unit preferences on the server and apply them to the map scale, GPS accuracy, distances, filters and elevations. Keep tile URLs and keys separate. Store custom XYZ map and hillshade sources under the driver in the current browser. Only activate a new source when the driver selects it. A key stays in tab storage unless the driver opts to remember it. Require a fresh key when changing a keyed URL. Keep custom layers away from shared views.
+
+Trail data imports use the GPX checks and retry queue from Plan. Show per-file errors and export the original GPX bytes from the signed-in driver’s Trails. Use unique filenames in each archive. ZIP handling uses [fflate 0.8.3](https://github.com/101arrowz/fflate) with its [MIT license](source/ui/fflate-LICENSE.txt).
+
 ## Trails and Drives
 
 Keep GPX imports and drawings in Trails. Drives lists the signed-in driver's recordings, including rides started with a trail as a guide. Never classify a GPX by its creator, timestamps or the presence of a log entry. The recorded source stays with the file when a draft moves to the offline queue. Older attachments of uncertain origin remain in the trail log.

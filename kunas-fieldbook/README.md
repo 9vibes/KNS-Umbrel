@@ -8,9 +8,35 @@ Install **Fieldbook** from the KUNAS community store on an x86-64 Umbrel. Open i
 
 On wide screens the mountain scene is on the left and the form is on the right. Phones show the form alone. **Explore as guest** opens Home, where you can try drawing or importing a route in Plan. Sign in to save private trails or record drives. Use **Remember me** on your personal device to keep your login until its token expires. With the switch off, Fieldbook uses a browser session cookie. Use **Sign out** before sharing a device. **Forgot password?** requires working outbound email and a reachable reset link on your server.
 
-Use the sun or moon to switch themes. Your browser remembers this choice. On phones, tap your initial to open your profile, change distance units or check pending uploads.
+Use the sun or moon to switch themes. Your browser remembers this choice. Tap your initial at the top right for **User profile**, **Settings** or **Sign out**. User profile shows your trail and drive counts and pending uploads. The green dot means your browser reports a network connection. Check the upload list for sync status.
 
 ![Fieldbook home](home.png)
+
+## Settings
+
+Open your avatar menu and choose **Settings**.
+
+- **Account** lets you edit your username, email or password. Enter your current password to change the email address or password. The server may send a verification message to a new address.
+- **Maps & units** switches distances and elevations between metric and imperial. Units sync with your Fieldbook account.
+- **Trail data** handles GPX transfers for your own saved Trails.
+
+### Custom map sources
+
+1. Under **Maps & units**, select **Add tiles** for a base map or **Add shader** for a transparent hillshade overlay.
+2. Give the source a name. Paste your provider’s HTTPS raster XYZ template with the placeholders `{z}`, `{x}` and `{y}`. For a keyed service, put `{key}` in the path or query where the provider expects it and use the separate **API key** field. Add the required attribution. For hillshade, set the shading strength.
+3. Save the source and open **Map → Layers**. Choose a base map, then an optional overlay. Confirm the provider before enabling it. Tap the active overlay to turn it off. **Local grid** disables all online tiles.
+
+Use a key intended for browser maps. The browser contacts the selected providers directly with tile coordinates and their respective keys. Layer definitions stay in this browser under your Fieldbook account. Keys stay in tab storage unless you select **Remember key in this browser**, which saves them in local storage. Avoid remembering keys on a shared device. To remove a source and its stored key, use **Edit → Remove**.
+
+![Custom base tiles, a hillshade overlay and unit preferences](settings.png)
+
+### Move GPX files
+
+**Export ZIP** downloads a separate GPX for each saved trail. If two trails have the same name, Fieldbook adds a number. Review the count and any skipped tracks before relying on the archive. **Download ZIP** lets you save the result again. Drives, photos, comments and edits stored outside the GPX stay in Fieldbook. Use an Umbrel data backup to preserve the entire app.
+
+Use **Choose files** to select several GPX files or a ZIP, then **Import**. Allow up to 12 MB per GPX and 256 MB per ZIP. Imports create private trails. Reimporting saved files can create additional copies. Review skipped files and use **User profile** to check pending uploads. If Safari needs a connection to read a local file, leave the tab open while you reconnect.
+
+![Importing and exporting GPX files from Trail data](trail-data.png)
 
 ## Search on Map or Plan
 
@@ -162,7 +188,7 @@ From this directory in a fresh checkout on Linux AMD64 with Git and Docker, run 
 
 ```sh
 sh source/prepare.sh
-docker build -t ghcr.io/9vibes/kunas-fieldbook:0.10.0 source/context
+docker build -t ghcr.io/9vibes/kunas-fieldbook:0.11.0 source/context
 bash source/smoke.sh
 ```
 

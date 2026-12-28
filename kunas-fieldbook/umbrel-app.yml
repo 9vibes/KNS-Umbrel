@@ -3,7 +3,7 @@ id: kunas-fieldbook
 name: Fieldbook
 tagline: Map, plan and record private off-road trails
 category: productivity
-version: "0.10.0"
+version: "0.11.0"
 port: 28117
 storage:
   dataRoot: data
@@ -19,7 +19,8 @@ description: >-
   Promote a drive to create an editable trail and keep the original GPS track.
   Add a waypoint with or without a photo or leave a comment.
   Use Filters to narrow Trails and My drives by surface, difficulty, distance,
-  ascent and more.
+  ascent and more. Choose metric or imperial units, add custom map tiles
+  and hillshade overlays, and import or export trails in bulk from Settings.
 
 
   Sign in through Umbrel and create a separate Fieldbook account if needed.
@@ -30,7 +31,8 @@ description: >-
 
   Search your own trails and coordinates locally. Online place search sends
   your query to OpenStreetMap. Street and topo layers send the area in view
-  to their map providers.
+  to their map providers. Custom tile and shading services receive tile
+  coordinates and the key you configure for each service.
   Open Fieldbook before going offline and reconnect in the same browser to sync.
   Verify trail access and conditions independently. Requires x86-64 Umbrel.
 developer: 9vibes
@@ -40,6 +42,8 @@ submission: https://github.com/9vibes/KNS-Umbrel
 repo: https://github.com/9vibes/KNS-Umbrel
 support: https://github.com/9vibes/KNS-Umbrel/issues
 gallery:
+  - https://raw.githubusercontent.com/9vibes/KNS-Umbrel/master/kunas-fieldbook/settings.png
+  - https://raw.githubusercontent.com/9vibes/KNS-Umbrel/master/kunas-fieldbook/trail-data.png
   - https://raw.githubusercontent.com/9vibes/KNS-Umbrel/master/kunas-fieldbook/drive-details.png
   - https://raw.githubusercontent.com/9vibes/KNS-Umbrel/master/kunas-fieldbook/map-trail.png
   - https://raw.githubusercontent.com/9vibes/KNS-Umbrel/master/kunas-fieldbook/map-waypoint.png
@@ -52,11 +56,11 @@ gallery:
   - https://raw.githubusercontent.com/9vibes/KNS-Umbrel/master/kunas-fieldbook/planner.png
   - https://raw.githubusercontent.com/9vibes/KNS-Umbrel/master/kunas-fieldbook/layers.png
 releaseNotes: >-
-  Map now opens without a sidebar. Select a trail to see details.
-  Drives shows only your own GPS recordings, with the same details,
-  maps, elevation, photos, waypoints and comments as Trails.
-  Use Promote to trail to make a private, editable copy of a drive.
-  Import GPX files in Plan. Older GPX attachments are still in trail history.
+  Tap your avatar for User profile, Settings and Sign out.
+  Change your username, email, password and units in Settings.
+  Add custom map tiles and hillshade overlays with separate API keys.
+  Import GPX files individually or in a ZIP and export all saved Trails as
+  one ZIP. Private GPS drives remain separate.
 dependencies: []
 path: ""
 defaultUsername: ""
