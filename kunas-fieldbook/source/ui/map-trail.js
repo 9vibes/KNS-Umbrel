@@ -52,15 +52,16 @@ function setupMapTrail() {
     world.invalidateSize();
     const size = world.getSize(),
       box = world.getContainer().getBoundingClientRect(),
-      side = hasSidePanel();
+      side = hasSidePanel(),
+      edges = compass.controlEdges(box);
     const left = side
       ? sheet.getBoundingClientRect().right - box.left + 24
       : Math.min(36, size.x * 0.09);
     const right = side
-      ? box.right - $("mapDock").getBoundingClientRect().left + 30
+      ? box.right - edges.right + 30
       : Math.min(76, size.x * 0.21);
     const bottom = side
-      ? 38
+      ? Math.max(38, box.bottom - edges.bottom + 30)
       : Math.min(
           box.bottom - sheet.getBoundingClientRect().top + 26,
           Math.max(30, size.y - 152),
@@ -170,6 +171,8 @@ function setupMapTrail() {
     if (!separate && routeParts.parentElement !== panel)
       panel.insertBefore(routeParts, $("mapJournal"));
     const folded = sheet.classList.contains("folded");
+    // Keep the toolbar in the same orientation when folding the cards.
+    $("mapDock").classList.toggle("horizontal", separate);
     routePanel.hidden = !separate || folded;
     if (folded) clearCursor();
   }
@@ -241,13 +244,14 @@ function setupMapTrail() {
       box = world.getContainer().getBoundingClientRect(),
       card = sheet.getBoundingClientRect(),
       side = hasSidePanel(),
+      edges = compass.controlEdges(box),
       x = point.x + box.left,
       y = point.y + box.top;
     if (
       x < (side ? card.right : box.left) + 12 ||
-      x > $("mapDock").getBoundingClientRect().left - 12 ||
+      x > edges.right - 12 ||
       y < $("mapSearch").getBoundingClientRect().bottom + 10 ||
-      y > (side ? box.bottom : card.top) - 16
+      y > (side ? edges.bottom : card.top) - 16
     )
       compass.place(at, world.getZoom());
   }

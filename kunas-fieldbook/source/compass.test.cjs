@@ -25,7 +25,7 @@ const element = (id) =>
     setAttribute() {},
     addEventListener() {},
     getBoundingClientRect() {
-      return { left: 0, right: 320, width: 320, top: 500 };
+      return { left: 0, right: 320, width: 320, top: 500, bottom: 720 };
     },
   });
 const location = {
@@ -153,3 +153,22 @@ assert.equal(bearing, 0);
 console.log(
   "Compass, fallback course, manual reset, shared GPS and cleanup passed",
 );
+
+// A bottom toolbar reserves vertical room. The right edge follows the
+// segment panel, including when the trail cards are folded.
+const view = { right: 1440, bottom: 900 };
+const dock = element("mapDock");
+const panel = element("mapRoutePanel");
+dock.getBoundingClientRect = () => ({ left: 1372, top: 20 });
+assert.equal(controller.controlEdges(view).right, 1372);
+assert.equal(controller.controlEdges(view).bottom, 900);
+dock.classList.contains = (name) => name === "horizontal";
+dock.getBoundingClientRect = () => ({ left: 579, top: 824 });
+panel.getBoundingClientRect = () => ({ left: 1092 });
+panel.hidden = false;
+assert.equal(controller.controlEdges(view).right, 1092);
+assert.equal(controller.controlEdges(view).bottom, 824);
+panel.hidden = true;
+assert.equal(controller.controlEdges(view).right, 1440);
+assert.equal(controller.controlEdges(view).bottom, 824);
+console.log("Trail toolbar and side panel bounds passed");

@@ -451,39 +451,53 @@
     max-height: min(54dvh, max(212px, calc(100% - 251px)));
   }
 }
-/* Share one set of controls between a phone's scroll area and the second
-   desktop card. The dock stays at the edge of the unobscured map. */
-#atlas:has(#mapRoutePanel:not([hidden])) {
+/* Center the toolbar, layer menu and search on the open part of the map.
+   Folding the cards frees the right side without switching back to a rail. */
+#atlas:has(#mapDock.horizontal) {
   --panel-width: clamp(286px, 25vw, 372px);
   --route-width: clamp(264px, 22.8vw, 352px);
-  --dock-right: calc(var(--inset) + var(--route-width) + 12px);
   --left-bound: calc(var(--inset) + var(--panel-width));
-  --right-bound: calc(var(--dock-right) + var(--rail));
+  --right-bound: var(--inset);
+  --dock-bottom: max(28px, env(safe-area-inset-bottom));
 }
-#atlas:has(#mapRoutePanel:not([hidden])) #mapDock {
-  right: var(--dock-right);
+#atlas:has(#mapRoutePanel:not([hidden])) {
+  --right-bound: calc(var(--inset) + var(--route-width));
 }
-#atlas:has(#mapRoutePanel:not([hidden])) #mapDock .scaleGroup {
-  flex-direction: column;
-  width: var(--rail);
-}
-#atlas:has(#mapRoutePanel:not([hidden]))
-  #mapDock
-  .scaleGroup
-  button
-  + button:before {
-  top: -2px;
-  left: 25%;
-  width: 50%;
-  height: 1px;
-}
-#atlas:has(#mapRoutePanel:not([hidden])) #mapSearch {
+#atlas:has(#mapDock.horizontal) #mapSearch {
   left: calc((100% + var(--left-bound) - var(--right-bound)) / 2);
   width: min(440px, calc(100% - var(--left-bound) - var(--right-bound) - 32px));
 }
-#atlas:has(#mapRoutePanel:not([hidden])) #layersPanel {
-  right: calc(var(--right-bound) + 12px);
-  width: min(284px, calc(100% - var(--left-bound) - var(--right-bound) - 24px));
+#atlas #mapDock.horizontal,
+#atlas:has(#mapDock.horizontal) #layersPanel {
+  top: auto;
+  left: var(--left-bound);
+  right: var(--right-bound);
+  margin-inline: auto;
+}
+#atlas #mapDock.horizontal {
+  --rail: inherit;
+  --key: inherit;
+  bottom: var(--dock-bottom);
+  width: max-content;
+  flex-direction: row;
+  align-items: center;
+  gap: 12px;
+}
+#atlas #mapDock.horizontal .scaleGroup {
+  flex-direction: row;
+  width: auto;
+}
+#atlas #mapDock.horizontal .scaleGroup button + button:before {
+  top: 20%;
+  left: -2px;
+  height: 60%;
+  width: 1px;
+}
+#atlas:has(#mapDock.horizontal) #layersPanel {
+  --above-dock: calc(var(--dock-bottom) + var(--rail) + 12px);
+  bottom: var(--above-dock);
+  width: 284px;
+  max-height: calc(100% - var(--above-dock) - var(--inset) - 60px);
 }
 #mapRoutePanel {
   position: absolute;

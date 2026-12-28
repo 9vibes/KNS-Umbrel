@@ -121,6 +121,19 @@ function setupCompass() {
     );
     centerAt(midpoint, zoom, a.subtract(b).divideBy(2));
   }
+  // Screen coordinates shared by route fitting, the elevation cursor and GPS.
+  // The desktop toolbar takes space below the trail instead of to its right.
+  function controlEdges(box) {
+    const dock = $("mapDock");
+    const bounds = dock.getBoundingClientRect();
+    if (!dock.classList.contains("horizontal"))
+      return { right: bounds.left, bottom: box.bottom };
+    const panel = $("mapRoutePanel");
+    return {
+      right: panel.hidden ? box.right : panel.getBoundingClientRect().left,
+      bottom: bounds.top,
+    };
+  }
   function place(point, zoom, drivingView = false) {
     const size = map.getSize(),
       box = map.getContainer().getBoundingClientRect(),
@@ -129,14 +142,14 @@ function setupCompass() {
       getComputedStyle(sheet).getPropertyValue("--side-panel").trim() === "1" ||
       (rect.width <= size.x * 0.55 && rect.left <= box.left + 35);
     const left = side ? rect.right - box.left + 8 : 8;
-    const dock = $("mapDock").getBoundingClientRect();
+    const edges = controlEdges(box);
     const right =
-      side && dock.width && dock.left > box.left
-        ? dock.left - box.left - 10
+      side && edges.right > box.left
+        ? edges.right - box.left - 10
         : size.x - Math.min(84, size.x * 0.19);
     const top = Math.min(83, size.y * 0.27);
     const bottom = side
-      ? size.y - 24
+      ? edges.bottom - box.top - 24
       : Math.max(top + 40, rect.top - box.top - 8);
     const dx = (left + right - size.x) / 2;
     const dy = top + (bottom - top) * (drivingView ? 0.63 : 0.5) - size.y / 2;
@@ -331,6 +344,7 @@ function setupCompass() {
     detach,
     recenter,
     following,
+    controlEdges,
     place,
     fit,
     locate,
