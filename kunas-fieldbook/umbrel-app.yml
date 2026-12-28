@@ -3,7 +3,7 @@ id: kunas-fieldbook
 name: TrailSpotr
 tagline: Map, plan and record private off-road trails
 category: productivity
-version: "0.14.0"
+version: "0.15.0"
 port: 28117
 storage:
   dataRoot: data
@@ -30,10 +30,12 @@ description: >-
   Existing Fieldbook accounts keep their credentials and saved trails.
   Use HTTPS trusted by your phone and allow location access. Keep the screen
   awake and TrailSpotr visible during navigation or recording. For optional
-  turns and estimated arrival times, choose Settings → Routing and download
-  a region. Valhalla runs inside TrailSpotr. Geofabrik sees the selected
-  region and your server IP. Start with a single region and allow extra
-  disk space and memory for building the network. Check access and terrain.
+  turns and estimated arrival times, open Settings → Routing. Use Umbrel
+  to calculate routes locally with downloaded regions. Geofabrik receives
+  the region name and server IP. Alternatively, a public Valhalla server
+  can calculate routes without regional downloads. The provider receives
+  your IP, route points and, during navigation, potentially GPS positions.
+  Check access and terrain.
 
 
   Search your own trails and coordinates locally. Online place search sends
@@ -57,14 +59,11 @@ gallery:
   - https://raw.githubusercontent.com/9vibes/KNS-Umbrel/master/kunas-fieldbook/trail-data.png
   - https://raw.githubusercontent.com/9vibes/KNS-Umbrel/master/kunas-fieldbook/setup.png
 releaseNotes: >-
-  Regional road builds now use multiple threads based on available CPU
-  and memory. Choose Auto, Light or Fast in Settings → Routing. Check
-  transfer speed during downloads and the active thread count during
-  builds. Existing regions keep working without another download.
-  Trails with missing or identical timestamps show estimated driving time
-  in Details and on Map. Estimates use matching Valhalla routes when enabled
-  or an adjustable planning speed, initially 10 mph. Recorded times and
-  original GPX files stay intact.
+  Settings → Routing now lets you choose a public Valhalla server.
+  Paste an HTTPS URL, test the connection without sending your location
+  and choose Use server. Public routing works without a region download.
+  Public matching for automatic trail time estimates is a separate opt-in.
+  Umbrel stays the default and your existing regions remain available.
 dependencies: []
 path: ""
 defaultUsername: ""

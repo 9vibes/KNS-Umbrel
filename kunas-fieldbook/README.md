@@ -68,15 +68,22 @@ Use **Choose files** to select several GPX files or a ZIP, then **Import**. Allo
 
 ![Regional routing settings in TrailSpotr](routing.png)
 
-Use **Settings → Routing** to download regions and enable routing on this device. Use the sliders in **Plan → Draw trail** to open the same settings. Pick **Freehand**, **Road** or **Off-road** for each leg. Off-road favors mapped vehicle tracks. Check actual access, closures and conditions. A route never grants permission to drive a road. Undo removes one tap and its entire generated leg. In the saved trail editor, choose **Extend** to add a routed leg to the current segment.
+In **Settings → Routing**, choose a routing server for this account on this device.
+
+- **Umbrel** is the default. Download a region to calculate routes on your own server. You can switch back to Umbrel without downloading your regions again.
+- **Public server** works without a region download. Paste a trusted HTTPS Valhalla base URL, including any path prefix. **Test connection** requests [server status](https://valhalla.github.io/valhalla/api/status/) without sending coordinates. Choose **Use server** to enable routing. The provider must allow browser requests (CORS) to its route and trace_route endpoints. Use a hostname without embedded credentials, API keys or query parameters. Check the provider’s terms and limits. Some servers disable status or matching.
+- Your browser contacts the selected public server directly. The provider sees your IP, the app origin and any points sent for planning, directions or navigation. Rerouting and **Drive to start** can send current GPS positions. TrailSpotr omits cookies, login tokens, names and photos. **Match trails for estimates** starts off. Enabling it lets opening an untimed trail send its points automatically. With it off, estimated times use a planning speed or already prepared directions.
+- A provider failure leaves your original track intact. No other server is contacted as a fallback. Changing servers clears saved turn lists for this tab.
+
+Open **Settings → Routing** to enable routing on this device. Use the sliders in **Plan → Draw trail** to open the same settings. Pick **Freehand**, **Road** or **Off-road** for each leg. Off-road favors mapped vehicle tracks. Check actual access, closures and conditions. A route never grants permission to drive a road. Undo removes one tap and its entire generated leg. In the saved trail editor, choose **Extend** to add a routed leg to the current segment.
 
 Choose **Build speed** before installing or updating a region. Auto targets half the available CPUs. Fast targets three quarters, up to 16 threads. Light limits the build to two. The server checks memory and CPU availability again when building starts and can lower the thread count. Some build stages run sequentially. The download shows average transfer speed and depends on the connection to Geofabrik. Once TrailSpotr has a saved file version, it checks for changes before repeating a download or build. Existing installations get that version information the next time the region updates.
 
 Use **Drive to start** for the selected direction of travel. **Get directions** checks the current single-segment track against the road network before offering a turn list and ETA. Multi-segment, long or poorly matched tracks retain original track guidance. Automatic rerouting is optional. A temporary dashed green line can lead back to the original trail. Rejoining the trail clears that overlay. The original GPX stays intact.
 
-Each signed-in account has its own downloads on Umbrel. The pinned [Valhalla engine](https://github.com/valhalla/valhalla/tree/3.9.3) builds one network from selected [Geofabrik extracts](https://download.geofabrik.de/) with data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), ODbL. The app serves routing requests through its existing authenticated API. Geofabrik sees your chosen region and server IP. Route calculations run inside TrailSpotr. Adding, updating and removing regions rebuilds the network. Keep free space for a second copy during a rebuild. Only one build runs at a time. The previous network remains available until the replacement is ready. Interrupted or cancelled downloads do not replace it.
+Each signed-in account has its own downloads on Umbrel. The pinned [Valhalla engine](https://github.com/valhalla/valhalla/tree/3.9.3) builds one network from selected [Geofabrik extracts](https://download.geofabrik.de/) with data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), ODbL. The app serves routing requests through its existing authenticated API. Geofabrik sees your chosen region and server IP. With Umbrel selected, route calculations stay inside TrailSpotr. Adding, updating and removing regions rebuilds the network. Keep free space for a second copy during a rebuild. Only one build runs at a time. The previous network remains available until the replacement is ready. Interrupted or cancelled downloads do not replace it.
 
-**Keep directions in this tab** retains up to six prepared routes in session storage when available. To use guidance away from Umbrel, open the trail, check that the turn list is ready, and keep this tab open with the screen awake. Signing out removes those directions. New routes and automatic rerouting require a connection to Umbrel. Regional routing data does not include offline background map tiles. **Local grid** works without a tile service.
+**Keep directions in this tab** retains up to six prepared routes in session storage when available. To use guidance away from Umbrel, open the trail, check that the turn list is ready, and keep this tab open with the screen awake. Signing out removes those directions. New routes and automatic rerouting require a connection to the selected routing server. Regional routing data does not include offline background map tiles. **Local grid** works without a tile service.
 
 Download up to 12 regions per account within the combined limit of 3 GiB of source extracts. Combined builds include adjacent regions for cross-border routes. Size estimates include rebuild space. Large networks can take substantial time, RAM and additional disk space. Start with a single state. For the lowest impact on a busy Umbrel, run builds when the server is otherwise idle. Cancel a download or build in **Settings → Routing**. The install does not download any regions automatically.
 
@@ -136,7 +143,7 @@ Under the name, TrailSpotr shows the trail’s saved location or looks up the st
 
 The summary adds **Difficulty**, **Total time** and **Drivetrain**. Difficulty and drivetrain come from the saved trail. Total time adds the recorded durations of all GPX segments, excluding gaps between segments. Selecting a segment changes the distance and elevations while the three trail-wide values stay visible.
 
-When a trail has no elapsed time, look for **Est. time** on the details page and map. With routing enabled, TrailSpotr checks saved directions or tries to match the trail against your regional data on Umbrel. Long trails are checked in sections of up to 25 km, with a maximum of eight sections. A partial or divergent match falls back to a planning estimate for the whole trail. Turn guidance still has its own distance and segment limits.
+When a trail has no elapsed time, look for **Est. time** on the details page and map. With routing enabled, TrailSpotr checks saved directions or tries to match the trail on Umbrel. Public matching for estimates requires separate opt-in. Long trails are checked in sections of up to 25 km, with a maximum of eight sections. A partial or divergent match falls back to a planning estimate for the whole trail. Turn guidance still has its own distance and segment limits.
 
 Tap the speed below the estimate to change **Settings → Routing → Planning speed**. The fallback divides trail distance by your assumed moving speed, initially 10 mph (16.1 km/h). It also works offline or when routing is off. Neither estimate includes stops or predicts trail conditions. Recorded GPS durations take priority. A drive with no usable timing keeps a dash. Estimates never change your GPX.
 
@@ -231,7 +238,7 @@ From this directory in a fresh checkout on Linux AMD64 with Git and Docker, run 
 
 ```sh
 sh source/prepare.sh
-docker build -t ghcr.io/9vibes/kunas-fieldbook:0.14.0 source/context
+docker build -t ghcr.io/9vibes/kunas-fieldbook:0.15.0 source/context
 bash source/smoke.sh
 ```
 
