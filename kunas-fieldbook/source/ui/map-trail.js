@@ -299,7 +299,7 @@ function setupMapTrail() {
     }
     let surface = "",
       clearance = "";
-    for (const [i, line] of (r.description || "").split(/\r?\n/).entries()) {
+    for (const [i, line] of trailText(r.description).split(/\r?\n/).entries()) {
       if (!i && /^(Imported GPX|Recorded GPS|Drawn route)$/.test(line))
         continue;
       const road = line.match(
@@ -336,7 +336,7 @@ function setupMapTrail() {
     for (const log of meta.logs) {
       const entry = el("article"),
         date = log.date.slice(0, 10);
-      entry.append(el("b", date), el("p", log.text || "Drive"));
+      entry.append(el("b", date), el("p", trailText(log.text) || "Drive"));
       for (const file of (log.photos || []).filter(trailView.usable)) {
         const url = media("summit_logs", log, file),
           photo = el("button");

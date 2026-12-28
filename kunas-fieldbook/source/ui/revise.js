@@ -226,7 +226,7 @@ function setupPlanEdit() {
         throw Error("Can't open the GPX. Reconnect to Umbrel and try again.");
       const track = editableTrack(await parsed.original.text());
       if (!live()) return;
-      const info = (r.description || "").split(/\r?\n/);
+      const info = trailText(r.description).split(/\r?\n/);
       const source = /^(Drawn route|Recorded GPS|Imported GPX)/.test(info[0])
         ? info.shift()
         : null;
@@ -635,7 +635,7 @@ function setupPlanEdit() {
             " • Clearance " +
             (clearance ? clearance + " in" : "unknown"),
           "Drivetrain: " + drive,
-          notes,
+          storeTrailText(notes),
         ]
           .filter(Boolean)
           .join("\n");

@@ -3462,7 +3462,8 @@
         if (track) return preview(track);
         return showPage("planner");
       }
-      $("summary").textContent = route.description || "No conditions recorded.";
+      $("summary").textContent =
+        trailText(route.description) || "No conditions recorded.";
       $("full").href = "#map";
       $("full").textContent = "Full map";
       $("full").onclick = (e) => {
@@ -3542,7 +3543,7 @@
         }
         const span = document.createElement("span");
         span.textContent =
-          log.date.slice(0, 10) + " · " + (log.text || "Drive");
+          log.date.slice(0, 10) + " · " + (trailText(log.text) || "Drive");
         row.append(span);
         if (log.gpx)
           button(row.id, "View track", () => display("summit_logs", log));

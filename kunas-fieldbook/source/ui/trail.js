@@ -1,5 +1,21 @@
 "use strict";
 
+// PocketBase stores these three characters as entities in trail descriptions,
+// drive notes and comments. Decode once for textContent and form values.
+function trailText(value) {
+  return (value || "")
+    .replaceAll("&lt;", "<")
+    .replaceAll("&gt;", ">")
+    .replaceAll("&amp;", "&");
+}
+
+function storeTrailText(value) {
+  return value
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;");
+}
+
 function setupTrailPage() {
   let generation = 0,
     current = null,
@@ -630,7 +646,10 @@ function setupTrailPage() {
       };
       if (coverImg.getAttribute("src") !== src) coverImg.src = src;
     } else coverImg.removeAttribute("src");
-    text("trailNotes", r.description || "No trail conditions recorded.");
+    text(
+      "trailNotes",
+      trailText(r.description) || "No trail conditions recorded.",
+    );
     renderComments(r, $("commentList"), $("commentCount"));
     if (pins) renderPoints();
   }
@@ -651,7 +670,7 @@ function setupTrailPage() {
         ),
         el("small", new Date(c.created.replace(" ", "T")).toLocaleDateString()),
       );
-      line.append(head, el("p", c.text));
+      line.append(head, el("p", trailText(c.text)));
       list.append(line);
     }
   }
