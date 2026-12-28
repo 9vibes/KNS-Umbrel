@@ -12,7 +12,9 @@ If you have trouble signing in on a phone, open Fieldbook directly from Umbrel i
 
 After updating Fieldbook, reload any open tab once. The app now gives each changed script or stylesheet a fresh URL. This fixes the “Can’t find variable: filter” error caused by a saved copy of an older Drives filter.
 
-If you see a session warning, check that your browser allows cookies for Fieldbook. If the password worked but your trails did not load, reconnect and reload the page. Keep site data intact while you have pending uploads or drafts.
+When a browser drops the sign-in cookie, Fieldbook verifies the same account again and keeps the sign-in in the open tab. You can leave Brave Shields on. With this temporary session, **Remember me** cannot keep you signed in after you close or reload the tab. Sign in again with the same account to see your saved trails. Keep the tab open while recording.
+
+If you see a session warning, open Fieldbook in a fresh tab at the same address. Keep site data intact while you have pending uploads or drafts. If your browser also blocks device storage, offline saves may be unavailable.
 
 Use the sun or moon to switch themes. Your browser remembers this choice. Tap your initial at the top right for **User profile**, **Settings** or **Sign out**. User profile shows your trail and drive counts and pending uploads. The green dot means your browser reports a network connection. Check the upload list for sync status.
 
@@ -194,7 +196,7 @@ From this directory in a fresh checkout on Linux AMD64 with Git and Docker, run 
 
 ```sh
 sh source/prepare.sh
-docker build -t ghcr.io/9vibes/kunas-fieldbook:0.11.2 source/context
+docker build -t ghcr.io/9vibes/kunas-fieldbook:0.11.3 source/context
 bash source/smoke.sh
 ```
 
