@@ -172,3 +172,52 @@ panel.hidden = true;
 assert.equal(controller.controlEdges(view).right, 1440);
 assert.equal(controller.controlEdges(view).bottom, 824);
 console.log("Trail toolbar and side panel bounds passed");
+
+// Run the actual navigation transitions with a simulated GPS watch. Both
+// types of guidance must free the search area before the first GPS fix.
+const html = require("node:fs").readFileSync(
+  require("node:path").join(__dirname, "drive.html"),
+  "utf8",
+);
+const start = html.indexOf("function stopNavigation()");
+const end = html.indexOf("function showSelection()", start);
+assert(start > 0 && end > start);
+const noop = () => {};
+const search = { hidden: false };
+const control = { style: {}, classList: { add: noop, remove: noop } };
+let denied;
+const nav = {
+  $: (id) => (id === "mapSearch" ? search : control),
+  selected: { course: { total: 1000 } },
+  canLocate: () => true,
+  navWatch: null,
+  navArrow: null,
+  options: {},
+  mapTools: { reset: noop },
+  mapTrail: { clear: noop },
+  compass: { takeOver: noop, reset: noop },
+  routing: { begin: noop, stop: noop },
+  navigator: {
+    geolocation: {
+      watchPosition(_, fail) {
+        denied = fail;
+        return 0;
+      },
+      clearWatch: noop,
+    },
+  },
+  fitWorld: noop,
+  measure: noop,
+  showSelection: noop,
+  gpsError: noop,
+};
+vm.runInNewContext(html.slice(start, end), nav);
+nav.navigate();
+assert.equal(search.hidden, true);
+nav.endNavigation();
+assert.equal(search.hidden, false);
+nav.navigate(true);
+assert.equal(search.hidden, true);
+denied({ code: 1 });
+assert.equal(search.hidden, false);
+console.log("Search visibility during guidance, stop and GPS denial passed");

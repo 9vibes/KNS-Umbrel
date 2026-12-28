@@ -408,6 +408,7 @@ function setupMapTools(actions) {
     }
     if (
       e.key === "/" &&
+      !box.hidden &&
       !e.target.closest("input,select,textarea,[contenteditable]")
     ) {
       e.preventDefault();
