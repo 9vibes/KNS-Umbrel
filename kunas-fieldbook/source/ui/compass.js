@@ -139,9 +139,10 @@ function setupCompass() {
       box = map.getContainer().getBoundingClientRect(),
       rect = sheet.getBoundingClientRect();
     const side =
+      sheet.hidden ||
       getComputedStyle(sheet).getPropertyValue("--side-panel").trim() === "1" ||
       (rect.width <= size.x * 0.55 && rect.left <= box.left + 35);
-    const left = side ? rect.right - box.left + 8 : 8;
+    const left = side && !sheet.hidden ? rect.right - box.left + 8 : 8;
     const edges = controlEdges(box);
     const right =
       side && edges.right > box.left

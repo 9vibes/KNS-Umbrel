@@ -925,6 +925,39 @@
     .bottom .link {
       flex: none;
     }
+    #trailPage #exportTrack {
+      border-radius: 20px;
+      color: inherit;
+      display: inline-flex;
+      align-items: center;
+      font-weight: 600;
+      text-decoration: none;
+      white-space: nowrap;
+    }
+    #atlas > #notice:not(:empty) {
+      position: absolute;
+      bottom: max(30px, env(safe-area-inset-bottom));
+      left: 50%;
+      transform: translateX(-50%);
+      margin: 0;
+      z-index: 650;
+      border-radius: 18px;
+      padding: 10px 16px;
+      width: max-content;
+      max-width: calc(100% - 128px);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      background: #171920df;
+      color: white;
+      text-align: center;
+      box-shadow: 0 4px 18px #0002;
+    }
+    #atlas > #notice:empty {
+      display: none;
+    }
+    #atlas > #notice a {
+      color: inherit;
+    }
     #notice {
       color: #994525;
     }
@@ -1576,7 +1609,7 @@
           </div>
           <div class="heroActions">
             <button class="onPhoto" id="trailManage">
-              Drive log &amp; sharing
+              Trail log &amp; sharing
             </button>
             <button id="trailFull">
               View on map<svg viewBox="0 0 24 24">
@@ -1708,7 +1741,12 @@
             <div id="waypointList"></div>
           </section>
           <section class="trailCard">
-            <h2>Trail details</h2>
+            <div class="trailBar">
+              <h2 id="detailHeading">Trail details</h2>
+              <a class="miniAction" id="exportTrack" download="route.gpx"
+                >Export GPX</a
+              >
+            </div>
             <div id="trailNotes"></div>
           </section>
           <section class="trailCard">
@@ -1841,7 +1879,7 @@
     <div class="shell">
       <div class="row">
         <div>
-          <small>DRIVER JOURNAL</small>
+          <small>GPS RECORDINGS</small>
           <h2>My drives</h2>
         </div>
         <button class="primary" id="gps">
@@ -1875,15 +1913,7 @@
               Filters
             </button>
           </div>
-          <div class="filters" aria-label="Filter my drives">
-            <button data-filter="all" aria-pressed="true">All</button>
-            <button data-filter="driven" aria-pressed="false">Driven</button>
-            <button data-filter="drawn" aria-pressed="false">Drawn</button>
-          </div>
-          <div class="row">
-            <small id="driveMatches"></small
-            ><button id="toPlan" class="link">Plan a trail ↗</button>
-          </div>
+          <div class="row"><small id="driveMatches"></small></div>
           <div class="cards" id="myDrives"></div>
           <p id="journalHelp"></p>
         </div>
@@ -2396,7 +2426,10 @@
           <dl id="mapFacts"></dl>
           <p id="mapNotes"></p>
           <div class="mapSub">
-            <h3>Drive log <span id="mapLogCount"></span></h3>
+            <h3>
+              <span id="mapLogTitle">Trail log</span>
+              <span id="mapLogCount"></span>
+            </h3>
             <button id="mapManage" type="button">Log &amp; sharing</button>
           </div>
           <div id="mapLogs"></div>
@@ -2587,7 +2620,7 @@
       </div>
       <div class="actions" id="reviewActions" hidden>
         <button id="navigateDetail">View on map</button
-        ><button id="logList">Drive history</button>
+        ><button id="logList">Trail history</button>
       </div>
       <div id="edit" class="card">
         <form id="create">
@@ -2651,17 +2684,11 @@
           <div id="sharing"></div>
           <hr style="border: 0; border-top: 1px solid #ddd; margin: 20px 0" />
           <form id="record">
-            <h2>Log a drive</h2>
+            <h2>Trail log</h2>
             <button type="button" class="wide" id="recordHere">
               ● Record GPS for this trail
             </button>
-            <label>Drive date<input id="date" type="date" required /></label>
-            <label
-              >Recorded GPX (optional)<input
-                type="file"
-                accept=".gpx"
-                id="actual"
-            /></label>
+            <label>Entry date<input id="date" type="date" required /></label>
             <label
               >Obstacle or trail conditions<textarea
                 id="note"
@@ -2675,21 +2702,19 @@
                 type="file"
                 accept="image/jpeg,image/png,image/webp"
             /></label>
-            <button class="wide primary">Save drive</button>
+            <button class="wide primary">Save entry</button>
           </form>
         </section>
       </div>
       <div class="card" id="history" hidden>
         <div class="row">
-          <h2>Drive history</h2>
+          <h2>Trail history</h2>
           <button id="plan" hidden>Show plan</button>
         </div>
         <button class="wide primary" id="logDrive" hidden>
-          Log another drive
+          Add a log entry
         </button>
-        <div id="logs">
-          Save your planned route to start logging individual drives.
-        </div>
+        <div id="logs">Save the trail to add field notes and photos.</div>
       </div>
       <div id="status" role="status"></div>
       <button id="signBackIn" hidden>Sign in again</button>
@@ -3094,11 +3119,11 @@
       main.classList.remove("focus");
       $("focus").lastChild.textContent = "Full map";
       $("panelTitle").textContent = history
-        ? "Drive history"
+        ? "Trail history"
         : route
           ? "Trail details"
           : "Trail planner";
-      $("logList").textContent = history ? "Trail details" : "Drive history";
+      $("logList").textContent = history ? "Trail details" : "Trail history";
       $("history").hidden = !history;
       $("edit").hidden = history;
       if (shared) {
@@ -3189,7 +3214,7 @@
       }
       return snapshots.get(file);
     }
-    for (const input of ["file", "actual", "photo"]) {
+    for (const input of ["file", "photo"]) {
       $(input).addEventListener("change", () => {
         const selected = $(input).files[0];
         if (selected && selected.size <= 12000000)
@@ -3456,9 +3481,15 @@
           : "GPX import";
       $("hint").textContent =
         "Track preview only. Verify access before driving.";
-      $("logs").textContent =
-        "Save your planned route to start logging individual drives.";
+      $("logs").textContent = "Save the trail to add field notes and photos.";
       if (!route) {
+        const gps = captured.get(track)?.source === "Recorded GPS";
+        $("create").querySelector("h2").textContent = gps
+          ? "Drive details"
+          : "Route details";
+        $("create").querySelector("button").textContent = gps
+          ? "Save private drive"
+          : "Save private route";
         if (track) return preview(track);
         return showPage("planner");
       }
@@ -3510,13 +3541,18 @@
           });
           await refresh(id);
           msg(
-            "Anyone with this link on this server can view the route and drives.",
+            "Anyone with this link on this server can view the trail and its log.",
           );
         });
-      const logs = state.logs.filter((l) => l.trail === id);
-      $("logs").textContent = logs.length
-        ? ""
-        : "No drives yet. Add a dated observation or recorded track.";
+      const { logs, rides } = activity(route);
+      $("logs").textContent =
+        logs.length || rides.length
+          ? ""
+          : "No entries yet. Record GPS or add a note or photo.";
+      for (const ride of rides)
+        button("logs", ride.name + " · View drive", () =>
+          trailView.open(ride, "drives"),
+        );
       for (const log of logs) {
         const row = document.createElement("div");
         row.className = "log";
@@ -3535,7 +3571,7 @@
           photo.type = "button";
           photo.append(img);
           photo.onclick = () => {
-            $("caption").textContent = "Drive · " + log.date.slice(0, 10);
+            $("caption").textContent = "Trail log · " + log.date.slice(0, 10);
             $("large").src = src;
             $("picture").showModal();
           };
@@ -3543,7 +3579,9 @@
         }
         const span = document.createElement("span");
         span.textContent =
-          log.date.slice(0, 10) + " · " + (trailText(log.text) || "Drive");
+          log.date.slice(0, 10) +
+          " · " +
+          (trailText(log.text) || "Trail entry");
         row.append(span);
         if (log.gpx)
           button(row.id, "View track", () => display("summit_logs", log));
@@ -3578,39 +3616,62 @@
       progressFix = null,
       navArrow = null,
       reverse = false;
-    let filter = "all";
     const trailFilters = journalFilters("trail", renderLists),
       driveFilters = journalFilters("drive", renderDrives);
+    // Only the recorder emits this source. Never infer a drive from a
+    // timestamp, an imported file name or an attachment on a trail log.
+    function recordedDrive(r) {
+      return !!r.gpx && /^Recorded GPS(?:\r?\n|$)/.test(r.description || "");
+    }
+    function trails() {
+      return (state.routes || []).filter((r) => !recordedDrive(r));
+    }
+    // Index attached rides once per garage response, including the
+    // original guide and the promoted trail when they are different.
+    let indexedGarage, recordings, byGuide;
+    function journal() {
+      if (!state.actor || shared) return [];
+      if (indexedGarage !== state) {
+        indexedGarage = state;
+        recordings = (state.routes || []).filter(recordedDrive);
+        byGuide = new Map();
+        for (const d of recordings) {
+          const guide = d.gpx.match(/^ride([a-z0-9]{15})_/i)?.[1];
+          for (const id of new Set([guide, d.promotedTrail])) {
+            if (!id) continue;
+            if (!byGuide.has(id)) byGuide.set(id, []);
+            byGuide.get(id).push(d);
+          }
+        }
+      }
+      return recordings;
+    }
     function activity(r) {
       const source = (r.description || "").split(/\r?\n/)[0].trim();
       const drawn = source === "Drawn route",
-        recorded = source === "Recorded GPS";
+        recorded = recordedDrive(r),
+        promoted = source === "From drive";
       const logs = (state.logs || []).filter((l) => l.trail === r.id);
-      return { drawn, recorded, logs, driven: recorded || logs.length > 0 };
-    }
-    function journal() {
-      if (!state.actor || shared) return [];
-      return (state.routes || []).filter((r) => {
-        const a = activity(r);
-        return a.driven || a.drawn;
-      });
+      journal();
+      const rides =
+        shared || !state.actor || recorded ? [] : byGuide.get(r.id) || [];
+      return {
+        drawn,
+        recorded,
+        promoted,
+        logs,
+        rides,
+        driven: recorded || !!rides.length,
+      };
     }
     function renderDrives() {
       const all = journal(),
-        rows = driveFilters.apply(
-          all.filter((r) => filter === "all" || activity(r)[filter]),
-        );
-      for (const el of document.querySelectorAll("[data-filter]"))
-        el.setAttribute("aria-pressed", el.dataset.filter === filter);
+        rows = driveFilters.apply(all);
       $("driveMatches").textContent =
-        rows.length + " " + (rows.length === 1 ? "TRAIL" : "TRAILS");
+        rows.length + (rows.length === 1 ? " DRIVE" : " DRIVES");
       $("myDrives").replaceChildren();
-      $("gps").textContent =
-        mode === "gps"
-          ? "Resume drive"
-          : mode === "draw"
-            ? "Finish plan"
-            : "Record GPS";
+      $("gps").hidden = mode === "draw";
+      $("gps").textContent = mode === "gps" ? "Resume drive" : "Record GPS";
       $("gps").prepend(
         Object.assign(document.createElement("i"), { className: "recDot" }),
       );
@@ -3621,25 +3682,18 @@
         );
       else if (!rows.length && all.length)
         button("myDrives", "No matches · Reset filters", driveFilters.clear);
-      else if (!rows.length)
-        button(
-          "myDrives",
-          filter === "drawn" ? "Draw your first trail →" : "Record a drive →",
-          () => (filter === "drawn" ? showPage("planner") : $("gps").click()),
-        );
-      $("journalHelp").textContent = rows.length
-        ? ""
-        : all.length
-          ? "No trails match this filter."
-          : "Your drawings and GPS recordings appear here. Log a drive on an imported trail to include it.";
+      else if (!rows.length && !mode)
+        button("myDrives", "Record a drive →", () => $("gps").click());
+      $("journalHelp").textContent =
+        mode === "draw"
+          ? "Finish or discard your drawing in Plan before recording a drive."
+          : rows.length || !state.actor
+            ? ""
+            : all.length
+              ? "No drives match these filters."
+              : "Your GPS recordings will appear here. Open a drive to promote it to a trail.";
       loadCollection(rows, false, all);
     }
-    for (const el of document.querySelectorAll("[data-filter]"))
-      el.onclick = () => {
-        filter = el.dataset.filter;
-        renderDrives();
-      };
-    $("toPlan").onclick = () => showPage("planner");
     const tracks = new Map(),
       summaries = new Map(),
       tiles = new Map();
@@ -4064,6 +4118,7 @@
       const { r, segs } = selected,
         course = (selected.course = profile(segs, reverse));
       const meta = activity(r);
+      overview(false);
       $("sheet").className = "float bottom mapGlass selected";
       mapTools.fold(false);
       $("atlasTitle").textContent = r.name;
@@ -4072,7 +4127,11 @@
         " · " +
         (reverse ? "Reverse" : "Forward") +
         " · " +
-        (meta.logs.length ? meta.logs.length + " logged" : "Saved trail");
+        (meta.recorded
+          ? "GPS drive"
+          : meta.rides.length
+            ? meta.rides.length + " driven"
+            : "Saved trail");
       if (selected.log)
         $("eyebrow").textContent =
           "Recording · " +
@@ -4259,27 +4318,24 @@
         sub = document.createElement("small");
       label.textContent = r.name;
       const a = activity(r);
-      const source = a.drawn
-        ? "Drawn"
-        : a.recorded
-          ? "GPS recording"
-          : "Imported";
-      const count = a.logs.length;
-      sub.textContent = personal
-        ? [
-            a.drawn ? "Drawn" : a.recorded ? "Recorded" : "Driven",
-            count ? count + " drive" + (count === 1 ? "" : "s") : "",
-            a.logs[0]?.date?.slice(0, 10),
-          ]
-            .filter(Boolean)
-            .join(" · ")
-        : [
-            r.public ? "Public" : "Private",
-            source,
-            count ? count + " logged" : "",
-          ]
-            .filter(Boolean)
-            .join(" · ");
+      const source = a.drawn ? "Drawn" : a.promoted ? "From drive" : "Imported";
+      sub.textContent = (
+        personal
+          ? [
+              "GPS",
+              (r.date || r.created)?.slice(0, 10),
+              r.promotedTrail ? "In Trails" : "",
+            ]
+          : [
+              r.public ? "Public" : "Private",
+              source,
+              a.rides.length
+                ? a.rides.length + (a.rides.length === 1 ? " drive" : " drives")
+                : "",
+            ]
+      )
+        .filter(Boolean)
+        .join(" · ");
       label.append(sub);
       if (page !== "home" && r.distance > 0) {
         const distance = document.createElement("small");
@@ -4296,7 +4352,7 @@
         label.append(distance);
       }
       const cover = trailView.cover(r);
-      if (cover && !personal) {
+      if (cover) {
         const img = new Image();
         img.className = "routePhoto";
         img.alt = "";
@@ -4307,8 +4363,7 @@
       }
       b.append(label);
       el.append(b);
-      b.onclick = () =>
-        personal ? reviewTrail(r, "drives") : trailView.open(r, page);
+      b.onclick = () => trailView.open(r, page);
     }
     async function loadCollection(rows, drawLines, collection = []) {
       const id = ++loadId,
@@ -4433,12 +4488,14 @@
           : state.actor
             ? "Create your first trail in Plan."
             : "Sign in to see your saved trails.";
+        $("mapAnnouncement").textContent =
+          $("atlasTitle").textContent + ". " + $("readout").textContent;
         if (shown && !moved) fitWorld();
       }
     }
     function renderLists() {
       const home = page === "home",
-        all = state.routes || [],
+        all = trails(),
         rows = home ? all.slice(0, 3) : trailFilters.apply(all);
       $("totalTrails").textContent = all.length;
       $("totalLogs").textContent = journal().length;
@@ -4480,6 +4537,13 @@
         (surface === "recording" && mode === "gps")
       );
     }
+    // Keep permission errors, GPS fixes and sync feedback visible without
+    // reserving space for a panel while browsing the whole map.
+    function overview(browsing) {
+      $("sheet").hidden = browsing;
+      if (browsing) $("atlas").append($("notice"));
+      else $("progressBox").after($("notice"));
+    }
     function fitWorld() {
       if (selected && mapTrail.fit(selected)) return;
       const group = selected ? guideLayer : editing() ? editLayer : routesLayer;
@@ -4495,7 +4559,10 @@
       const gutter = Math.min(86, Math.round(size.x * 0.22));
       compass.fit(group.getBounds(), {
         animate: false,
-        paddingTopLeft: [side ? reserve : 32, Math.min(105, size.y * 0.32)],
+        paddingTopLeft: [
+          side && !$("sheet").hidden ? reserve : 32,
+          Math.min(105, size.y * 0.32),
+        ],
         paddingBottomRight: [gutter, bottom],
         maxZoom: 17,
       });
@@ -4549,6 +4616,7 @@
       compass.reset();
       moved = false;
       $("notice").textContent = "";
+      overview(surface === "browse" && !skipPrompt);
       $("sheet").className = "float bottom mapGlass";
       mapTools.syncLayer(pref);
       for (const id of [
@@ -4566,13 +4634,9 @@
         $(id).hidden = true;
       $("eyebrow").textContent = "";
       if (surface === "browse") {
-        $("atlasList").textContent = "Trails →";
-        $("atlasList").onclick = () => showPage("library");
-        $("sheet").classList.add("browse");
-        $("atlasList").hidden = false;
-        $("atlasTitle").textContent = "Saved trails";
-        $("readout").textContent = "Loading trails…";
-        if (!skipPrompt) loadCollection(state.routes || [], true);
+        $("atlasTitle").textContent = "";
+        $("readout").textContent = "";
+        if (!skipPrompt) loadCollection(trails(), true);
       } else if (surface === "revise") {
         planEdit.render();
       } else if (editing()) {
@@ -4586,7 +4650,7 @@
           "Draw on the map or import a GPX file. Trails start private.";
         $("planActions").hidden = false;
         $("planExtras").hidden = $("pickSaved").hidden =
-          !state.actor || !state.routes?.length;
+          !state.actor || !trails().length;
         if (mode === "gps") {
           $("planActions").hidden = $("planExtras").hidden = true;
           $("readout").textContent =
@@ -4624,7 +4688,7 @@
       },
       routes: () =>
         navWatch === null && surface !== "recording" && surface !== "revise"
-          ? state.routes || []
+          ? trails()
           : [],
       openTrail,
       pointAction: () =>
@@ -4925,15 +4989,19 @@
         showPage(page);
       }
     };
+    // Keep the source with the generated File across outbox retries. Once
+    // queued, recording mode ends even if the device is still offline.
+    const captured = new WeakMap();
     let prepared = null;
     $("finish").onclick = wrap(async () => {
       stopGPS();
       updateDraft();
       const segs = parts.filter((s) => s.length > 1);
       if (!segs.length) return;
-      const title =
-        (mode === "gps" ? "GPS drive " : "Trail ") +
-        new Date().toISOString().slice(0, 10);
+      const started = new Date(segs[0][0][2] || Date.now());
+      started.setMinutes(started.getMinutes() - started.getTimezoneOffset());
+      const day = started.toISOString().slice(0, 10);
+      const title = (mode === "gps" ? "GPS drive " : "Trail ") + day;
       const xml =
         '<gpx version="1.1" creator="Fieldbook" xmlns="http://www.topografix.com/GPX/1/1"><trk><name>' +
         title +
@@ -4961,9 +5029,15 @@
           )
           .join("") +
         "</trk></gpx>";
-      const file = new File([xml], "fieldbook-" + Date.now() + ".gpx", {
-        type: "application/gpx+xml",
-      });
+      const file = new File(
+        [xml],
+        (targetId ? "ride" + targetId + "_" : "fieldbook-") +
+          Date.now() +
+          ".gpx",
+        {
+          type: "application/gpx+xml",
+        },
+      );
       if (file.size > 12000000) {
         $("notice").textContent = "Track exceeds the 12 MB limit.";
         return;
@@ -4972,36 +5046,32 @@
       // constructed here. Keep the original GPX bytes through the outbox write.
       const bytes = Promise.resolve(new TextEncoder().encode(xml).buffer);
       snapshots.set(file, bytes);
+      captured.set(file, {
+        source: mode === "gps" ? "Recorded GPS" : "Drawn route",
+        day,
+      });
       detailSeg = [];
       openReview(mode === "gps" ? "drives" : "planner");
-      if (targetId && state.routes?.some((r) => r.id === targetId)) {
-        panel(false);
-        if (route?.id !== targetId) {
-          try {
-            await choose(targetId);
-          } catch {
-            if (route?.id !== targetId)
-              throw Error("Open the saved route before recording.");
-          }
+      // A guided recording gets its own editable details just like a free drive.
+      // The track is never stored as an uploaded attachment on the guide.
+      const guide = trails().find((r) => r.id === targetId);
+      if (!prepared || track !== prepared) {
+        $("create").reset();
+        $("title").value = guide
+          ? (guide.name + " · " + title.slice(-10)).slice(0, 100)
+          : title;
+        if (guide) {
+          $("drive").value =
+            guide.description?.match(/Drivetrain: (4WD|2WD|AWD)/)?.[1] ||
+            "Unknown";
+          $("score").value =
+            guide.description?.match(/Difficulty (\d+)\//)?.[1] || "";
         }
-        const day = new Date(segs[0][0][2]);
-        day.setMinutes(day.getMinutes() - day.getTimezoneOffset());
-        $("date").value = day.toISOString().slice(0, 10);
-        const dt = new DataTransfer();
-        dt.items.add(file);
-        $("actual").files = dt.files;
-        snapshots.set($("actual").files[0], bytes);
-        await preview(file, "Recorded drive");
-        $("record").scrollIntoView({ block: "center" });
-      } else {
-        if (!prepared || track !== prepared) $("create").reset();
-        track = file;
-        $("file").value = "";
-        $("title").value = title;
-        await choose("");
-        $("editor").scrollIntoView({ block: "start" });
       }
-      prepared = file;
+      track = prepared = file;
+      $("file").value = "";
+      await choose("");
+      $("editor").scrollIntoView({ block: "start" });
       $("region").textContent =
         mode === "gps" ? "Recorded drive" : "Drawn route";
       msg(
@@ -5042,6 +5112,7 @@
       const currentSequence = sequence;
       const nextGarage = await request("garage");
       if (state.actor !== nextGarage.actor) {
+        indexedGarage = recordings = byGuide = null;
         trailFilters.reset();
         driveFilters.reset();
         tracks.clear();
@@ -5095,7 +5166,7 @@
         const snapshot = state,
           focused = selected,
           version = loadId;
-        for (const r of focused ? [focused.r] : state.routes) {
+        for (const r of focused ? [focused.r] : trails()) {
           const segs = await routeGps(r);
           if (
             snapshot !== state ||
@@ -5139,7 +5210,7 @@
       }
       if (!state.actor) return $("login").showModal();
       $("driver").textContent = state.username;
-      $("routeCount").textContent = state.routes.length;
+      $("routeCount").textContent = trails().length;
       $("driveCount").textContent = journal().length;
       $("profile").showModal();
       const actor = state.actor;
@@ -5338,7 +5409,7 @@
         : "All uploads synced.";
       $("pendingUploads").replaceChildren();
       if (!$("profile").open) return;
-      $("routeCount").textContent = state.routes.length;
+      $("routeCount").textContent = trails().length;
       $("driveCount").textContent = journal().length;
       for (const job of jobs) {
         const row = document.createElement("li"),
@@ -5348,6 +5419,7 @@
         const kind = job.fields.kind;
         title.textContent = kind
           ? {
+              promoteDrive: "Promote to trail",
               trailEdit: "Trail edit",
               cover: "Cover photo",
               waypoint: job.fields.photos ? "Photo waypoint" : "Waypoint",
@@ -5482,7 +5554,7 @@
           id = job.fields.trail || result.id;
           if (
             job.fields.kind?.startsWith("waypoint") ||
-            job.fields.kind === "trailEdit"
+            ["trailEdit", "promoteDrive"].includes(job.fields.kind)
           )
             pointsChanged = true;
           if (job.key === queuedReview?.key)
@@ -5503,7 +5575,7 @@
             ["waypointEdit", "waypointDelete"].includes(job.fields.kind) &&
             [404, 409].includes(err.status);
           const staleEdit =
-            job.fields.kind === "trailEdit" &&
+            ["trailEdit", "promoteDrive"].includes(job.fields.kind) &&
             [400, 404, 409, 413, 422].includes(err.status);
           uploadErrors.set(
             job.key,
@@ -5534,6 +5606,7 @@
           );
           if (reviewing && surface === "review" && route?.id === completed.id) {
             if (completed.logged) panel(true);
+            else if (recordedDrive(route)) trailView.open(route, "drives");
             else openTrail(route);
           }
         } catch {
@@ -5621,12 +5694,9 @@
         await preview(track);
         $("segment").value = seg;
         selectPart($("segment").selectedIndex);
+        const capture = captured.get(track);
         const description = [
-          track === prepared
-            ? mode === "gps"
-              ? "Recorded GPS"
-              : "Drawn route"
-            : "Imported GPX",
+          capture?.source || "Imported GPX",
           "Segment " + seg + " • " + val("surface"),
           "Difficulty " +
             (val("score") ? val("score") + "/10" : "unknown") +
@@ -5642,6 +5712,7 @@
           name: val("title"),
           description,
           public: "false",
+          ...(capture?.source === "Recorded GPS" ? { date: capture.day } : {}),
           gpx: track,
         });
       } finally {
@@ -5657,12 +5728,9 @@
           date: val("date"),
           text: val("note"),
         };
-        const file = $("actual").files[0],
-          photo = $("photo").files[0];
-        if (file) {
-          await preview(file, "Recorded drive");
-          fields.gpx = file;
-        }
+        const photo = $("photo").files[0];
+        if (!photo && !fields.text)
+          throw Error("Add a note or photo to save an entry.");
         if (photo) {
           if (
             photo.size > 12000000 ||
@@ -5672,7 +5740,7 @@
           fields.photos = photo;
         }
         await enqueue("summit-log/form", fields);
-        $("note").value = $("actual").value = $("photo").value = "";
+        $("note").value = $("photo").value = "";
       } finally {
         btn.disabled = false;
       }
@@ -5687,7 +5755,7 @@
     wrap(async () => {
       if (shared) {
         $("planner").lastChild.textContent = "Trail";
-        $("drives").lastChild.textContent = "Drive log";
+        $("drives").lastChild.textContent = "Trail log";
         main.hidden = false;
         $("home").hidden = $("atlasNav").hidden = $("backList").hidden = true;
         $("account").textContent = "My planner";
@@ -5719,7 +5787,7 @@
         } catch {
           $("name").textContent = $("region").textContent = "Route unavailable";
           $("hint").textContent = "The link may have expired or been revoked.";
-          $("logs").textContent = "No accessible drives.";
+          $("logs").textContent = "No accessible entries.";
           msg("Ask the driver for a new link.");
         }
         return;

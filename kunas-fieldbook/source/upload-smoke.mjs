@@ -50,11 +50,11 @@ const { actor } = await api("garage");
 assert(actor);
 const track =
   '<?xml version="1.0" encoding="UTF-8"?><gpx version="1.1" creator="Fieldbook" xmlns="http://www.topografix.com/GPX/1/1"><wpt lat="38.575" lon="-109.555"><name>Lookout</name></wpt><trk><trkseg><trkpt lat="38.57" lon="-109.55"><time>2026-09-12T15:00:00Z</time></trkpt><trkpt lat="38.58" lon="-109.56"><time>2026-09-12T16:27:00Z</time></trkpt></trkseg></trk></gpx>';
-async function upload(key, xml) {
+async function upload(key, xml, source = "Imported GPX") {
   const form = new FormData();
   form.append("author", actor);
   form.append("name", "Test GPX");
-  form.append("description", "Imported GPX");
+  form.append("description", source);
   form.append("public", "false");
   form.append(
     "gpx",
@@ -246,4 +246,61 @@ assert.deepEqual(garage.waypoints[0].photos, waypoints[0].photos);
 assert.equal(garage.comments[0].text, "Lookout");
 console.log(
   "Terrain, in-place edit, stale file, replay and attachment checks passed",
+);
+
+// An import can have timestamps and the same creator as a recording.
+async function driveAction(id, kind, extra = {}) {
+  const form = new FormData();
+  for (const [k, v] of Object.entries({
+    author: actor,
+    trail: id,
+    kind,
+    ...extra,
+  }))
+    form.set(k, v);
+  return api("garage/" + id, "PUT", form, randomUUID().replaceAll("-", ""));
+}
+await assert.rejects(driveAction(original, "promoteDrive"), /returned 400/);
+const driveId = await upload(
+  randomUUID(),
+  track.replace("38.58", "38.581"),
+  "Recorded GPS\nDrivetrain: 4WD",
+);
+const recording = (await api("garage")).routes.find((r) => r.id === driveId);
+await assert.rejects(
+  driveAction(driveId, "trailEdit", {
+    name: recording.name,
+    description: recording.description,
+    baseName: recording.name,
+    baseDescription: recording.description,
+    baseGpx: recording.gpx,
+    gpx: new File([track], "replace.gpx", { type: "application/gpx+xml" }),
+  }),
+  /returned 409/,
+);
+await driveAction(driveId, "waypoint", {
+  text: "Ridge camp",
+  icon: "campground",
+  lat: "38.575",
+  lon: "-109.55",
+  distance_from_start: "20",
+});
+await driveAction(driveId, "comment", { text: "Personal notes" });
+const copy = await driveAction(driveId, "promoteDrive");
+assert.notEqual(copy.id, driveId);
+assert.equal((await driveAction(driveId, "promoteDrive")).id, copy.id);
+const afterCopy = await api("garage");
+const reusable = afterCopy.routes.find((r) => r.id === copy.id);
+assert.equal(afterCopy.routes.length, 4);
+assert.equal(reusable.public, false);
+assert.equal(reusable.duration, recording.duration);
+assert.equal(reusable.description, "From drive\nDrivetrain: 4WD");
+assert.equal(
+  afterCopy.routes.find((r) => r.id === driveId).promotedTrail,
+  copy.id,
+);
+assert.equal(afterCopy.waypoints.filter((w) => w.trail === copy.id).length, 1);
+assert(!afterCopy.comments.some((c) => c.trail === copy.id));
+console.log(
+  "GPS-only promotion, recording protection, private copy and retry checks passed",
 );

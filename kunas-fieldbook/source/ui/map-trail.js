@@ -284,9 +284,11 @@ function setupMapTrail() {
         ? "Drive recording"
         : meta.recorded
           ? "GPS recording"
-          : meta.drawn
-            ? "Drawn route"
-            : "Imported GPX",
+          : meta.promoted
+            ? "From drive"
+            : meta.drawn
+              ? "Drawn route"
+              : "Imported GPX",
     );
     if (r.created)
       row("Saved", new Date(r.created.replace(" ", "T")).toLocaleDateString());
@@ -304,7 +306,10 @@ function setupMapTrail() {
     let surface = "",
       clearance = "";
     for (const [i, line] of trailText(r.description).split(/\r?\n/).entries()) {
-      if (!i && /^(Imported GPX|Recorded GPS|Drawn route)$/.test(line))
+      if (
+        !i &&
+        /^(Imported GPX|Recorded GPS|From drive|Drawn route)$/.test(line)
+      )
         continue;
       const road = line.match(
           /^Segment (\d+) • (Sand|Rock|Mud|Gravel|Mixed|Unknown)$/,
@@ -335,12 +340,39 @@ function setupMapTrail() {
     trailView.renderComments(r, $("mapComments"), $("mapCommentCount"));
     const logs = $("mapLogs");
     logs.replaceChildren();
-    text("mapLogCount", meta.logs.length);
-    if (!meta.logs.length) logs.append(el("p", "No drives logged yet."));
+    text("mapLogTitle", meta.recorded ? "GPS recording" : "Trail log");
+    text("mapManage", meta.recorded ? "Drive details" : "Log & sharing");
+    const count = meta.rides.length + meta.logs.length;
+    text("mapLogCount", meta.recorded ? "" : count);
+    if (meta.recorded)
+      logs.append(
+        el(
+          "p",
+          r.promotedTrail
+            ? "Saved in Trails"
+            : "Open drive details to promote this recording to a trail.",
+        ),
+      );
+    else if (!count) logs.append(el("p", "No entries yet."));
+    for (const d of meta.rides) {
+      const entry = el("article");
+      const view = el("button", "View drive");
+      view.type = "button";
+      view.onclick = () => trailView.open(d, "drives");
+      entry.append(
+        el("b", (d.date || d.created).slice(0, 10)),
+        el("p", d.name),
+        view,
+      );
+      logs.append(entry);
+    }
     for (const log of meta.logs) {
       const entry = el("article"),
         date = log.date.slice(0, 10);
-      entry.append(el("b", date), el("p", trailText(log.text) || "Drive"));
+      entry.append(
+        el("b", date),
+        el("p", trailText(log.text) || "Trail entry"),
+      );
       for (const file of (log.photos || []).filter(trailView.usable)) {
         const url = media("summit_logs", log, file),
           photo = el("button");
@@ -358,7 +390,10 @@ function setupMapTrail() {
       logs.append(entry);
     }
   }
-  $("mapManage").onclick = () => reviewTrail(target.r, "atlasNav");
+  $("mapManage").onclick = () =>
+    recordedDrive(target.r)
+      ? trailView.open(target.r, "atlasNav")
+      : reviewTrail(target.r, "atlasNav");
   $("mapComment").onclick = async () => {
     const r = target.r;
     await trailView.open(r, "atlasNav");

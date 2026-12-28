@@ -1,0 +1,193 @@
+diff --git a/web/src/routes/api/v1/garage/+server.ts b/web/src/routes/api/v1/garage/+server.ts
+index 27ce2f9..62ffc2d 100644
+--- a/web/src/routes/api/v1/garage/+server.ts
++++ b/web/src/routes/api/v1/garage/+server.ts
+@@ -1,3 +1,4 @@
++import { driveCopyId, isDrive, pendingCopy } from "./drives";
+ import { trailLocations } from "../../../../../fieldbook-places/lookup.mjs";
+ import { json } from "@sveltejs/kit";
+ import type { RequestHandler } from "./$types";
+@@ -15,7 +16,7 @@ export const GET: RequestHandler = async ({ locals }) => {
+       .getFullList({
+         filter,
+         sort: "-created",
+-        fields: "id,name,gpx,description,public,photos,thumbnail,created,distance,elevation_gain,location,lat,lon,duration,difficulty",
++        fields: "id,name,gpx,description,public,photos,thumbnail,created,date,distance,elevation_gain,location,lat,lon,duration,difficulty",
+       }),
+     pb
+       .collection("summit_logs")
+@@ -40,13 +41,24 @@ export const GET: RequestHandler = async ({ locals }) => {
+       sort: "-created",
+     }),
+   ]);
+-  await trailLocations(routes);
++  // Only expose links within this driver's garage. A partial copy can be
++  // resumed through the same drive action after a lost connection.
++  const byId = new Map(routes.map(r => [r.id, r]));
++  for (const r of routes) {
++    if (isDrive(r)) {
++      const id = driveCopyId(actor, r.id);
++      const copy = byId.get(id);
++      if (copy && copy.description !== pendingCopy) r.promotedTrail = id;
++    }
++  }
++  const visible = routes.filter(r => r.description !== pendingCopy);
++  await trailLocations(visible);
+   const links = await pb.collection("trail_link_share").getFullList({
+     filter: pb.filter("trail.author = {:actor}", { actor }),
+     fields: "id,trail,token,permission",
+   });
+   return json(
+-    { actor, username: locals.user?.username, routes, logs, links, waypoints, skipped, comments },
++    { actor, username: locals.user?.username, routes: visible, logs, links, waypoints, skipped, comments },
+     opts,
+   );
+ };
+diff --git a/web/src/routes/api/v1/garage/[id]/+server.ts b/web/src/routes/api/v1/garage/[id]/+server.ts
+index 6650b36..b2e09cf 100644
+--- a/web/src/routes/api/v1/garage/[id]/+server.ts
++++ b/web/src/routes/api/v1/garage/[id]/+server.ts
+@@ -1,3 +1,4 @@
++import { isDrive, pendingCopy, promoteDrive } from "../drives";
+ import type { RecordModel } from 'pocketbase';
+ import { json, type RequestHandler } from '@sveltejs/kit';
+ import { icons } from '#lib/util/icon_util.ts';
+@@ -9,7 +10,8 @@ const receipt = (id: string) => json({ id }, { headers: { 'Cache-Control': 'priv
+ 
+ // The driver's outbox sends the same operation key after an interrupted save.
+ // Write photo and coordinates together so a failed request cannot leave a bare pin.
+-export const PUT: RequestHandler = async ({ locals, params, request }) => {
++export const PUT: RequestHandler = async (event) => {
++    const { locals, params, request } = event;
+     const actor = locals.user?.actor;
+     if (!actor) return fail('Unauthorized', 401);
+     const trail = params.id!;
+@@ -17,11 +19,15 @@ export const PUT: RequestHandler = async ({ locals, params, request }) => {
+     if (!/^[A-Za-z0-9]{15}$/.test(trail) || !/^[a-f0-9]{32}$/.test(key)) return fail('invalid_request');
+     const { pb } = locals;
+     try {
+-        const route = await pb.collection('trails').getOne(trail, { fields: 'id,author,photos,gpx,name,description' });
++        const route = await pb.collection('trails').getOne(trail, { fields: 'id,author,photos,thumbnail,gpx,name,description,difficulty,location' });
+         if (route.author !== actor) return fail('Not found', 404);
+         const input = await request.formData();
+         if (input.get('author') !== actor || input.get('trail') !== trail) return fail('wrong_driver', 403);
+         const kind = input.get('kind');
++        if (kind === 'promoteDrive') {
++            if (!isDrive(route)) return fail('not_a_recording', 400);
++            return receipt(await promoteDrive(event, route));
++        }
+         if (kind === 'trailEdit') {
+             // Update the original owner record, retaining visibility, sharing,
+             // drive logs, files and waypoint relationships. Never pass arbitrary
+@@ -33,6 +39,10 @@ export const PUT: RequestHandler = async ({ locals, params, request }) => {
+             const file = input.get('gpx');
+             if (!name || name.length > 100 || typeof description !== 'string') return fail('invalid_trail');
+             if (file !== null && (!(file instanceof File) || !file.size || !file.name.toLowerCase().endsWith('.gpx'))) return fail('invalid_gpx');
++            // Metadata and pins are editable on recordings, but replacing
++            // the line is only possible on a separately promoted trail.
++            if (description === pendingCopy || isDrive(route) !== isDrive({description, gpx: route.gpx}) ||
++                (file && isDrive(route))) return fail('invalid_recording_edit', 409);
+             const done = (r: RecordModel) => json({ id: r.id, gpx: r.gpx }, { headers: { 'Cache-Control': 'private, no-store' } });
+             const prefix = 'fb' + key;
+             if (name === route.name && description === lines(route.description) &&
+diff --git a/web/src/routes/api/v1/garage/drives.ts b/web/src/routes/api/v1/garage/drives.ts
+new file mode 100644
+index 0000000..92a57c1
+--- /dev/null
++++ b/web/src/routes/api/v1/garage/drives.ts
+@@ -0,0 +1,95 @@
++import { createHash } from "node:crypto";
++import type { RequestEvent } from "@sveltejs/kit";
++import type { RecordModel } from "pocketbase";
++
++export const pendingCopy = "Fieldbook: preparing GPS trail";
++export const isDrive = (
++  r: RecordModel | { description: string; gpx: string },
++) => !!r.gpx && /^Recorded GPS(?:\r?\n|$)/.test(r.description || "");
++
++// Stable PocketBase IDs make two tabs and retries converge on the same
++// private copy, even when the original has since been renamed.
++export const driveCopyId = (actor: string, drive: string, pin = "") =>
++  createHash("sha256")
++    .update(["fieldbook:drive", actor, drive, pin].join("/"))
++    .digest("hex")
++    .slice(0, 15);
++
++export async function promoteDrive(event: RequestEvent, drive: RecordModel) {
++  const { pb } = event.locals;
++  const actor = drive.author;
++  const id = driveCopyId(actor, drive.id);
++  const trails = pb.collection("trails");
++  const pins = pb.collection("waypoints");
++  const filter = pb.filter("id = {:id} && author = {:actor}", { id, actor });
++  const [existing] = await trails.getFullList({
++    filter,
++    fields: "id,description",
++  });
++  if (existing && existing.description !== pendingCopy) return id;
++
++  // Only read files named on the owner's saved records via the normal
++  // authenticated file endpoint. The client sends no coordinates or files.
++  async function read(collection: string, record: string, name: string) {
++    const response = await event.fetch(
++      "/api/v1/files/" +
++        collection +
++        "/" +
++        record +
++        "/" +
++        encodeURIComponent(name),
++    );
++    if (!response.ok) throw Error("Could not copy drive attachment");
++    return response.blob();
++  }
++  const usable = (name: string) =>
++    name &&
++    !name.startsWith("wanderer_route_placeholder_") &&
++    /\.(jpe?g|png|webp|avif)$/i.test(name);
++  if (!existing) {
++    const data = new FormData();
++    data.set("id", id);
++    data.set("author", actor);
++    data.set("name", drive.name);
++    data.set("description", pendingCopy);
++    data.set("public", "false");
++    for (const field of ["difficulty", "location"])
++      if (drive[field]) data.set(field, drive[field]);
++    data.set("gpx", await read("trails", drive.id, drive.gpx), "trail.gpx");
++    const photos = drive.photos || [];
++    const cover = usable(photos[drive.thumbnail])
++      ? photos[drive.thumbnail]
++      : photos.find(usable);
++    if (cover) data.set("photos", await read("trails", drive.id, cover), cover);
++    const created = await trails.create(data);
++    if (created.id !== id || !created.gpx)
++      throw Error("Drive copy was not saved");
++  }
++  // Photos and pins belong to the independent trail. Personal logs,
++  // comments, access links and the source drive's visibility never transfer.
++  const rows = await pins.getFullList({
++    filter: pb.filter(
++      "author = {:actor} && (trail = {:drive} || trail = {:id})",
++      { actor, drive: drive.id, id },
++    ),
++  });
++  const saved = new Set(rows.filter((w) => w.trail === id).map((w) => w.id));
++  for (const w of rows) {
++    if (w.trail !== drive.id) continue;
++    const pin = driveCopyId(actor, drive.id, w.id);
++    if (saved.has(pin)) continue;
++    const data = new FormData();
++    data.set("id", pin);
++    data.set("trail", id);
++    data.set("author", actor);
++    for (const key of ["lat", "lon", "distance_from_start", "name", "icon"])
++      data.set(key, String(w[key]));
++    for (const file of (w.photos || []).filter(usable))
++      data.append("photos", await read("waypoints", w.id, file), file);
++    await pins.create(data);
++  }
++  await trails.update(id, {
++    description: drive.description.replace(/^Recorded GPS/, "From drive"),
++  });
++  return id;
++}

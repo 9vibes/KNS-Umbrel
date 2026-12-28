@@ -171,7 +171,7 @@ function setupTrailPage() {
       suppress = performance.now() + 750;
       if (surface === "revise") return planEdit.waypoint(p);
       if (m === map) return edit("waypoint", null, p);
-      const rows = selected ? [selected.r] : state.routes || [];
+      const rows = selected ? [selected.r] : trails();
       if (!rows.length) {
         $("notice").textContent =
           "Save a trail in Plan before adding waypoints.";
@@ -621,6 +621,62 @@ function setupTrailPage() {
         ? "Total recorded time across all segments"
         : "No recorded time";
   }
+  async function promote() {
+    const drive = current,
+      actor = state.actor,
+      token = generation;
+    const active = () =>
+      actor === state.actor && current?.id === drive.id && generation === token;
+    if (!actor || !recordedDrive(drive)) return;
+    const action = $("trailManage");
+    action.disabled = true;
+    try {
+      if (!drive.promotedTrail) {
+        const jobs = await pendingJobs(actor);
+        if (!active()) return;
+        if (
+          jobs.some(
+            (j) =>
+              j.fields.trail === drive.id && j.fields.kind !== "promoteDrive",
+          )
+        )
+          return notice(
+            "Sync pending drive changes from your profile before promoting.",
+          );
+        text("trailManage", "Creating trail…");
+        await enqueue("garage/" + drive.id, {
+          kind: "promoteDrive",
+          trail: drive.id,
+        });
+      }
+      if (!active()) return;
+      const copy = trails().find((t) => t.id === current.promotedTrail);
+      if (copy) {
+        await open(copy, "library");
+        if (!drive.promotedTrail && current?.id === copy.id)
+          notice(
+            "Private trail created. Your original GPS recording is in Drives.",
+          );
+      } else
+        notice(
+          "Check pending uploads in your profile. You can retry promotion from this drive.",
+        );
+    } catch (error) {
+      if (active()) notice(error.message);
+    } finally {
+      action.disabled = false;
+      if (active()) driveButton(current);
+    }
+  }
+  function driveButton(r) {
+    const copy = !!r.promotedTrail;
+    const action = $("trailManage");
+    text("trailManage", copy ? "View trail" : "Promote to trail");
+    action.title = copy
+      ? "Open your editable trail"
+      : "Create a private, editable copy with the GPS route, cover and waypoints";
+    action.onclick = promote;
+  }
   function refreshPage() {
     if (!current) return;
     const r = state.routes?.find((v) => v.id === current.id);
@@ -633,6 +689,13 @@ function setupTrailPage() {
       return;
     }
     current = r;
+    if (recordedDrive(r)) driveButton(r);
+    text("detailHeading", recordedDrive(r) ? "Drive details" : "Trail details");
+    $("exportTrack").hidden = !r.gpx;
+    if (r.gpx) {
+      $("exportTrack").href = media("trails", r, r.gpx);
+      $("exportTrack").download = r.name + ".gpx";
+    }
     text("trailName", r.name);
     trailFacts(r);
     const photo = cover(r),
@@ -700,6 +763,7 @@ function setupTrailPage() {
     selectedSection = null;
     $("photoEditor").close();
     $("trailCover").removeAttribute("src");
+    $("exportTrack").removeAttribute("href");
     segments = course = sections = null;
     $("commentForm").reset();
     for (const id of [
@@ -713,7 +777,15 @@ function setupTrailPage() {
   }
   async function open(r, origin = "library") {
     if (!state.actor || shared) return;
-    switchScreen("library", "trailPage");
+    const meta = activity(r);
+    if (meta.recorded && origin !== "atlasNav") origin = "drives";
+    switchScreen(meta.recorded ? "drives" : "library", "trailPage");
+    $("editSaved").lastChild.textContent = meta.recorded
+      ? "Edit drive"
+      : "Edit trail";
+    $("trailManage").disabled = false;
+    $("trailManage").title = "";
+    text("trailManage", "Trail log & sharing");
     const token = ++generation;
     current = r;
     $("trailPage").scrollTop = 0;
@@ -723,14 +795,22 @@ function setupTrailPage() {
       "trailMeta",
       (r.public ? "Public" : "Private") +
         " · " +
-        (activity(r).recorded
-          ? "GPS recording"
-          : activity(r).drawn
-            ? "Drawn route"
-            : "Imported GPX"),
+        (meta.recorded
+          ? "GPS recording · " + (r.date || r.created).slice(0, 10)
+          : meta.promoted
+            ? "From drive"
+            : meta.drawn
+              ? "Drawn route"
+              : "Imported GPX"),
     );
     $("trailBack").lastChild.textContent =
-      origin === "home" ? "Home" : origin === "atlasNav" ? "Map" : "Trails";
+      origin === "home"
+        ? "Home"
+        : origin === "atlasNav"
+          ? "Map"
+          : origin === "drives"
+            ? "Drives"
+            : "Trails";
     $("trailBack").onclick = () =>
       origin === "atlasNav" ? openTrail(current) : showPage(origin);
     $("trailFull").onclick = () => openTrail(current);

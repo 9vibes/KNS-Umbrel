@@ -13,6 +13,7 @@ git -C context apply ../photo-gps.patch
 git -C context apply ../waypoint-editor.patch
 git -C context apply ../trail-summary.patch
 git -C context apply ../saved-editor.patch
+git -C context apply ../drives.patch
 cp -R fieldbook-terrain context/web/
 cp -R fieldbook-places context/web/
 cp -R leaflet ui context/web/static/

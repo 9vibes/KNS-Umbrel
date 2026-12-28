@@ -13,7 +13,6 @@ function journalFilters(id, render) {
   const reset = () => {
     input.value = "";
     form.reset();
-    if (drives) filter = "all";
   };
   const terrain = ["Sand", "Rock", "Mud", "Gravel", "Mixed", "Unknown"];
   form.innerHTML = `
@@ -22,7 +21,7 @@ function journalFilters(id, render) {
       <option value="">Newest first</option><option value="old">Oldest first</option><option value="name">Name A–Z</option><option value="distance">Longest first</option><option value="climb">Most ascent</option>
     </select></label>
     <label>Source<select name="source">
-      <option value="">All sources</option><option value="import">Imported GPX</option><option value="drawn">Drawn route</option><option value="recorded">GPS recording</option>
+      <option value="">All sources</option><option value="import">Imported GPX</option><option value="drawn">Drawn route</option><option value="recorded">From drive</option>
     </select></label>
     <label>Difficulty<select name="level">
       <option value="">All levels</option><option value="easy">Easy · 1–3</option><option value="middle">Moderate · 4–6</option><option value="hard">Difficult · 7–10</option><option value="unknown">Unrated</option>
@@ -32,10 +31,14 @@ function journalFilters(id, render) {
       <div class="rangePair"><input type="number" name="min" inputmode="decimal" min="0" step="any" aria-label="Minimum distance" placeholder="Min"><span>–</span><input type="number" name="max" inputmode="decimal" min="0" step="any" aria-label="Maximum distance" placeholder="Max"></div></fieldset>
     <fieldset><legend>Ascent (<span class="gainUnit"></span>)</legend>
       <div class="rangePair"><input type="number" name="gainMin" inputmode="decimal" min="0" step="any" aria-label="Minimum ascent" placeholder="Min"><span>–</span><input type="number" name="gainMax" inputmode="decimal" min="0" step="any" aria-label="Maximum ascent" placeholder="Max"></div></fieldset>
-    <label>Activity<select name="status"><option value="">Any activity</option><option value="driven">Driven</option><option value="unvisited">Not driven</option><option value="logged">Has drive logs</option></select></label>
+    <label>Activity<select name="status"><option value="">Any activity</option><option value="driven">Driven</option><option value="unvisited">Not driven</option><option value="logged">Has log entries</option></select></label>
     <label class="onlyPhotos"><input type="checkbox" name="photos">With photos</label>
     <button class="primary seeFiltered" type="submit">Show results</button>`;
   const field = (name) => form.elements.namedItem(name);
+  if (drives) {
+    field("source").closest("label").remove();
+    field("status").closest("label").remove();
+  }
   const show = form.querySelector(".seeFiltered");
   let miles = $("units").value === "mi";
   function units() {
@@ -89,7 +92,7 @@ function journalFilters(id, render) {
         return false;
       if (
         source &&
-        source !== (a.drawn ? "drawn" : a.recorded ? "recorded" : "import")
+        source !== (a.drawn ? "drawn" : a.promoted ? "recorded" : "import")
       )
         return false;
       const grade = Number(info.match(/Difficulty (\d+)\//)?.[1]);
@@ -131,8 +134,7 @@ function journalFilters(id, render) {
         return false;
       return true;
     });
-    const stamp = (r) =>
-      drives ? activity(r).logs[0]?.date || r.created : r.created;
+    const stamp = (r) => (drives ? r.date || r.created : r.created);
     const sort = values.get("sort");
     if (sort === "name") result.sort((a, b) => a.name.localeCompare(b.name));
     else if (sort === "distance")
@@ -149,7 +151,13 @@ function journalFilters(id, render) {
       "Show " +
       result.length +
       " " +
-      (result.length === 1 ? "trail" : "trails");
+      (drives
+        ? result.length === 1
+          ? "drive"
+          : "drives"
+        : result.length === 1
+          ? "trail"
+          : "trails");
     return result;
   }
   function clear() {

@@ -173,14 +173,18 @@ function setupPlanEdit() {
     const list = $("pickResults");
     list.replaceChildren();
     const q = $("pickSearch").value.trim().toLowerCase();
-    for (const r of state.routes || []) {
+    for (const r of trails()) {
       if (!r.gpx || !r.name.toLowerCase().includes(q)) continue;
       const button = document.createElement("button"),
         name = document.createElement("span"),
         type = document.createElement("small");
       name.textContent = r.name;
       const meta = activity(r);
-      type.textContent = meta.drawn ? "Drawn" : meta.recorded ? "GPS" : "GPX";
+      type.textContent = meta.drawn
+        ? "Drawn"
+        : meta.promoted
+          ? "From drive"
+          : "GPX";
       button.append(name, type);
       button.onclick = () => {
         $("savedPicker").close();
@@ -227,7 +231,9 @@ function setupPlanEdit() {
       const track = editableTrack(await parsed.original.text());
       if (!live()) return;
       const info = trailText(r.description).split(/\r?\n/);
-      const source = /^(Drawn route|Recorded GPS|Imported GPX)/.test(info[0])
+      const source = /^(Drawn route|Recorded GPS|From drive|Imported GPX)/.test(
+        info[0],
+      )
         ? info.shift()
         : null;
       const notes = [],
@@ -276,7 +282,7 @@ function setupPlanEdit() {
         chosen: null,
         saving: false,
       };
-      switchScreen("planner", "revise");
+      switchScreen(recordedDrive(r) ? "drives" : "planner", "revise");
       openWorld(true);
     } catch (e) {
       if (ctx && surface === "revise") {
@@ -289,7 +295,12 @@ function setupPlanEdit() {
   function render() {
     if (!ctx) return;
     $("sheet").classList.add("revise");
-    text("eyebrow", "Plan · Edit trail");
+    const drive = recordedDrive(ctx.r);
+    text("eyebrow", drive ? "Edit drive" : "Plan · Edit trail");
+    pane.querySelector('[data-revise="line"]').hidden = drive;
+    pane.querySelector(".editTabs").style.gridTemplateColumns = drive
+      ? "1fr 1fr"
+      : "";
     text("atlasTitle", ctx.r.name);
     pane.hidden = false;
     mapTools.fold(false);
@@ -300,7 +311,7 @@ function setupPlanEdit() {
       ...ctx.lines.map((s, i) => new Option("Segment " + (i + 1), i)),
     );
     ctx.lines.waypoints = ctx.raw.waypoints;
-    setTab("line");
+    setTab(drive ? "info" : "line");
     refresh();
     fit();
   }
@@ -325,6 +336,7 @@ function setupPlanEdit() {
   }
   function setTab(tab) {
     if (!ctx) return;
+    if (tab === "line" && recordedDrive(ctx.r)) return;
     ctx.tab = tab;
     for (const [name, el] of Object.entries(tabs)) el.hidden = name !== tab;
     for (const b of pane.querySelectorAll("[data-revise]"))
@@ -336,7 +348,9 @@ function setupPlanEdit() {
       tab === "pins"
         ? "Tap the map or a pin. Waypoints save separately."
         : tab === "info"
-          ? "Cover changes save separately."
+          ? recordedDrive(ctx.r)
+            ? "GPS track locked. Promote to a trail to edit the route."
+            : "Cover changes save separately."
           : "",
     );
     draw();
@@ -685,7 +699,7 @@ function setupPlanEdit() {
         edit.undo = [];
         edit.before = JSON.stringify(values());
         edit.saving = false;
-        showPage("library");
+        showPage(recordedDrive(base) ? "drives" : "library");
         msg("Trail edit pending on this device. Reconnect to sync.");
         return;
       }
@@ -698,7 +712,9 @@ function setupPlanEdit() {
       )
         throw Error("Saved. Reload Fieldbook to see the updated trail.");
       trailView.open(saved);
-      trailView.notice("Trail updated.");
+      trailView.notice(
+        recordedDrive(saved) ? "Drive updated." : "Trail updated.",
+      );
     } catch (err) {
       text("editHint", err.message);
     } finally {
