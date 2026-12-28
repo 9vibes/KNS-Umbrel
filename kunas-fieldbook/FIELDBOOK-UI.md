@@ -14,9 +14,17 @@ Parse decimal and degrees, minutes and seconds (DMS) coordinates on the device. 
 
 A driver can explicitly send a place name via the server's search endpoint to [OpenStreetMap Nominatim](https://nominatim.openstreetmap.org/). Do not send keystrokes, trail lists or coordinates to the geocoder. Online map layers remain a separate preference.
 
+## Editing in Plan
+
+Open a saved trail from the trail header, map selection or Plan picker. Reuse the floating controls and collapsing panel. The Route tab highlights one segment at a time. Limit visible handles at low zoom and offer both drag and tap positioning. Keep each segment separate. Preserve times and extensions on retained points, and clear a moved point’s old elevation. Leave the GPX untouched for metadata changes.
+
+Keep the save controls in reach when scrolling Details on phones. Label cover and waypoint saves separately. Check ownership and the previous filename, title, description and GPX waypoint overrides before replacing the line. Queue edits per driver with the original retry key.
+
 ## Trail details
 
-Open a saved trail from Home, Trails or the map detail button. Keep the title readable over a cover photo or the bundled mountain illustration. The overview map and elevation chart share one cursor. Touch, pointer, scroll wheel and keyboard controls move the cursor by distance. A segment selection changes the map bounds and the statistics. Keep missing elevation samples and segment boundaries visible as gaps.
+Open a saved trail from Home, Trails or the map detail button. Keep the title readable over a cover photo or the bundled mountain illustration. The overview map and elevation chart share one cursor. Touch, pointer, scroll wheel and keyboard controls move the cursor by distance. A segment selection changes the map bounds and the statistics. Keep segment boundaries and unavailable heights visible as gaps.
+
+Use local NOAA terrain for missing samples and all-zero profiles. Label estimates and link to the provider credits. Keep terrain samples out of the editable line. Ask before sending tile requests for finer Mapzen elevation via Umbrel. Retain the local chart if detailed tiles fail.
 
 Use the same layer preference as Map for the overview and photo picker. The photo picker reads embedded GPS on the device and shows the selected coordinates before saving. Use the chart cursor when the image has no usable location. A manual adjustment during the read takes priority. Keep the photo location and trail point available as shortcuts. Show the selected icon on the movable pin, in the waypoint list and on photo markers in both maps. Re-encode the image on the device so its original metadata stays off the server. Store comments, cover changes and photo waypoints through the driver's existing upload queue.
 
@@ -28,7 +36,7 @@ Show distance, ascent, descent, high point, difficulty, total time and drivetrai
 
 Hold a spot on Map or on the trail overview to place a waypoint. Panning and pinching cancel the hold. Choose a saved trail when the map has several and none is selected. Use **Add point** to start at the elevation cursor. Keep the name, icon and position editable with or without a photo. Require confirmation before deletion.
 
-Queue waypoint changes under the current driver. Check ownership and the last saved revision on the server. Keep the original GPX intact. An owner-only record hides the original point by file and waypoint index. Edits create a replacement in the trail’s regular waypoints.
+Queue waypoint changes under the current driver. Check ownership and the last saved revision on the server. Waypoint edits alone leave the GPX intact. A new line omits the hidden points when it replaces the file. An owner-only record hides the original point by file and waypoint index. Edits create a replacement in the trail’s regular waypoints.
 
 Trails and My drives each have their own search and filter state. Above 900 pixels the controls sit beside the results. On smaller screens the same form opens in a dialog with a live result count. The distance and ascent fields follow the selected units.
 

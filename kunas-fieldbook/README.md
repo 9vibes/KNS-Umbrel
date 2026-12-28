@@ -56,7 +56,11 @@ Place names use [U.S. Census Bureau boundaries](https://www.census.gov/geographi
 
 ![Trail details with a sample route and elevation profile](detail.png)
 
-Slide a finger across **Elevation** or move your mouse over the chart. The blue dot follows that distance on the overview map. Select a segment to focus the map and see its distance, ascent, descent and high point. Heights come from the GPX. Gaps between segments contribute no distance or climb. Where the track has no heights, you can still follow distance on the map.
+Slide a finger across **Elevation** or move your mouse over the chart. The blue dot follows that distance on the overview map. Select a segment to focus the map and see its distance, ascent, descent and high point. Gaps between segments contribute no distance or climb.
+
+When GPX heights are missing, Fieldbook estimates the profile from [NOAA ETOPO1](https://www.ncei.noaa.gov/products/etopo-global-relief-model) on your Umbrel. It also treats an all-zero track as missing heights. The grid is coarse and may miss short climbs. Fieldbook keeps measured samples on tracks with recorded relief. Estimates appear in the chart and statistics and leave the source file intact.
+
+For a closer look, tap **Improve detail** and confirm. Umbrel requests [Mapzen terrain tiles on AWS](https://registry.opendata.aws/terrain-tiles/) for the trail area. Amazon S3 sees the approximate area and the server IP. Your GPX, photos and account stay on Umbrel. After reloading, the local profile is the default again. Very long routes or areas outside coverage may lack detail. See [data credits](source/ui/terrain-credits.txt) and [grid build instructions](source/fieldbook-terrain/README.md).
 
 ### Add or change a waypoint
 
@@ -64,7 +68,7 @@ Press and hold on **Map** or the overview in a trail’s details. If you have se
 
 Tap **Edit** beside a waypoint or tap its pin. For a photo pin, choose **Edit waypoint** in the photo viewer. Move the pin, rename it, change the icon, or add, replace or remove a photo. Tap **Save changes** to keep your edits. To remove the waypoint, tap **Delete** and confirm.
 
-Fieldbook remembers edits and deletions of imported waypoints separately from the original GPX. The source file still contains its original locations. If a waypoint changed on another device, open your profile to discard the conflicting local change and reload the saved version.
+Fieldbook remembers edits and deletions of imported waypoints separately from the original GPX. When you save a new route line, Fieldbook omits replaced and deleted GPX pins from the new file so they stay hidden. If a waypoint changed on another device, open your profile to discard the conflicting local change and reload the saved version.
 
 ### Place a pin from a photo
 
@@ -82,6 +86,20 @@ To leave a note about the trail, write it under **Comments** and tap **Post**. P
 ## Plan a trail
 
 Open **Plan** and choose **Draw trail** or **Import GPX**. Use the search bar for exact coordinates or tap the crosshair for your current position. When drawing, tap two or more points, undo any mistakes and tap **Finish**. Fieldbook connects points with straight lines. Review the surface, difficulty and access information before saving privately. You can browse saved trails on Map while an unfinished drawing stays in Plan.
+
+## Edit a saved trail
+
+Open **Trails → Edit trail** from the trail details, choose **Edit** on a selected map trail, or use **Plan → Edit saved trail**. Select **Details → Download current GPX** before changing the line if you want a backup.
+
+![A three-segment GPX open in Plan](editor.png)
+
+- **Route** lets you choose a segment. Drag a white handle, or tap the line and then the new position. Zoom in for more handles. **Insert** adds a point to the nearest leg and **Extend** continues from the segment end. Select a point to delete it. Undo and redo work across segments.
+- **Details** changes the name, difficulty, drivetrain, surface, clearance and notes. Add or change the cover here.
+- **Waypoints** opens existing pins for editing. Tap the map to place a new one. You can add a photo, move the pin, choose an icon or delete the waypoint.
+
+**Save changes** updates the original trail. A details-only edit leaves the GPX untouched. Changing the route replaces its GPX and keeps the trail ID, drive logs, visibility, photos and comments. Cover and waypoint actions save separately and stay saved if you cancel route edits.
+
+Open your trail while connected. If you lose the connection, save and reconnect in the same browser and account to sync. If another device has updated the trail, check pending changes in your profile. Export any pending GPX before discarding a conflicting change.
 
 ## Recover a pending GPX
 
@@ -122,8 +140,8 @@ From this directory in a fresh checkout on Linux AMD64 with Git and Docker, run 
 
 ```sh
 sh source/prepare.sh
-docker build -t ghcr.io/9vibes/kunas-fieldbook:0.8.1 source/context
+docker build -t ghcr.io/9vibes/kunas-fieldbook:0.9.0 source/context
 bash source/smoke.sh
 ```
 
-The [build workflow](../.github/workflows/fieldbook.yml) checks elevation calculations, startup, private GPX import, photo GPS, waypoint icons, edits and deletions, GPX overrides, covers, comments, retries and restart before publishing. Store installs pull the image pinned in docker-compose.yml.
+The [build workflow](../.github/workflows/fieldbook.yml) checks terrain access, in-place GPX edits, stale saves, elevation calculations, startup, private GPX import, photo GPS, waypoint icons, edits and deletions, GPX overrides, covers, comments, retries and restart before publishing. Store installs pull the image pinned in docker-compose.yml.
