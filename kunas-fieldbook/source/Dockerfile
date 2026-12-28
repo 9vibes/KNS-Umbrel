@@ -1,3 +1,9 @@
+FROM python:3.12-slim AS terrain
+WORKDIR /terrain
+ADD --checksum=sha256:dcad80619f91773d0ba9c159f6d7b504664a42f0222c059689ea8efc207dd25d https://www.ngdc.noaa.gov/mgg/global/relief/ETOPO1/data/ice_surface/cell_registered/binary/etopo1_ice_c_i2.zip /terrain/height.zip
+COPY web/fieldbook-terrain/pack.py ./
+RUN python pack.py height.zip relief.bin
+
 FROM golang:1.26 AS db
 WORKDIR /src
 COPY db/go.* ./
@@ -17,6 +23,7 @@ COPY web/package*.json ./
 RUN npm ci --omit=dev --ignore-scripts --no-fund --no-audit && npm cache clean --force
 COPY web/server.js ./
 COPY web/fieldbook-places/places.bin ./fieldbook-places/places.bin
+COPY --from=terrain /terrain/relief.bin ./fieldbook-terrain/relief.bin
 COPY web/src/lib/server/upload_body_limit.js ./src/lib/server/
 COPY --from=web /web/build ./build
 COPY --from=db /fieldbook-db /app/db/fieldbook-db

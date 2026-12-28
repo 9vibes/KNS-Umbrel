@@ -135,7 +135,8 @@ function setupTrailPage() {
         state.actor &&
         !shared &&
         !document.querySelector("dialog[open]") &&
-        ((m === map && surface === "trailPage" && current) ||
+        ((m === world && surface === "revise") ||
+          (m === map && surface === "trailPage" && current) ||
           (m === world &&
             surface === "browse" &&
             navWatch === null &&
@@ -146,6 +147,7 @@ function setupTrailPage() {
       cancel();
       if (!allowed()) return;
       suppress = performance.now() + 750;
+      if (surface === "revise") return planEdit.waypoint(p);
       if (m === map) return edit("waypoint", null, p);
       const rows = selected ? [selected.r] : state.routes || [];
       if (!rows.length) {
@@ -474,8 +476,12 @@ function setupTrailPage() {
     addMapPhotos(current, pins, jump);
     const points = pointsFor(current, segments);
     for (const w of points)
-      if (w.source && course.total)
-        w.distance_from_start = nearest(course, L.latLng(w.lat, w.lon)).along;
+      if (course.total)
+        w.distance_from_start = nearest(
+          course,
+          L.latLng(w.lat, w.lon),
+          w.distance_from_start,
+        ).along;
     text("pointCount", points.length);
     if (!points.length)
       list.append(
@@ -590,7 +596,12 @@ function setupTrailPage() {
       showPage("library");
       return;
     }
+    if (r.gpx !== current.gpx) {
+      open(r);
+      return;
+    }
     current = r;
+    text("trailName", r.name);
     trailFacts(r);
     const photo = cover(r);
     const fallback = photoPoints(r)[0],
@@ -632,6 +643,20 @@ function setupTrailPage() {
       list.append(line);
     }
     if (pins) renderPoints();
+  }
+  function showTerrain() {
+    $("terrainInfo").hidden = !(segments.estimated || segments.terrainFailed);
+    $("terrainDetail").disabled = false;
+    $("terrainDetail").hidden = segments.estimated === "detail";
+    text(
+      "terrainLabel",
+      segments.estimated === "detail"
+        ? "Estimated · Mapzen terrain"
+        : segments.terrainFailed
+          ? "Terrain unavailable"
+          : "Estimated · NOAA ETOPO1 · coarse terrain",
+    );
+    text("terrainDetail", segments.terrainFailed ? "Retry" : "Improve detail");
   }
   function close() {
     generation++;
@@ -679,6 +704,8 @@ function setupTrailPage() {
     $("trailBack").onclick = () =>
       origin === "atlasNav" ? openTrail(current) : showPage(origin);
     $("trailFull").onclick = () => openTrail(current);
+    $("editSaved").onclick = () => planEdit.open(current);
+    $("terrainInfo").hidden = true;
     $("trailManage").onclick = () => {
       const saved = current;
       reviewTrail(saved, "library");
@@ -709,6 +736,42 @@ function setupTrailPage() {
     if (token !== generation || current?.id !== r.id || surface !== "trailPage")
       return;
     segments = linesData;
+    showTerrain();
+    $("terrainDetail").onclick = async () => {
+      const detailed = !linesData.terrainFailed;
+      if (
+        detailed &&
+        !confirm(
+          "Get detailed elevation for this trail? Umbrel requests terrain tiles from Mapzen on Amazon S3. The provider sees the approximate area and server IP. Your GPX, waypoints and account are never sent.",
+        )
+      )
+        return;
+      const btn = $("terrainDetail");
+      btn.disabled = true;
+      text("terrainLabel", "Calculating terrain…");
+      try {
+        await terrain.calculate(linesData, detailed);
+        if (token !== generation || current?.id !== r.id) return;
+        summarizeRoute(current, segments);
+        const index = selectedSection.index;
+        course = profile(segments, false);
+        sections = elevationSections(course);
+        chart(
+          sections.find((s) => s.index === index) || sections[0],
+          ratio,
+          false,
+        );
+        showTerrain();
+      } catch {
+        if (token !== generation) return;
+        showTerrain();
+        notice(
+          "Terrain unavailable. The current track was kept. Try again when online.",
+        );
+      } finally {
+        if (token === generation) btn.disabled = false;
+      }
+    };
     course = profile(segments, false);
     sections = elevationSections(course);
     map = makeMap("trailInset");
@@ -1168,6 +1231,7 @@ function setupTrailPage() {
         );
       await enqueue("garage/" + target.id, fields);
       $("photoEditor").close();
+      if (surface === "revise") planEdit.feedback();
     } catch (error) {
       text("photoIssue", error.message);
     } finally {
@@ -1183,6 +1247,8 @@ function setupTrailPage() {
     refresh: refreshPage,
     cover,
     addMapPhotos,
+    edit,
+    pointsFor,
     bindHold,
     units() {
       if (map) {

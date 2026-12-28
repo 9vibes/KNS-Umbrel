@@ -1,0 +1,346 @@
+/* Saved route editor shares the planner's glass, layers and search dock. */
+.coverButtons,
+#terrainInfo,
+.editStrip,
+.editFoot,
+#editCover,
+#editPinList button,
+#pickResults button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.coverButtons {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+#trailPage .coverButtons svg {
+  width: 17px;
+  height: 17px;
+  stroke-linejoin: round;
+}
+#terrainInfo {
+  margin-top: 12px;
+  justify-content: space-between;
+  color: var(--muted);
+  font-size: 12px;
+}
+#terrainInfo[hidden],
+#reviseTools[hidden],
+#reviseTools [hidden],
+#pickSaved[hidden] {
+  display: none !important;
+}
+#terrainInfo a {
+  color: inherit;
+}
+#terrainInfo button {
+  flex: none;
+}
+#savedPicker {
+  width: min(420px, 94vw);
+  padding: 22px;
+  border-radius: 23px;
+}
+#savedPicker input {
+  margin: 17px 0;
+  width: 100%;
+  background: var(--sunken);
+}
+#pickResults {
+  max-height: 49dvh;
+  overflow: auto;
+  display: grid;
+  gap: 6px;
+}
+#pickResults button,
+#sheet #editPinList button,
+#sheet #editCover {
+  justify-content: space-between;
+  text-align: left;
+  width: 100%;
+  padding: 9px 12px;
+  border-radius: 14px;
+  background: var(--sunken);
+  color: var(--ink);
+  min-height: 44px;
+}
+#pickResults small,
+#sheet #vertexHint,
+#sheet #editHint {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.4;
+}
+#pickResults span,
+#editCover span,
+#editPinList button span {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+#planExtras {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+}
+#planExtras[hidden] {
+  display: none;
+}
+#planExtras #pickSaved {
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+#sheet.revise {
+  width: min(404px, calc(100% - 32px));
+  max-height: calc(100% - 112px);
+}
+#sheet.revise:not(.folded) #readout {
+  margin: 1px 0 12px 43px;
+  font-size: 12px;
+  color: var(--muted);
+}
+#sheet.revise #atlasTitle {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  display: block;
+}
+#sheet.revise #eyebrow {
+  font-size: 10px;
+}
+#sheet #reviseTools button {
+  font-size: 13px;
+  min-height: 39px;
+  line-height: 1.2;
+  padding: 9px 10px;
+}
+#sheet #reviseTools button:disabled {
+  opacity: 0.42;
+  cursor: default;
+}
+#sheet #reviseTools .editTabs,
+#sheet #reviseTools .editModes {
+  display: grid;
+  gap: 4px;
+  grid-template-columns: 0.9fr 0.9fr 1.2fr;
+}
+#sheet #reviseTools .editTabs {
+  background: var(--sunken);
+  border: 1px solid var(--edge);
+  padding: 4px;
+  border-radius: 15px;
+  margin: 0 0 13px;
+}
+#sheet #reviseTools .editTabs button {
+  background: transparent;
+  border: 1px solid transparent;
+  color: var(--muted);
+  box-shadow: none;
+  border-radius: 11px;
+  min-height: 33px;
+  padding: 6px 5px;
+}
+#sheet #reviseTools .editTabs button[aria-pressed="true"] {
+  background: var(--surface);
+  border-color: var(--edge);
+  color: var(--ink);
+  box-shadow: 0 2px 6px #1112190d;
+}
+#sheet #reviseTools .editModes {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin: 10px auto;
+}
+#sheet #reviseTools .editModes button {
+  border-radius: 12px;
+  padding: 8px 2px;
+}
+#sheet #reviseTools .editModes button[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--surface);
+  border-color: transparent;
+}
+#sheet #reviseTools #vertexRemove:not(:disabled) {
+  color: #d94534;
+}
+#sheet .editStrip button {
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  flex: none;
+}
+#sheet .editStrip svg {
+  width: 18px;
+  height: 18px;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+#sheet #reviseTools input,
+#sheet #reviseTools textarea,
+#sheet #reviseTools select {
+  width: 100%;
+  min-width: 0;
+  min-height: 40px;
+  border-radius: 12px;
+  background: var(--sunken);
+  color: var(--ink);
+  border: 1px solid var(--edge);
+  padding: 8px 10px;
+  line-height: 1.35;
+  font: 500 14px/1.4 var(--font);
+}
+#sheet #reviseTools label {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+  font: 550 12px/1.35 var(--font);
+  color: var(--label);
+}
+.editFields {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+#infoTab,
+#editPinList {
+  display: grid;
+  gap: 10px;
+}
+#editPinList {
+  margin-top: 10px;
+  max-height: 27dvh;
+  overflow: auto;
+  gap: 6px;
+}
+#sheet #editAddPin {
+  width: 100%;
+}
+#sheet #editPinList img,
+#sheet #editCover img {
+  width: 42px;
+  height: 36px;
+  object-fit: cover;
+  border-radius: 8px;
+}
+#editCover span:first-of-type,
+#editPinList button span {
+  flex: 1;
+}
+#editPinList button i {
+  margin-right: 4px;
+}
+#sheet #reviseTools .editFoot {
+  padding-top: 11px;
+  margin-top: 13px;
+  border-top: 1px solid var(--edge);
+}
+#sheet #reviseTools .editFoot button {
+  min-height: 43px;
+  padding: 8px 16px;
+}
+#editSave {
+  flex: 1;
+}
+#sheet #editHint:not(:empty) {
+  margin: 10px 1px 0;
+}
+#world.lineEditing {
+  cursor: crosshair;
+}
+#world .editNode {
+  display: grid;
+  place-items: center;
+  cursor: grab;
+}
+#world .editNode:after {
+  content: "";
+  display: block;
+  border: 2px solid #326bf6;
+  background: white;
+  border-radius: 50%;
+  height: 12px;
+  width: 12px;
+  box-shadow: 0 1px 5px #1b2b4940;
+}
+#world .editNode.picked:after {
+  border: 3px solid white;
+  background: #285ce0;
+  box-shadow:
+    0 0 0 5px #3c70ff40,
+    0 1px 4px #13295744;
+  width: 22px;
+  height: 22px;
+}
+@media (max-width: 920px) and (min-height: 541px), (max-width: 479px) {
+  #sheet.revise {
+    z-index: 5;
+    width: calc(100% - 24px);
+    max-height: min(53dvh, calc(100% - 79px));
+    padding: 12px 14px;
+  }
+  #sheet.revise.folded {
+    padding: 8px 13px;
+  }
+  #sheet.revise:has(#infoTab:not([hidden])) {
+    max-height: min(67dvh, calc(100% - 79px));
+  }
+  #sheet #infoTab {
+    max-height: clamp(140px, calc(67dvh - 253px), 450px);
+    overflow: auto;
+    padding: 2px 3px;
+    scrollbar-width: thin;
+  }
+  #sheet #reviseTools input,
+  #sheet #reviseTools textarea,
+  #sheet #reviseTools select {
+    font-size: 16px;
+  }
+  #sheet #reviseTools .editTabs {
+    margin-bottom: 10px;
+  }
+  #sheet #reviseTools .editFoot {
+    margin-top: 10px;
+    padding-top: 10px;
+  }
+  #sheet #reviseTools .editModes {
+    margin: 8px 0;
+  }
+  #sheet.revise:not(.folded) #readout {
+    margin-bottom: 9px;
+  }
+  #sheet #reviseTools button {
+    font-size: 12px;
+  }
+}
+@media (max-width: 580px) {
+  #trailPage .coverButtons .onPhoto,
+  #trailPage #trailBack {
+    padding: 6px 9px;
+    font-size: 11px;
+    gap: 4px;
+  }
+  .coverButtons {
+    gap: 5px;
+  }
+  #trailPage .coverButtons svg {
+    width: 15px;
+    height: 15px;
+  }
+  #terrainInfo {
+    font-size: 11px;
+  }
+}
+@media (max-width: 359px) {
+  #trailPage .coverButtons svg {
+    display: none;
+  }
+  #trailPage .coverButtons .onPhoto,
+  #trailPage #trailBack {
+    padding: 6px 8px;
+  }
+}

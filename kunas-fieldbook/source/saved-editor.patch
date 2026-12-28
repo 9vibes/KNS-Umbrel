@@ -1,0 +1,117 @@
+diff --git a/web/src/routes/api/v1/garage/[id]/+server.ts b/web/src/routes/api/v1/garage/[id]/+server.ts
+index 655db45..6650b36 100644
+--- a/web/src/routes/api/v1/garage/[id]/+server.ts
++++ b/web/src/routes/api/v1/garage/[id]/+server.ts
+@@ -19,3 +19,3 @@ export const PUT: RequestHandler = async ({ locals, params, request }) => {
+     try {
+-        const route = await pb.collection('trails').getOne(trail, { fields: 'id,author,photos,gpx' });
++        const route = await pb.collection('trails').getOne(trail, { fields: 'id,author,photos,gpx,name,description' });
+         if (route.author !== actor) return fail('Not found', 404);
+@@ -24,2 +24,33 @@ export const PUT: RequestHandler = async ({ locals, params, request }) => {
+         const kind = input.get('kind');
++        if (kind === 'trailEdit') {
++            // Update the original owner record, retaining visibility, sharing,
++            // drive logs, files and waypoint relationships. Never pass arbitrary
++            // client fields through to PocketBase.
++            const name = String(input.get('name') || '').trim();
++            // Multipart form fields can arrive with CRLF even when stored with LF.
++            const lines = (v: unknown) => typeof v === 'string' ? v.replace(/\r\n?/g, '\n') : null;
++            const description = lines(input.get('description'));
++            const file = input.get('gpx');
++            if (!name || name.length > 100 || typeof description !== 'string') return fail('invalid_trail');
++            if (file !== null && (!(file instanceof File) || !file.size || !file.name.toLowerCase().endsWith('.gpx'))) return fail('invalid_gpx');
++            const done = (r: RecordModel) => json({ id: r.id, gpx: r.gpx }, { headers: { 'Cache-Control': 'private, no-store' } });
++            const prefix = 'fb' + key;
++            if (name === route.name && description === lines(route.description) &&
++                (!file || route.gpx?.startsWith(prefix + '_'))) return done(route);
++            if (route.name !== input.get('baseName') || lines(route.description) !== lines(input.get('baseDescription')) ||
++                route.gpx !== input.get('baseGpx')) return fail('trail_changed', 409);
++            const changes = new FormData();
++            changes.set('name', name);
++            changes.set('description', description);
++            if (file instanceof File) {
++                const hidden = await pb.collection('fieldbook_gpx_skips').getFullList({
++                    filter: pb.filter('trail = {:trail}', { trail }), fields: 'source'
++                });
++                const sources = hidden.map(w => w.source).filter(v => v.startsWith(route.gpx + ':')).sort();
++                if (JSON.stringify(sources) !== input.get('baseSkipped')) return fail('waypoints_changed', 409);
++                changes.set('gpx', file, prefix + '.gpx');
++                changes.set('moving_duration', '0');
++            }
++            return done(await pb.collection('trails').update(trail, changes));
++        }
+         if (!['cover', 'waypoint', 'comment', 'waypointEdit', 'waypointDelete'].includes(String(kind))) return fail('invalid_kind');
+diff --git a/web/src/routes/api/v1/terrain/+server.ts b/web/src/routes/api/v1/terrain/+server.ts
+new file mode 100644
+index 0000000..3d3894a
+--- /dev/null
++++ b/web/src/routes/api/v1/terrain/+server.ts
+@@ -0,0 +1,68 @@
++import { open } from "node:fs/promises";
++import { inflate } from "node:zlib";
++import { promisify } from "node:util";
++import type { RequestHandler } from "./$types";
++
++const unpack = promisify(inflate);
++const dimension = 122;
++const unavailable = () => new Response(null, { status: 503 });
++
++// Requests identify only a public grid square. No third-party request is
++// made for the default profile. Detailed terrain requires a separate opt-in.
++export const GET: RequestHandler = async ({ locals, url, request }) => {
++  if (!locals.user?.actor) return new Response(null, { status: 401 });
++  const x = url.searchParams.get("x") ?? "",
++    y = url.searchParams.get("y") ?? "";
++  const fine = url.searchParams.get("detail") === "1";
++  if (
++    ![x, y].every((v) => /^\d{1,4}$/.test(v)) ||
++    Number(x) >= (fine ? 4096 : 180) ||
++    Number(y) >= (fine ? 4096 : 90)
++  )
++    return new Response(null, { status: 400 });
++  const headers = {
++    "Cache-Control": "private, max-age=2592000",
++    "X-Content-Type-Options": "nosniff",
++  };
++  try {
++    if (fine) {
++      const upstream = await globalThis.fetch(
++        `https://s3.amazonaws.com/elevation-tiles-prod/terrarium/12/${Number(x)}/${Number(y)}.png`,
++        {
++          credentials: "omit",
++          redirect: "error",
++          signal: AbortSignal.any([request.signal, AbortSignal.timeout(15000)]),
++        },
++      );
++      if (
++        !upstream.ok ||
++        !upstream.headers.get("content-type")?.startsWith("image/png")
++      ) {
++        await upstream.body?.cancel();
++        return unavailable();
++      }
++      return new Response(upstream.body, {
++        headers: { ...headers, "Content-Type": "image/png" },
++      });
++    }
++    const file = await open("fieldbook-terrain/relief.bin", "r");
++    try {
++      const offsets = Buffer.alloc(8);
++      await file.read(offsets, 0, 8, 4 * (Number(y) * 180 + Number(x)));
++      const start = offsets.readUInt32LE(0),
++        size = offsets.readUInt32LE(4) - start;
++      if (size < 1 || size > 65536) return unavailable();
++      const bytes = Buffer.alloc(size);
++      await file.read(bytes, 0, size, start);
++      const grid = await unpack(bytes);
++      if (grid.length !== dimension * dimension * 2) return unavailable();
++      return new Response(new Uint8Array(grid), {
++        headers: { ...headers, "Content-Type": "application/octet-stream" },
++      });
++    } finally {
++      await file.close();
++    }
++  } catch {
++    return unavailable();
++  }
++};

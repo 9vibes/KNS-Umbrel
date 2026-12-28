@@ -199,3 +199,51 @@ assert.equal(await getPoint(), undefined);
 await pointChange("waypointDelete", { source: trail.gpx + ":0" });
 assert.equal((await api("garage")).skipped.length, 1);
 console.log("Photo-free waypoints, editing, deletion and GPX overrides passed");
+
+const terrain = await fetch(root + "terrain?x=35&y=25", {
+  headers: { Cookie: cookie },
+});
+assert.equal(terrain.status, 200);
+assert.equal((await terrain.arrayBuffer()).byteLength, 122 * 122 * 2);
+await assert.rejects(api("terrain?x=999&y=12"), /returned 400/);
+const editForm = new FormData();
+for (const [field, value] of Object.entries({
+  kind: "trailEdit",
+  author: actor,
+  trail: original,
+  name: "Updated route",
+  description:
+    "Imported GPX\nDifficulty 5/10 • Clearance unknown\nDrivetrain: 4WD",
+  baseName: trail.name,
+  baseDescription: trail.description,
+  baseGpx: trail.gpx,
+  baseSkipped: JSON.stringify([trail.gpx + ":0"]),
+}))
+  editForm.set(field, value);
+editForm.append(
+  "gpx",
+  new Blob([track.replace(/<wpt.*?<\/wpt>/, "").replace("38.58", "38.585")], {
+    type: "application/gpx+xml",
+  }),
+  "updated.gpx",
+);
+const editKey = randomUUID().replaceAll("-", "");
+const replace = (key = editKey) =>
+  api("garage/" + original, "PUT", editForm, key);
+const saved = await replace();
+assert.equal(saved.id, original);
+assert.notEqual(saved.gpx, trail.gpx);
+assert.deepEqual(await replace(), saved);
+await assert.rejects(replace(randomUUID().replaceAll("-", "")), /returned 409/);
+const garage = await api("garage"),
+  edited = garage.routes.find((r) => r.id === original);
+assert.equal(garage.routes.length, 2);
+assert.equal(edited.name, "Updated route");
+assert.equal(edited.duration, 5220);
+assert.equal(edited.public, false);
+assert.deepEqual(edited.photos, trail.photos);
+assert.deepEqual(garage.waypoints[0].photos, waypoints[0].photos);
+assert.equal(garage.comments[0].text, "Lookout");
+console.log(
+  "Terrain, in-place edit, stale file, replay and attachment checks passed",
+);
