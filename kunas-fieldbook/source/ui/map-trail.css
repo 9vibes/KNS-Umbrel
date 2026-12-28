@@ -419,11 +419,8 @@
 }
 @media (max-height: 540px) and (max-width: 479px) {
   #sheet.peek:not(.folded) {
-    max-height: calc(100% - 90px);
-    overflow: auto;
-  }
-  #sheet.peek:not(.folded) #trailStats {
-    min-height: 116px;
+    /* Leave map space above the card on very short portrait screens. */
+    max-height: clamp(178px, calc(100% - 224px), 218px);
   }
 }
 @media (max-height: 355px) and (min-width: 480px) {
@@ -444,11 +441,6 @@
   }
   #sheet.peek .mapNumbers small {
     line-height: 1.15;
-  }
-}
-@media (max-width: 719px) and (min-height: 541px) and (max-height: 819px) {
-  #sheet.peek:not(.folded) {
-    max-height: min(54dvh, max(212px, calc(100% - 251px)));
   }
 }
 /* Center the toolbar, layer menu and search on the open part of the map.
@@ -849,7 +841,8 @@
 #sheet.peek:not(.folded) #trailStats {
   scroll-padding-block: 10px;
 }
-@media (max-width: 479px) and (max-height: 650px) {
+@media (max-width: 479px) and (max-height: 650px),
+  (max-width: 719px) and (min-height: 541px) and (max-height: 650px) {
   #sheet.peek:not(.folded) > .row:first-child {
     min-height: 0;
     grid-template-rows: auto;
