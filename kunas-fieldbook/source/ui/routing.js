@@ -82,7 +82,7 @@ function setupRouting() {
       (url
         ? (active() ? "Using " : "Selected server · ") + url
         : $("routeProvider").value === "public"
-          ? "Choose Use server to enable public routing on this device."
+          ? "Choose Use server to route only through public Valhalla. No local fallback."
           : "Umbrel calculates routes locally. Geofabrik sees the region you download and your server’s IP address.") +
         (navWatch !== null ? " End navigation to change servers." : ""),
     );
@@ -131,10 +131,16 @@ function setupRouting() {
     drawing = active() ? prefs.how : "free";
     save();
     providerForm();
+    if (!url) refresh();
   }
   $("routeProvider").onchange = () => {
     if ($("routeProvider").value === "local") switchServer("");
-    else showProvider();
+    else {
+      // Prefill only; no coordinates leave the device until Use server.
+      if (!$("valhallaURL").value.trim())
+        $("valhallaURL").value = "https://valhalla1.openstreetmap.de";
+      showProvider();
+    }
   };
   $("valhallaURL").oninput = draftChanged;
   const readServer = () => {
@@ -182,10 +188,11 @@ function setupRouting() {
     const owner = actor,
       seq = generation;
     const directions = body?.action === "match" || body?.action === "route";
+    const server = directions && prefs.server;
     try {
       const value =
-        directions && prefs.server
-          ? await remote(prefs.server, body)
+        server
+          ? await remote(server, body)
           : await request("routing", body ? "POST" : "GET", body);
       if (!owner || owner !== actor || (directions && seq !== generation))
         throw Error("Routing settings changed.");
@@ -193,7 +200,9 @@ function setupRouting() {
     } catch (e) {
       throw Error(
         e instanceof TypeError || e.name === "TimeoutError" || !e.message
-          ? "Reconnect to Umbrel to calculate a route."
+          ? server
+            ? "Public Valhalla is unavailable. Check the server or your connection."
+            : "Reconnect to Umbrel to calculate a route."
           : e.message,
       );
     }
@@ -415,6 +424,8 @@ function setupRouting() {
       );
   }
   async function refresh() {
+    // Only monitor an existing local region build in public mode.
+    if (prefs.server && !status?.task) return;
     const current = ++token;
     clearTimeout(poll);
     if (!status) {
