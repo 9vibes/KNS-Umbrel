@@ -1,9 +1,10 @@
 #!/bin/bash
 set -euo pipefail
-img=ghcr.io/9vibes/kunas-fieldbook:0.11.3
+img=ghcr.io/9vibes/kunas-fieldbook:0.12.0
 url=http://127.0.0.1:28117
 docker run --rm --user 0:0 --network none --read-only -v fieldbook-test:/data "$img" node /app/boot.mjs init
-docker run -d --name fieldbook --init --read-only --tmpfs /tmp --cap-drop ALL --security-opt no-new-privileges:true -v fieldbook-test:/data -e ORIGIN="$url" -p 127.0.0.1:28117:3000 "$img"
+export TRAILSPOTR_SETUP_PASSWORD=$(openssl rand -hex 32)
+docker run -e TRAILSPOTR_SETUP_PASSWORD -d --name fieldbook --init --read-only --tmpfs /tmp --cap-drop ALL --security-opt no-new-privileges:true -v fieldbook-test:/data -e ORIGIN="$url" -p 127.0.0.1:28117:3000 "$img"
 trap 'docker logs fieldbook' EXIT
 probe(){
  curl -fsSL --retry 40 --retry-all-errors --retry-delay 2 "$url/api/v1/health"
@@ -45,4 +46,5 @@ probe before
 node "$(dirname "$0")/upload-smoke.mjs"
 docker restart fieldbook
 probe after
+curl -fsS "$url/api/v1/auth/setup" | grep -q '"pending":false'
 cmp /tmp/before /tmp/after

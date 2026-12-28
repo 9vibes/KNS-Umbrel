@@ -713,7 +713,7 @@ function setupPlanEdit() {
         saved.description !== description ||
         (args.gpx && base.gpx === saved.gpx)
       )
-        throw Error("Saved. Reload Fieldbook to see the updated trail.");
+        throw Error("Saved. Reload TrailSpotr to see the updated trail.");
       trailView.open(saved);
       trailView.notice(
         recordedDrive(saved) ? "Drive updated." : "Trail updated.",

@@ -169,7 +169,7 @@ function setupTrailTransfer() {
       );
       link.href = archiveUrl;
       link.download =
-        "Fieldbook-trails-" + new Date().toISOString().slice(0, 10) + ".zip";
+        "TrailSpotr-trails-" + new Date().toISOString().slice(0, 10) + ".zip";
       link.hidden = false;
       status.textContent =
         count +

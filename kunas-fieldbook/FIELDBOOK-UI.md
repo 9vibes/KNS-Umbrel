@@ -1,12 +1,14 @@
-# Fieldbook interface
+# TrailSpotr interface
 
-Fieldbook uses [TREK 5.3.0](https://github.com/liketrek/TREK/tree/v5.3.0) as a visual reference. The account screen places a low-poly mountain scene on the left and the account form on the right at 1024 pixels and wider. Smaller screens use a centered wordmark and a single form. The guest action opens Home without creating an account.
+TrailSpotr uses [TREK 5.3.0](https://github.com/liketrek/TREK/tree/v5.3.0) as a visual reference. The account screen places a low-poly mountain scene on the left and the account form on the right at 1024 pixels and wider. Smaller screens use a centered wordmark and a single form. The guest action opens Home without creating an account.
 
-Home uses raised tabs, translucent cards and a dashed planning button. Map keeps track lines visible behind floating controls. The sun and moon buttons switch the same palette on account screens, the map, forms and dialogs. A device preference sets the initial theme. Fieldbook stores an explicit choice locally. The interface respects reduced motion and supports reduced transparency where available.
+Home uses raised tabs, translucent cards and a dashed planning button. Map keeps track lines visible behind floating controls. The sun and moon buttons switch the same palette on account screens, the map, forms and dialogs. A device preference sets the initial theme. TrailSpotr stores an explicit choice locally. The interface respects reduced motion and supports reduced transparency where available.
 
 The driver view is served at /drive.html. Home, Map, Trails, Plan and Drives share one navigation bar. The private grid shows the current driver’s trails. An empty trail collection directs drivers to Plan. An empty drive journal offers GPS recording. Keep the attribution visible for any online map layer.
 
 ## Account and Settings
+
+A fresh installation prompts for the default app password from Umbrel. Show the generated username only after a successful check. Require email, a new passphrase of at least 15 characters and confirmation before opening Home. The initial password never starts a driver session. Existing accounts see Sign In directly. Disable registration and guest browsing on the server and keep the sign-in screen open for unauthenticated deep links. Owner-created view links remain read-only.
 
 Keep the green status dot in the header and label the offline state. Open the avatar menu for User profile, Settings and Sign out. The settings dialog uses the same three sections and selected-tab treatment on desktop and mobile. Account changes use the signed-in account record and retain the driver ID used for trail ownership and the upload queue.
 
@@ -76,7 +78,7 @@ The driver page uses the existing [ExifReader 4.55.1](https://github.com/mattias
 
 ## Pending uploads
 
-Keep Fieldbook's login and search cookie names separate from Wanderer's on a shared host. When a server rejects an upload with a 401, stop the batch and offer **Sign in again**. Resume only the authenticated driver's uploads.
+Keep TrailSpotr's login and search cookie names separate from Wanderer's on a shared host. When a server rejects an upload with a 401, stop the batch and offer **Sign in again**. Resume only the authenticated driver's uploads.
 
 The profile shows the current driver's pending uploads with their local timestamps, failure details and a GPX export when available. Preserve the original bytes and operation key when retrying. Only match submissions from the same driver with the same endpoint, fields, file names and contents. A new import should be able to save independently while another is pending.
 

@@ -1,0 +1,594 @@
+diff --git a/db/hooks/bootstrap.go b/db/hooks/bootstrap.go
+index 1fa7563..917f7c3 100644
+--- a/db/hooks/bootstrap.go
++++ b/db/hooks/bootstrap.go
+@@ -15,6 +15,7 @@ func OnBootstrapHandler() func(se *core.BootstrapEvent) error {
+ 		}
+
+-		if e.App.Settings().Meta.AppName == "Acme" {
+-			e.App.Settings().Meta.AppName = "wanderer"
++		switch e.App.Settings().Meta.AppName {
++		case "Acme", "wanderer", "Fieldbook":
++			e.App.Settings().Meta.AppName = "TrailSpotr"
+ 		}
+ 		if v := os.Getenv("ORIGIN"); v != "" {
+diff --git a/db/main.go b/db/main.go
+index 51d2dc9..668b80a 100644
+--- a/db/main.go
++++ b/db/main.go
+@@ -328,4 +328,7 @@ func onBeforeServeHandler(client meilisearch.ServiceManager) func(se *core.Serve
+ 	return func(se *core.ServeEvent) error {
+ 		registerRoutes(se, client)
++		if err := routes.RegisterTrailSpotrSetup(se); err != nil {
++			return err
++		}
+ 		registerCronJobs(se.App, client)
+ 		if err := initData(se.App, client); err != nil {
+diff --git a/db/routes/trailspotr_setup.go b/db/routes/trailspotr_setup.go
+new file mode 100644
+index 0000000..a4b481c
+--- /dev/null
++++ b/db/routes/trailspotr_setup.go
+@@ -0,0 +1,113 @@
++package routes
++
++import (
++	"crypto/subtle"
++	"errors"
++	"net/http"
++	"os"
++	"sync"
++	"time"
++	"unicode/utf8"
++
++	"github.com/pocketbase/dbx"
++	"github.com/pocketbase/pocketbase/core"
++	"github.com/pocketbase/pocketbase/tools/security"
++	"pocketbase/util"
++)
++
++// The bootstrap password never authenticates a user. Only the owner of this
++// installation may exchange it for a short-lived account creation ticket.
++func RegisterTrailSpotrSetup(se *core.ServeEvent) error {
++	app := se.App
++	const table = "_trailspotr_setup"
++	if _, err := app.DB().NewQuery("CREATE TABLE IF NOT EXISTS " + table + " (id INTEGER PRIMARY KEY CHECK(id=1), username TEXT NOT NULL, claimed INTEGER NOT NULL)").Execute(); err != nil {
++		return err
++	}
++	// An upgrade is already claimed, even if it predates this table. Once
++	// claimed, deleting the last user must never enable bootstrap again.
++	name := "driver" + security.RandomStringWithAlphabet(10, "abcdefghjkmnpqrstuvwxyz23456789")
++	if _, err := app.DB().NewQuery("INSERT INTO " + table + "(id,username,claimed) VALUES (1,{:name},EXISTS(SELECT 1 FROM users)) ON CONFLICT(id) DO UPDATE SET claimed=MAX(claimed,excluded.claimed)").Bind(dbx.Params{"name": name}).Execute(); err != nil {
++		return err
++	}
++	var state struct {
++		Username string `db:"username"`
++		Claimed  int    `db:"claimed"`
++	}
++	if err := app.DB().NewQuery("SELECT username,claimed FROM " + table + " WHERE id=1").One(&state); err != nil {
++		return err
++	}
++	initial := os.Getenv("TRAILSPOTR_SETUP_PASSWORD")
++	_ = os.Unsetenv("TRAILSPOTR_SETUP_PASSWORD")
++	if state.Claimed == 1 {
++		initial = ""
++	}
++	var mu sync.Mutex
++	var ticket string
++	var until time.Time
++	se.Router.POST("/trailspotr/setup", func(e *core.RequestEvent) error {
++		if util.RequireInternalProxy(e.Request) != nil {
++			return e.NoContent(http.StatusForbidden)
++		}
++		var data struct{ Action, Initial, Ticket, Email, Password string }
++		if err := e.BindBody(&data); err != nil {
++			return e.NoContent(http.StatusBadRequest)
++		}
++		mu.Lock()
++		defer mu.Unlock()
++		if data.Action == "status" {
++			if state.Claimed == 0 && len(initial) < 24 {
++				return e.NoContent(http.StatusServiceUnavailable)
++			}
++			return e.JSON(200, map[string]bool{"pending": state.Claimed == 0})
++		}
++		deny := func() error { return e.NoContent(http.StatusForbidden) }
++		if state.Claimed != 0 || len(initial) < 24 {
++			return deny()
++		}
++		switch data.Action {
++		case "verify":
++			if subtle.ConstantTimeCompare([]byte(data.Initial), []byte(initial)) != 1 {
++				return deny()
++			}
++			ticket = security.RandomString(64)
++			until = time.Now().Add(10 * time.Minute)
++			return e.JSON(200, map[string]string{"username": state.Username, "ticket": ticket})
++		case "finish":
++			if ticket == "" || !time.Now().Before(until) || subtle.ConstantTimeCompare([]byte(data.Ticket), []byte(ticket)) != 1 {
++				return deny()
++			}
++			if utf8.RuneCountInString(data.Password) < 15 || len(data.Password) > 72 || data.Password == initial || data.Email == "" {
++				return e.NoContent(http.StatusBadRequest)
++			}
++			// Only one writer can claim the slot. A failed save rolls back the
++			// reservation, so input errors and restarts cannot strand an owner.
++			err := app.RunInTransaction(func(tx core.App) error {
++				res, err := tx.DB().NewQuery("UPDATE " + table + " SET claimed=1 WHERE id=1 AND claimed=0 AND NOT EXISTS(SELECT 1 FROM users)").Execute()
++				if err != nil {
++					return err
++				}
++				n, err := res.RowsAffected()
++				if err != nil || n != 1 {
++					return errors.New("setup closed")
++				}
++				users, err := tx.FindCollectionByNameOrId("users")
++				if err != nil {
++					return err
++				}
++				user := core.NewRecord(users)
++				user.Set("username", state.Username)
++				user.SetEmail(data.Email)
++				user.SetPassword(data.Password)
++				return tx.Save(user)
++			})
++			if err != nil {
++				return e.NoContent(http.StatusConflict)
++			}
++			ticket, initial = "", ""
++			state.Claimed = 1
++			return e.JSON(200, map[string]string{"username": state.Username})
++		}
++		return deny()
++	})
++	return nil
++}
+diff --git a/web/server.js b/web/server.js
+index d867ffe..85298ea 100644
+--- a/web/server.js
++++ b/web/server.js
+@@ -1,6 +1,157 @@
+-import { uploadBodyLimit } from './src/lib/server/upload_body_limit.js';
++import { uploadBodyLimit } from "./src/lib/server/upload_body_limit.js";
++import { createServer } from "node:http";
++import { createHash } from "node:crypto";
++import { readFileSync } from "node:fs";
+
+-// Configure the adapter before it reads its request ceiling. Keep the same
+-// default and accepted values as the multipart request hook.
+-process.env.BODY_SIZE_LIMIT = String(uploadBodyLimit(process.env.BODY_SIZE_LIMIT));
+-await import('./build/index.js');
++process.env.BODY_SIZE_LIMIT = String(
++  uploadBodyLimit(process.env.BODY_SIZE_LIMIT),
++);
++process.env.PUBLIC_DISABLE_SIGNUP = "true";
++process.env.TRAILSPOTR_GATE = "1";
++const { handler } = await import("./build/handler.js");
++
++// Only expose routes used by the TrailSpotr client. The upstream application
++// has separate pages, authentication flows and APIs that this app never uses.
++const reads =
++  /^\/api\/v1\/(?:garage|terrain|health|auth\/setup|geocoding\/search|trail\/[a-zA-Z0-9]{15}|files\/(?:trails|waypoints|summit_logs)\/[a-zA-Z0-9]{15}\/[^/]+)$/;
++const writes = {
++  POST: /^\/api\/v1\/(?:auth\/(?:login|logout|reset|confirm-reset|setup)|(?:settings|user)\/[a-zA-Z0-9]{15}(?:\/email)?)$/,
++  PUT: /^\/api\/v1\/(?:trail\/form|summit-log\/form|garage\/[a-zA-Z0-9]{15}|trail-link-share)$/,
++  DELETE: /^\/api\/v1\/trail-link-share\/[a-zA-Z0-9]{15}$/,
++};
++const assets =
++  /^\/(?:fieldbook\.(?:svg|png)|(?:ui|waypoints|leaflet)(?:\/images)?\/[\w.-]+\.(?:css|js|svg|jpg|png|woff2|txt))$/;
++const page = readFileSync(
++  new URL("./build/client/drive.html", import.meta.url),
++  "utf8",
++);
++const hashes = [...page.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(
++  (m) => "'sha256-" + createHash("sha256").update(m[1]).digest("base64") + "'",
++);
++if (!hashes.length) throw Error("Missing TrailSpotr client");
++const policy = [
++  "default-src 'none'",
++  "script-src 'self' " + hashes.join(" "),
++  "style-src 'self' 'unsafe-inline'",
++  "img-src 'self' https: http: data: blob:",
++  "font-src 'self'",
++  "connect-src 'self'",
++  "worker-src 'self' blob:",
++  "frame-ancestors 'self'",
++  "form-action 'self'",
++  "base-uri 'none'",
++].join("; ");
++
++// Only permit cleartext browser sign-in for local development or a
++// trusted LAN. Public deployments terminate TLS at the reverse proxy.
++function localBrowser(origin) {
++  if (!origin) return true;
++  try {
++    const { protocol, hostname } = new URL(origin);
++    if (protocol === "https:") return true;
++    return (
++      protocol === "http:" &&
++      (hostname === "localhost" ||
++        hostname === "[::1]" ||
++        hostname.endsWith(".local") ||
++        /^(?:127|10)\.\d+\.\d+\.\d+$|^192\.168\.\d+\.\d+$|^172\.(?:1[6-9]|2\d|3[01])\.\d+\.\d+$/.test(
++          hostname,
++        ))
++    );
++  } catch {
++    return false;
++  }
++}
++// Limit failed attempts without trusting client-supplied IP headers.
++const peers = new Map();
++const server = createServer((req, res) => {
++  const path = req.url.split("?", 1)[0];
++  const read = req.method === "GET" || req.method === "HEAD";
++  const fail = (status) => {
++    res.writeHead(status, {
++      "Content-Type": "application/json",
++      "Cache-Control": "no-store",
++    });
++    res.end(JSON.stringify({ message: "Request unavailable" }));
++  };
++  res.setHeader("X-Content-Type-Options", "nosniff");
++  res.setHeader("Referrer-Policy", "no-referrer");
++  res.setHeader("X-Frame-Options", "SAMEORIGIN");
++  res.setHeader("Content-Security-Policy", policy);
++  res.setHeader("Cache-Control", "private, no-store");
++  if (read) {
++    if (path === "/" || path === "/login") {
++      res.writeHead(302, { Location: "/drive.html" });
++      return res.end();
++    }
++    const reset = /^\/auth\/confirm-reset\/([A-Za-z0-9_.-]{16,2048})$/.exec(
++      path,
++    );
++    if (reset) {
++      res.writeHead(303, { Location: "/drive.html#change=" + reset[1] });
++      return res.end();
++    }
++    if (
++      path !== "/drive.html" &&
++      !assets.test(path) &&
++      !reads.test(path) &&
++      !/^\/view\/[a-zA-Z0-9]{15}$/.test(path)
++    )
++      return fail(404);
++  } else {
++    if (!writes[req.method]?.test(path)) return fail(403);
++    // Same-origin JS can set this header. HTML forms and cross-origin
++    // scripts cannot, and there is no CORS preflight allow rule.
++    if (
++      !localBrowser(req.headers.origin) ||
++      req.headers["x-trailspotr-request"] !== "1" ||
++      (req.headers["sec-fetch-site"] &&
++        req.headers["sec-fetch-site"] !== "same-origin")
++    )
++      return fail(403);
++    if (path === "/api/v1/auth/logout") {
++      const secure = req.headers.origin?.startsWith("https:") ? "; Secure" : "";
++      res.writeHead(204, {
++        "Set-Cookie": [
++          "fieldbook_auth",
++          "fieldbook_search",
++          "fieldbook_session",
++        ].map(
++          (name) =>
++            name + "=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax" + secure,
++        ),
++      });
++      return res.end();
++    }
++    if (path.startsWith("/api/v1/auth/")) {
++      const key = req.socket.remoteAddress + ":" + path;
++      let limit = peers.get(key);
++      if (!limit || limit.until <= Date.now()) {
++        if (peers.size >= 4096) peers.delete(peers.keys().next().value);
++        limit = { until: Date.now() + 60000, count: 0 };
++        peers.set(key, limit);
++      }
++      if (limit.count >= (path.endsWith("/reset") ? 5 : 24)) {
++        res.setHeader(
++          "Retry-After",
++          String(Math.ceil((limit.until - Date.now()) / 1000)),
++        );
++        return fail(429);
++      }
++      limit.count++;
++      res.once("finish", () => {
++        if (res.statusCode < 400 && !path.endsWith("/reset")) limit.count--;
++      });
++    }
++  }
++  handler(req, res);
++});
++server.listen(
++  Number(process.env.PORT || 3000),
++  process.env.HOST || "127.0.0.1",
++);
++for (const sig of ["SIGINT", "SIGTERM"])
++  process.once(sig, () => {
++    server.close(() => process.exit(0));
++    setTimeout(() => process.exit(1), 8000).unref();
++  });
+diff --git a/web/src/hooks.server.ts b/web/src/hooks.server.ts
+index 4da76ba..5f38e1b 100644
+--- a/web/src/hooks.server.ts
++++ b/web/src/hooks.server.ts
+@@ -103,5 +103,6 @@ const auth: Handle = async ({ event, resolve }) => {
+   // depend on the token checks and search-token fetch below: those can wait for
+   // the full timeout or fail with a 500, and clients only treat 503 as offline.
+-  if (url.pathname === HEALTH_PATH) {
++  const gated = process.env.TRAILSPOTR_GATE === "1";
++  if (url.pathname === HEALTH_PATH || url.pathname === "/api/v1/auth/setup") {
+     event.locals.pb = pb
+     return resolve(event)
+@@ -136,5 +137,5 @@ const auth: Handle = async ({ event, resolve }) => {
+       return backendUnavailable(url);
+     }
+-  } else if (event.request.headers.has("Authorization") && url.pathname.startsWith("/api")) {
++  } else if (!gated && event.request.headers.has("Authorization") && url.pathname.startsWith("/api")) {
+     const authHeader = event.request.headers.get("Authorization") as string;
+     const apiToken = authHeader.replace("Bearer ", "");
+@@ -167,5 +168,5 @@ const auth: Handle = async ({ event, resolve }) => {
+
+     }
+-  } else if (!signingIn) {
++  } else if (!signingIn && !(gated && url.pathname.startsWith("/api/v1/auth/"))) {
+     // Umbrel apps on other ports share this host. Leave Wanderer's cookies alone.
+     const cookies = event.request.headers.get('cookie') || '';
+@@ -176,6 +177,7 @@ const auth: Handle = async ({ event, resolve }) => {
+
+
+-  const secure = publicOrigin(event.url).startsWith("https:")
+-  let meiliCookie = tabRequest ? undefined : event.cookies.get('fieldbook_search');
++  const secure = publicOrigin(event.url).startsWith("https:") ||
++    event.request.headers.get("origin")?.startsWith("https:") === true
++  let meiliCookie = gated || tabRequest ? undefined : event.cookies.get('fieldbook_search');
+   let meilisearchToken: string | undefined = undefined;
+   const currentUserId = pb.authStore.record?.id || 'public';
+@@ -191,5 +193,5 @@ const auth: Handle = async ({ event, resolve }) => {
+
+   // None of the tab endpoints use the search client. Avoid issuing an unrelated search cookie.
+-  if (!tabRequest && !meilisearchToken) {
++  if (!gated && !tabRequest && !meilisearchToken) {
+     try {
+       const tokenResponse = await pb.send("/search/token", { method: "GET", fetch: backendFetch, requestKey: null, signal });
+@@ -242,4 +244,13 @@ const auth: Handle = async ({ event, resolve }) => {
+   }
+
++  // The browser can never grant itself access by changing the page hash.
++  // Only explicitly shared, read-only records use the separate link check.
++  if (gated && !pb.authStore.record && !url.pathname.startsWith("/api/v1/auth/")) {
++    const sharedRead = event.request.method === "GET" && !!url.searchParams.get("share") &&
++      /^\/(?:view|api\/v1\/(?:trail|files))\//.test(url.pathname);
++    if (url.pathname !== "/api/v1/garage" && !sharedRead) {
++      return Response.json({message:"Sign in required"},{status:401,headers:{"Cache-Control":"no-store"}});
++    }
++  }
+   let settings: Settings | undefined;
+   let actor: Actor | undefined;
+@@ -296,4 +307,10 @@ const auth: Handle = async ({ event, resolve }) => {
+   }
+
++  if (gated) {
++    response.headers.set("Cache-Control", "private, no-store");
++    // Never let an in-flight read recreate a session after logout.
++    if (!response.ok || !(signingIn || (event.request.method === "POST" &&
++      url.pathname.startsWith("/api/v1/user/")))) return response;
++  }
+   // A delayed guest response (e.g. another tab opening Home) must never
+   // send an expiry cookie that erases a concurrent successful login.
+@@ -303,5 +320,5 @@ const auth: Handle = async ({ event, resolve }) => {
+   const sessionOnly = !!pb.authStore.token && event.cookies.get("fieldbook_session") === "1";
+   const pbCookie = pb.authStore.exportToCookie({
+-    httpOnly: false, secure, sameSite: "Lax",
++    httpOnly: gated, secure, sameSite: "Lax",
+     ...(sessionOnly ? { expires: undefined } : {})
+   }, 'fieldbook_auth');
+diff --git a/web/src/lib/server/request_body.ts b/web/src/lib/server/request_body.ts
+index 6c64bf5..9ee93ac 100644
+--- a/web/src/lib/server/request_body.ts
++++ b/web/src/lib/server/request_body.ts
+@@ -96,5 +96,5 @@ async function requestLimit(url: URL, request: Request): Promise<{ limit: number
+     const path = url.pathname;
+     if (/^\/api\/v1\/activitypub\/user\/[^/]+\/inbox\/?$/.test(path)) return { limit: INBOX_BODY_LIMIT, upload: false };
+-    if (path === "/api/v1/auth/login") return { limit: LOGIN_BODY_LIMIT, upload: false };
++    if (path.startsWith("/api/v1/auth/") && !path.includes("/oauth")) return { limit: LOGIN_BODY_LIMIT, upload: false };
+     // Takes a raw GPX body as well as a multipart file.
+     if (request.method === "POST" && /^\/api\/v1\/trail\/convert\/?$/.test(path)) return { limit: await trackBodyLimit(), upload: true };
+diff --git a/web/src/lib/server/trailspotr.ts b/web/src/lib/server/trailspotr.ts
+new file mode 100644
+index 0000000..ba5530b
+--- /dev/null
++++ b/web/src/lib/server/trailspotr.ts
+@@ -0,0 +1,27 @@
++// PocketBase's password hash accepts at most 72 bytes. Count Unicode
++// characters for the minimum and reject overlong input before hashing.
++export function strongPassword(value: unknown, identity = ""): value is string {
++  if (
++    typeof value !== "string" ||
++    Array.from(value.trim()).length < 15 ||
++    new TextEncoder().encode(value).length > 72
++  )
++    return false;
++  const normalized = value
++    .normalize("NFKC")
++    .toLowerCase()
++    .replace(/[^\p{Letter}\p{Number}]/gu, "");
++  if (
++    !normalized ||
++    /^(?:password|passw0rd|qwerty|letmein|trailspotr|fieldbook|welcome|changeme|administrator|iloveyou|correcthorsebatterystaple|1234567890|abcdefghij)+\d*$/.test(
++      normalized,
++    )
++  )
++    return false;
++  if (/^(.{1,8})\1+$/u.test(normalized)) return false;
++  const login = identity
++    .split("@")[0]
++    .toLowerCase()
++    .replace(/[^\p{Letter}\p{Number}]/gu, "");
++  return !login || normalized.replace(/\d+$/, "") !== login.replace(/\d+$/, "");
++}
+diff --git a/web/src/routes/api/v1/auth/body_limit.test.ts b/web/src/routes/api/v1/auth/body_limit.test.ts
+index 53432b5..1b1caa1 100644
+--- a/web/src/routes/api/v1/auth/body_limit.test.ts
++++ b/web/src/routes/api/v1/auth/body_limit.test.ts
+@@ -12,5 +12,5 @@ function fixture(path: string, body: BodyInit, headers?: HeadersInit) {
+     const init: RequestInit & { duplex: "half" } = { method: "POST", body, headers, duplex: "half" };
+     const request = new Request("https://local.example" + path, init);
+-    const authWithPassword = vi.fn().mockResolvedValue({ token: "accepted" });
++    const authWithPassword = vi.fn().mockResolvedValue({ token: "accepted", record: { id:"driver", email:"private@example.com" } });
+     const send = vi.fn().mockResolvedValue(true);
+     const event = { request, url: new URL(request.url), fetch: vi.fn(), locals: { pb: { collection: () => ({ authWithPassword }), send } } } as unknown as RequestEvent;
+@@ -32,5 +32,8 @@ describe("anonymous body parsing", () => {
+     it("retains normal password authentication", async () => {
+         const { event, authWithPassword } = fixture("/api/v1/auth/login", JSON.stringify({ username: "alice", password: "password123" }));
+-        expect((await login(event)).status).toBe(200);
++        const response = await login(event);
++        expect(response.status).toBe(200);
++        expect(await response.json()).toEqual({ token: "accepted", record: { id: "driver" } });
++        expect(response.headers.get("Cache-Control")).toContain("no-store");
+         expect(authWithPassword).toHaveBeenCalledWith("alice", "password123");
+     });
+diff --git a/web/src/routes/api/v1/auth/confirm-reset/+server.ts b/web/src/routes/api/v1/auth/confirm-reset/+server.ts
+index fd99c6a..f87753d 100644
+--- a/web/src/routes/api/v1/auth/confirm-reset/+server.ts
++++ b/web/src/routes/api/v1/auth/confirm-reset/+server.ts
+@@ -1,2 +1,3 @@
++import { strongPassword } from "#lib/server/trailspotr.ts";
+ import { handleError } from "#lib/util/api_util.ts";
+ import type { RequestEvent } from "@sveltejs/kit";
+@@ -33,4 +34,5 @@ export async function POST(event: RequestEvent) {
+             passwordConfirm: z.string().min(8).max(72)
+         }).refine(d => d.password === d.passwordConfirm).parse(data)
++        if (!strongPassword(safeData.password)) return Response.json({message:"Choose a stronger password"},{status:400});
+         const r = await event.locals.pb.collection('users').confirmPasswordReset(safeData.token, safeData.password, safeData.passwordConfirm);
+         return Response.json(r);
+diff --git a/web/src/routes/api/v1/auth/login/+server.ts b/web/src/routes/api/v1/auth/login/+server.ts
+index 8501932..9769825 100644
+--- a/web/src/routes/api/v1/auth/login/+server.ts
++++ b/web/src/routes/api/v1/auth/login/+server.ts
+@@ -55,10 +55,10 @@ export async function POST(event: RequestEvent) {
+         if (safeData.remember === false) {
+             event.cookies.set("fieldbook_session", "1", {
+-                path: "/", httpOnly: true, sameSite: "lax", secure: event.url.protocol === "https:"
++                path: "/", httpOnly: true, sameSite: "lax", secure: event.url.protocol === "https:" || event.request.headers.get("origin")?.startsWith("https:") === true
+             });
+         } else if (safeData.remember === true) {
+-            event.cookies.delete("fieldbook_session", { path: "/", secure: event.url.protocol === "https:" });
++            event.cookies.delete("fieldbook_session", { path: "/", secure: event.url.protocol === "https:" || event.request.headers.get("origin")?.startsWith("https:") === true });
+         }
+-        return Response.json(r, { headers: { "Cache-Control": "private, no-store" } });
++        return Response.json({record: {id:r.record.id},token:r.token}, { headers: { "Cache-Control": "private, no-store" } });
+     } catch (e: any) {
+         return handleError(e);
+diff --git a/web/src/routes/api/v1/auth/setup/+server.ts b/web/src/routes/api/v1/auth/setup/+server.ts
+new file mode 100644
+index 0000000..3aef832
+--- /dev/null
++++ b/web/src/routes/api/v1/auth/setup/+server.ts
+@@ -0,0 +1,74 @@
++import { POCKETBASE_PROXY_SECRET } from "$app/env/private";
++import { PUBLIC_POCKETBASE_URL } from "$app/env/public";
++import { strongPassword } from "#lib/server/trailspotr.ts";
++import { z } from "zod";
++import type { RequestHandler } from "./$types";
++
++const input = z.discriminatedUnion("action", [
++  z
++    .object({
++      action: z.literal("verify"),
++      initial: z.string().min(1).max(256),
++    })
++    .strict(),
++  z
++    .object({
++      action: z.literal("finish"),
++      ticket: z.string().length(64),
++      email: z.string().email().max(254),
++      password: z.string(),
++      passwordConfirm: z.string(),
++    })
++    .strict(),
++]);
++
++const fail = (status: number) =>
++  Response.json(
++    { message: "Setup unavailable" },
++    { status, headers: { "Cache-Control": "no-store" } },
++  );
++async function setup(data: unknown) {
++  if (!POCKETBASE_PROXY_SECRET) return fail(503);
++  try {
++    const response = await fetch(
++      new URL("/trailspotr/setup", PUBLIC_POCKETBASE_URL),
++      {
++        method: "POST",
++        headers: {
++          "Content-Type": "application/json",
++          "X-Internal-Secret": POCKETBASE_PROXY_SECRET,
++        },
++        body: JSON.stringify(data),
++        redirect: "error",
++        signal: AbortSignal.timeout(15000),
++      },
++    );
++    if (!response.ok)
++      return fail(
++        [400, 403, 409].includes(response.status) ? response.status : 503,
++      );
++    return Response.json(await response.json(), {
++      headers: { "Cache-Control": "private, no-store" },
++    });
++  } catch {
++    return fail(503);
++  }
++}
++export const GET: RequestHandler = () => setup({ action: "status" });
++export const POST: RequestHandler = async ({ request }) => {
++  const parsed = input.safeParse(await request.json().catch(() => null));
++  if (!parsed.success) return fail(400);
++  const data = parsed.data;
++  if (data.action === "verify") return setup(data);
++  if (
++    data.password !== data.passwordConfirm ||
++    !strongPassword(data.password, data.email)
++  )
++    return fail(400);
++  return setup({
++    action: data.action,
++    ticket: data.ticket,
++    password: data.password,
++    email: data.email,
++  });
++};
+diff --git a/web/src/routes/api/v1/user/[id]/+server.ts b/web/src/routes/api/v1/user/[id]/+server.ts
+index 2b483e7..880cd65 100644
+--- a/web/src/routes/api/v1/user/[id]/+server.ts
++++ b/web/src/routes/api/v1/user/[id]/+server.ts
+@@ -1,2 +1,3 @@
++import { strongPassword } from "#lib/server/trailspotr.ts";
+ import { RecordIdSchema } from '#lib/models/api/base_schema.ts';
+ import { UserUpdateSchema } from '#lib/models/api/user_schema.ts';
+@@ -93,4 +94,10 @@ export async function POST(event: RequestEvent) {
+
+         const safeData = UserUpdateSchema.parse(data);
++        if (safeData.password !== undefined &&
++            (!safeData.oldPassword || safeData.password === safeData.oldPassword ||
++            !strongPassword(safeData.password, event.locals.pb.authStore.record?.email) ||
++            !strongPassword(safeData.password, event.locals.pb.authStore.record?.username))) {
++            return Response.json({message:"Choose a stronger password"},{status:400});
++        }
+         const { email: _email, ...updateData } = safeData;
+         const r = await event.locals.pb.collection('users').update<User>(safeParams.id, updateData)
+diff --git a/web/src/routes/view/[id]/+server.ts b/web/src/routes/view/[id]/+server.ts
+index 9d73f12..9f2693f 100644
+--- a/web/src/routes/view/[id]/+server.ts
++++ b/web/src/routes/view/[id]/+server.ts
+@@ -23,5 +23,5 @@ export const GET: RequestHandler = async ({ params, url, fetch }) => {
+   }
+   return new Response(
+-    `<!DOCTYPE html><meta name="viewport" content="width=device-width,initial-scale=1"><title>Fieldbook · Link unavailable</title><body style="background:#eff2f8;font:16px system-ui;color:#11192b"><main style="max-width:390px;margin:15vh auto;border-radius:20px;padding:28px;background:white"><b>Fieldbook</b><h1>Link unavailable</h1><p>This route is private or the link has been revoked. Ask the driver for a new link.</p><a href="/drive.html">Open planner</a></main></body>`,
++    `<!DOCTYPE html><meta name="viewport" content="width=device-width,initial-scale=1"><title>TrailSpotr · Link unavailable</title><body style="background:#eff2f8;font:16px system-ui;color:#11192b"><main style="max-width:390px;margin:15vh auto;border-radius:20px;padding:28px;background:white"><b>TrailSpotr</b><h1>Link unavailable</h1><p>This route is private or the link has been revoked. Ask the driver for a new link.</p><a href="/drive.html">Open planner</a></main></body>`,
+     {
+       status: 403,

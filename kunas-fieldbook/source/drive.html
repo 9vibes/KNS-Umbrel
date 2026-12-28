@@ -1,10 +1,10 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" class="locked">
   <meta charset="utf-8" /><meta
     name="viewport"
     content="width=device-width, initial-scale=1"
   />
-  <meta name="referrer" content="no-referrer" /><title>Fieldbook • 4×4</title>
+  <meta name="referrer" content="no-referrer" /><title>TrailSpotr • 4×4</title>
   <link rel="icon" href="/fieldbook.svg" />
   <link rel="apple-touch-icon" href="/fieldbook.png" />
   <meta name="theme-color" content="#ffffff" />
@@ -925,6 +925,37 @@
     .bottom .link {
       flex: none;
     }
+    html.locked body > :not(#login):not(script) {
+      display: none !important;
+    }
+    #auth #repeatPassword {
+      padding-left: 12px;
+    }
+    #auth #user[readonly] {
+      background: var(--sunken);
+      font-family: ui-monospace, monospace;
+    }
+    #auth .rules {
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.5;
+      margin: 8px 0 0;
+    }
+    #auth[data-view="setup"] #intro {
+      margin-bottom: 18px;
+    }
+    #login .entry {
+      align-items: safe center;
+    }
+    #login .entryWrap {
+      margin-block: auto;
+    }
+    #auth[data-view="setup"] #userRow svg:first-child {
+      display: none;
+    }
+    #auth[data-view="setup"] #userRow .person {
+      display: block;
+    }
     #tabNotice,
     #tabProfile {
       margin: 16px 0 0;
@@ -1355,7 +1386,7 @@
           stroke="var(--cut)"
           stroke-width="1.6"
         /></svg
-      >fieldbook
+      >TrailSpotr
       <h1 id="name">New trail</h1>
     </div>
     <nav aria-label="Workspace">
@@ -2546,7 +2577,7 @@
     <p>
       Street and topo maps request tiles from OpenStreetMap or OpenTopoMap. The
       provider can see your IP address and the area in view. Your GPX files and
-      trail names stay on Fieldbook.
+      trail names stay on TrailSpotr.
     </p>
     <button id="allow" class="primary wide">Use online maps</button
     ><button class="wide" id="decline">Keep local grid</button>
@@ -2874,9 +2905,9 @@
               type="password"
               autocomplete="new-password"
               required
-              minlength="8"
+              minlength="15"
               maxlength="72"
-              placeholder="8 to 72 characters"
+              placeholder="At least 15 characters"
           /></label>
           <label
             >Confirm new password<input
@@ -2884,7 +2915,7 @@
               type="password"
               autocomplete="new-password"
               required
-              minlength="8"
+              minlength="15"
               maxlength="72"
           /></label>
           <div class="settingActions">
@@ -3038,7 +3069,7 @@
         </div>
         <p class="prefHelp">
           The ZIP contains saved trail GPX files only. Drives, photos and
-          comments stay in Fieldbook. GPX files may contain precise locations
+          comments stay in TrailSpotr. GPX files may contain precise locations
           and timestamps.
         </p>
       </section>
@@ -3075,7 +3106,7 @@
         href="https://github.com/9vibes/KNS-Umbrel/tree/master/kunas-fieldbook"
         target="_blank"
         rel="noreferrer"
-        >Fieldbook source · Based on Wanderer</a
+        >TrailSpotr source · Based on Wanderer</a
       >
     </p>
   </dialog>
@@ -3126,8 +3157,8 @@
               <path
                 d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"
               />
-            </svg></button
-          ><button id="close" type="button">Explore as guest →</button>
+            </svg>
+          </button>
         </div>
         <div class="entryWrap">
           <div class="brand">
@@ -3151,7 +3182,7 @@
                 stroke="var(--cut)"
                 stroke-width="1.6"
               /></svg
-            >fieldbook
+            >TrailSpotr
           </div>
           <form id="auth" method="post" autocomplete="on">
             <h2 id="authTitle" tabindex="-1" autofocus>Sign In</h2>
@@ -3228,7 +3259,7 @@
               </div>
             </div>
             <div id="passwordRow">
-              <label for="password">Password</label>
+              <label for="password" id="passwordLabel">Password</label>
               <div class="withIcon">
                 <svg
                   class=""
@@ -3274,6 +3305,23 @@
                 </button>
               </div>
             </div>
+            <div id="repeatRow" hidden>
+              <label for="repeatPassword">Confirm new password</label>
+              <input
+                id="repeatPassword"
+                type="password"
+                autocomplete="new-password"
+                minlength="15"
+                maxlength="72"
+                enterkeyhint="go"
+                disabled
+                required
+              />
+              <p class="rules">
+                Use 15 or more characters. Avoid common phrases and passwords
+                you use elsewhere.
+              </p>
+            </div>
             <div class="row" id="loginOptions">
               <label
                 ><input type="checkbox" role="switch" id="remember" />Remember
@@ -3295,9 +3343,8 @@
                 <path d="m3 11 18-8-8 18-2-8Z" /></svg
               ><span id="authAction">Sign In</span>
             </button>
-            <p class="formTail">
-              <span id="question">Don't have an account?</span>
-              <button type="button" id="toggle">Register</button>
+            <p class="formTail" id="formTail" hidden>
+              <button type="button" id="toggle">Back to sign in</button>
             </p>
           </form>
         </div>
@@ -3306,6 +3353,14 @@
   </dialog>
   <script>
     "use strict";
+    function passwordIssue(password, confirmation) {
+      if (password !== confirmation) return "The new passwords don’t match.";
+      if (Array.from(password.trim()).length < 15)
+        return "Use at least 15 characters.";
+      if (new TextEncoder().encode(password).length > 72)
+        return "Use at most 72 bytes. Some characters take more than one byte.";
+      return "";
+    }
     const $ = (id) => document.getElementById(id),
       val = (id) => $(id).value.trim(),
       msg = (s, synced = false) => {
@@ -3669,14 +3724,25 @@
     $("signBackIn").onclick =
       $("profileSignIn").onclick =
       $("logout").onclick =
-        () => {
-          fieldbookSession.clear();
+        async () => {
           try {
-            for (const name of ["fieldbook_auth", "fieldbook_search"])
-              document.cookie = name + "=; Path=/; Max-Age=0; SameSite=Lax";
+            const signedOut = await fetch(api + "auth/logout", {
+              method: "POST",
+              credentials: "same-origin",
+              redirect: "error",
+              cache: "no-store",
+              headers: { "X-TrailSpotr-Request": "1" },
+            });
+            if (signedOut.status !== 204) throw Error();
           } catch {
-            // Browsers that deny cookies can deny deleting them too.
+            if (!fieldbookSession.active) {
+              alert(
+                "Couldn’t sign out. Reconnect to TrailSpotr and try again.",
+              );
+              return;
+            }
           }
+          fieldbookSession.clear();
           location.replace("/drive.html");
         };
     $("exitPhoto").onclick = () => $("picture").close();
@@ -3687,7 +3753,7 @@
     };
 
     async function request(path, method = "GET", body, key) {
-      const headers = {};
+      const headers = method === "GET" ? {} : { "X-TrailSpotr-Request": "1" };
       if (key) headers["Idempotency-Key"] = key;
       if (body && !(body instanceof FormData)) {
         headers["Content-Type"] = "application/json";
@@ -3723,7 +3789,7 @@
             !res.headers.get("content-type")?.includes("application/json")))
       )
         throw Object.assign(
-          Error("Reopen Fieldbook from Umbrel and sign in again."),
+          Error("Reopen TrailSpotr from Umbrel and sign in again."),
           { gateway: true },
         );
       if (key) {
@@ -5240,7 +5306,7 @@
           const a = document.createElement("a");
           a.id = "gpsLink";
           a.href = "https://" + location.host + "/drive.html#" + page;
-          a.textContent = "Open secure Fieldbook";
+          a.textContent = "Open secure TrailSpotr";
           $("notice").append(a);
         }
         return false;
@@ -5401,7 +5467,7 @@
       const day = started.toISOString().slice(0, 10);
       const title = (mode === "gps" ? "GPS drive " : "Trail ") + day;
       const xml =
-        '<gpx version="1.1" creator="Fieldbook" xmlns="http://www.topografix.com/GPX/1/1"><trk><name>' +
+        '<gpx version="1.1" creator="TrailSpotr" xmlns="http://www.topografix.com/GPX/1/1"><trk><name>' +
         title +
         "</name>" +
         segs
@@ -5429,7 +5495,7 @@
         "</trk></gpx>";
       const file = new File(
         [xml],
-        (targetId ? "ride" + targetId + "_" : "fieldbook-") +
+        (targetId ? "ride" + targetId + "_" : "trailspotr-") +
           Date.now() +
           ".gpx",
         {
@@ -5680,180 +5746,233 @@
         visible ? "Hide password" : "Show password",
       );
     }
-    let accountMode = "login";
+    let accountMode = "login",
+      setupTicket = "",
+      resetTicket = "",
+      assignedName = "";
     function accountForm(next) {
-      const reg = next === "register",
-        reset = next === "reset";
-      const previous = accountMode;
+      const start = next === "start",
+        setup = next === "setup",
+        reset = next === "reset",
+        change = next === "change",
+        login = next === "login";
       accountMode = next;
-      if (
-        $("login").open &&
-        ["#login", "#register", "#reset"].includes(location.hash)
-      )
-        history.replaceState(null, "", "#" + next);
       $("auth").dataset.view = next;
-      $("authTitle").textContent = reg
-        ? "Create Account"
-        : reset
-          ? "Reset Password"
-          : "Sign In";
-      $("authAction").textContent = reset
-        ? "Send reset link"
-        : $("authTitle").textContent;
-      $("intro").textContent = reg
-        ? "Register a new account."
-        : reset
-          ? "Enter your Fieldbook email. Your server must have email delivery set up."
-          : "Welcome back";
-      $("identity").textContent = reg ? "Username" : "Email or username";
-      $("user").placeholder = reg ? "traildriver" : "your@email.com";
-      $("user").inputMode = reg ? "text" : "email";
+      $("authTitle").textContent = {
+        login: "Sign In",
+        start: "Set up TrailSpotr",
+        setup: "Secure your account",
+        reset: "Reset password",
+        change: "Choose a new password",
+      }[next];
+      $("intro").textContent = {
+        login: "Welcome back",
+        start:
+          "Copy the default password from TrailSpotr’s settings in Umbrel. You’ll replace it in the next step.",
+        setup:
+          "We generated your username. Add your email and choose a private passphrase to finish setup.",
+        reset:
+          "Enter your TrailSpotr email. Your server must have email delivery set up.",
+        change: "Choose a passphrase you haven’t used elsewhere.",
+      }[next];
+      $("authAction").textContent = {
+        login: "Sign In",
+        start: "Continue",
+        setup: "Save password and sign in",
+        reset: "Send reset link",
+        change: "Save new password",
+      }[next];
+      $("userRow").hidden = $("user").disabled = !login && !setup;
+      $("user").readOnly = setup;
+      $("user").value = setup ? assignedName : login ? $("user").value : "";
+      $("identity").textContent = setup ? "Your username" : "Email or username";
+      $("mail").hidden = $("email").disabled = !setup && !reset;
+      $("email").required = setup || reset;
       $("email").enterKeyHint = reset ? "go" : "next";
-      if (
-        previous === "login" &&
-        val("user").includes("@") &&
-        next !== "login"
-      ) {
-        $("email").value = val("user");
-        $("user").value = "";
-      } else if (previous !== "login" && next === "login" && val("email"))
-        $("user").value = val("email");
-      $("userRow").hidden = $("user").disabled = reset;
-      $("mail").hidden = $("email").disabled = !reg && !reset;
-      $("email").required = reg || reset;
       $("passwordRow").hidden = $("password").disabled = reset;
-      if (previous !== next) $("password").value = "";
-      $("password").autocomplete = reg ? "new-password" : "current-password";
-      $("password").placeholder = reg ? "At least 8 characters" : "••••••••";
-      showPassword(false);
-      $("loginOptions").hidden = reg || reset;
-      $("question").textContent = reg
-        ? "Already have an account?"
-        : reset
-          ? "Remember your password?"
-          : "Don't have an account?";
-      $("toggle").textContent = reg || reset ? "Sign In" : "Register";
+      $("password").value = $("repeatPassword").value = "";
+      $("password").autocomplete =
+        setup || change ? "new-password" : "current-password";
+      $("password").enterKeyHint = setup || change ? "next" : "go";
+      $("password").minLength = setup || change ? 15 : 8;
+      $("password").placeholder =
+        setup || change ? "At least 15 characters" : "••••••••";
+      $("passwordLabel").textContent = start
+        ? "Default app password"
+        : setup || change
+          ? "New password"
+          : "Password";
+      $("repeatRow").hidden = $("repeatPassword").disabled = !setup && !change;
+      $("loginOptions").hidden = !login;
+      $("formTail").hidden = login || start;
+      $("toggle").textContent = setup ? "Start over" : "Back to sign in";
       $("error").textContent = "";
       $("error").classList.remove("sent");
+      showPassword(false);
       if ($("login").open) $("authTitle").focus({ preventScroll: true });
     }
     $("reveal").onclick = () => showPassword($("password").type === "password");
-    $("close").onclick = () => $("login").close();
+    $("login").oncancel = (e) => e.preventDefault();
     $("login").onclose = () => {
-      if (["#login", "#register", "#reset"].includes(location.hash))
-        history.replaceState(null, "", "#" + page);
+      if (!state.actor) {
+        $("login").showModal();
+        return;
+      }
       $("auth").reset();
+      setupTicket = resetTicket = assignedName = "";
       accountForm("login");
     };
-    $("login").oncancel = (e) => {
-      if ($("submit").disabled) e.preventDefault();
+    $("toggle").onclick = () => {
+      setupTicket = resetTicket = "";
+      $("user").value = $("email").value;
+      accountForm(accountMode === "setup" ? "start" : "login");
     };
-    $("toggle").onclick = () =>
-      accountForm(accountMode === "login" ? "register" : "login");
-    $("forgot").onclick = () => accountForm("reset");
-    function authProblem(err, signedIn, reg, reset) {
-      if (err.gateway) return err.message;
+    $("forgot").onclick = () => {
+      $("email").value = val("user").includes("@") ? val("user") : "";
+      accountForm("reset");
+    };
+    function authProblem(err, signedIn, mode) {
+      if (err.gateway || err.guidance) return err.message;
       if (err.sessionMissing)
-        return "Fieldbook couldn’t verify this session. Open Fieldbook in a new tab and sign in again.";
+        return "TrailSpotr couldn’t verify this session. Open a new tab and sign in again.";
       if (err.viewFailed)
-        return "You’re signed in. Your trails loaded, but the page couldn’t display them. Reload Fieldbook to refresh the app.";
+        return "You’re signed in. Reload to display your trails.";
+      if (err.status === 429)
+        return "Too many attempts. Wait a minute and try again.";
       if (signedIn)
-        return "Your password worked, but your trails couldn’t load. Reconnect to Umbrel and reload this page.";
+        return "Your password worked, but your trails couldn’t load. Reconnect and reload the page.";
       if (
         !navigator.onLine ||
         err.name === "TimeoutError" ||
         err.name === "AbortError" ||
         err instanceof TypeError
       )
-        return "Can’t reach Fieldbook. Check your connection to Umbrel and try again.";
-      if (err.status === 429)
-        return "Too many attempts. Wait a few minutes before trying again.";
+        return "Can’t reach TrailSpotr. Check your connection and try again.";
       if (err.status >= 500)
-        return "Fieldbook is temporarily unavailable. Try again in a moment.";
-      if (reset)
-        return "Couldn’t request a reset link. Check the email address and server mail settings.";
-      if (reg)
-        return "Couldn’t create an account. Check your details or try signing in.";
-      if ([400, 401].includes(err.status))
-        return "Check your Fieldbook username or email and password. Your Umbrel account is separate.";
-      return "Couldn’t complete sign-in. Open Fieldbook from Umbrel and try again.";
+        return "TrailSpotr is temporarily unavailable. Try again in a moment.";
+      if (mode === "start")
+        return "Check the default app password in Umbrel or reload if setup is complete.";
+      if (mode === "setup" && err.status === 403)
+        return "Setup expired. Start over with the default password from Umbrel.";
+      if (mode === "setup" && err.status === 409)
+        return "Couldn’t finish setup. Check your email address or reload if setup is complete.";
+      if (mode === "setup")
+        return "Choose a different, less predictable passphrase of at least 15 characters.";
+      if (mode === "change")
+        return "Choose a stronger password or request a new reset link.";
+      if (mode === "reset")
+        return "Couldn’t request a reset link. Check the address and server mail settings.";
+      return "Check your TrailSpotr username or email and password.";
     }
     $("auth").onsubmit = async (e) => {
       e.preventDefault();
       if ($("submit").disabled) return;
-      const reg = accountMode === "register",
-        reset = accountMode === "reset";
-      const username = val("user"),
+      const mode = accountMode,
         password = $("password").value,
+        passwordConfirm = $("repeatPassword").value,
         email = val("email");
+      let username = val("user"),
+        signedIn = false,
+        created = false;
       $("error").textContent = "";
       $("error").classList.remove("sent");
-      if (reg && !/^\w[\w.]{2,}$/.test(username)) {
-        $("error").textContent =
-          "Use at least 3 letters, numbers, dots or underscores. Start with a letter, number or underscore.";
-        $("user").focus();
-        return;
-      }
-      const controls = ["submit", "toggle", "forgot", "close", "remember"];
+      const controls = ["submit", "toggle", "forgot", "remember"];
       for (const id of controls) $(id).disabled = true;
       $("auth").setAttribute("aria-busy", "true");
-      let created = false,
-        signedIn = false;
-      const label = $("authAction").textContent;
-      $("authAction").textContent = reset
-        ? "Sending…"
-        : reg
-          ? "Creating account…"
-          : "Signing in…";
+      const buttonText = $("authAction").textContent;
+      $("authAction").textContent =
+        mode === "login"
+          ? "Signing in…"
+          : mode === "start"
+            ? "Verifying…"
+            : mode === "reset"
+              ? "Sending…"
+              : "Saving…";
       if ($("auth").contains(document.activeElement))
         document.activeElement.blur();
       try {
-        if (reset) {
+        if (mode === "reset") {
           await request("auth/reset", "POST", { email });
           $("error").classList.add("sent");
           $("error").textContent =
             "If this address is registered and email is configured, check your inbox for a reset link.";
           return;
         }
-        if (reg) {
-          await request("user", "PUT", {
-            username,
+        if (mode === "start") {
+          const check = await request("auth/setup", "POST", {
+            action: "verify",
+            initial: password.trim(),
+          });
+          if (!check?.username || !check.ticket) throw Error();
+          assignedName = check.username;
+          setupTicket = check.ticket;
+          accountForm("setup");
+          $("email").focus();
+          return;
+        }
+        if (mode === "change" || mode === "setup") {
+          const problem = passwordIssue(password, passwordConfirm);
+          if (problem) throw Object.assign(Error(problem), { guidance: true });
+          if (mode === "change") {
+            await request("auth/confirm-reset", "POST", {
+              token: resetTicket,
+              password,
+              passwordConfirm,
+            });
+            resetTicket = "";
+            accountForm("login");
+            $("intro").textContent =
+              "Password saved. Sign in with your new password.";
+            return;
+          }
+          const ready = await request("auth/setup", "POST", {
+            action: "finish",
+            ticket: setupTicket,
             email,
             password,
-            passwordConfirm: password,
+            passwordConfirm,
           });
           created = true;
+          setupTicket = "";
+          username = ready.username;
         }
+        fieldbookSession.clear();
         const identity = username.includes("@")
           ? { email: username }
           : { username };
-        fieldbookSession.clear();
         const result = await request("auth/login", "POST", {
           ...identity,
           password,
-          remember: !reg && $("remember").checked,
+          remember: mode === "login" && $("remember").checked,
         });
         const owner = result?.record?.id;
         if (!owner) throw Error("No account returned");
         signedIn = true;
-        $("password").value = "";
+        $("password").value = $("repeatPassword").value = "";
         $("authAction").textContent = "Loading trails…";
         await refresh("", false, false, owner, result.token);
+        document.documentElement.classList.remove("locked");
+        showPage("home");
         $("login").close();
       } catch (err) {
-        if (created) accountForm("login");
-        $("error").textContent =
-          (created && !signedIn ? "Account created. " : "") +
-          authProblem(err, signedIn, reg && !created, reset);
+        if (created) {
+          accountForm("login");
+          $("user").value = username;
+          $("intro").textContent =
+            "Your password was saved. Sign in to continue.";
+        }
+        $("error").textContent = authProblem(
+          err,
+          signedIn,
+          created ? "login" : mode,
+        );
         $("error").scrollIntoView({ block: "nearest" });
         return;
       } finally {
-        if (!created || accountMode === "register")
-          $("authAction").textContent = label;
+        if (accountMode === mode) $("authAction").textContent = buttonText;
         $("auth").removeAttribute("aria-busy");
         for (const id of controls) $(id).disabled = false;
       }
-      // Outbox availability is independent of a successful sign-in.
       await wrap(() => drain())();
     };
     // Store the original multipart fields, files and operation key together before sending.
@@ -6079,7 +6198,7 @@
             : err.name === "TimeoutError"
               ? "Upload timed out. Retry to check whether it saved."
               : err instanceof TypeError
-                ? "Couldn't reach Fieldbook. Check your connection and retry."
+                ? "Couldn't reach TrailSpotr. Check your connection and retry."
                 : err.message;
           const stalePoint =
             ["waypointEdit", "waypointDelete"].includes(job.fields.kind) &&
@@ -6293,35 +6412,58 @@
             logs: entry.expand?.summit_logs_via_trail || [],
             links: [],
           };
+          document.documentElement.classList.remove("locked");
           await choose(view);
           $("region").textContent = entry.name + " · View only";
         } catch {
-          $("name").textContent = $("region").textContent = "Route unavailable";
-          $("hint").textContent = "The link may have expired or been revoked.";
-          $("logs").textContent = "No accessible entries.";
-          msg("Ask the driver for a new link.");
+          document.documentElement.classList.add("locked");
+          location.replace("/drive.html#login");
+          return;
         }
         return;
       }
+      // Never invite a driver to type credentials on a public HTTP page.
+      if (
+        location.protocol === "http:" &&
+        !/^(?:localhost|\[::1\]|[a-z0-9.-]+\.local|(?:127|10)\.\d+\.\d+\.\d+|192\.168\.\d+\.\d+|172\.(?:1[6-9]|2\d|3[01])\.\d+\.\d+)$/.test(
+          location.hostname,
+        )
+      ) {
+        const secureURL = new URL(location.href);
+        secureURL.protocol = "https:";
+        location.replace(secureURL.href);
+        return;
+      }
       const initial = location.hash.slice(1);
+      if (initial.startsWith("change=")) {
+        resetTicket = initial.slice(7);
+        history.replaceState(null, "", "/drive.html#login");
+        $("login").showModal();
+        accountForm("change");
+        return;
+      }
       try {
         await refresh();
-      } finally {
-        showPage(
-          Object.prototype.hasOwnProperty.call(pages, initial)
-            ? initial
-            : "home",
-        );
-        if (
-          (!initial || ["login", "register", "reset"].includes(initial)) &&
-          !state.actor &&
-          !mode
-        ) {
-          history.replaceState(null, "", "#login");
+        if (!state.actor) {
+          const setup = await request("auth/setup");
+          if (typeof setup.pending !== "boolean") throw Error();
           $("login").showModal();
-          accountForm(initial || "login");
+          accountForm(
+            setup.pending ? "start" : initial === "reset" ? "reset" : "login",
+          );
+          return;
         }
+      } catch {
+        $("login").showModal();
+        accountForm("login");
+        $("error").textContent =
+          "Can’t load TrailSpotr. Reconnect and reload this page.";
+        return;
       }
+      document.documentElement.classList.remove("locked");
+      showPage(
+        Object.prototype.hasOwnProperty.call(pages, initial) ? initial : "home",
+      );
       await drain();
     })();
   </script>

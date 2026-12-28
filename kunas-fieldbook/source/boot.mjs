@@ -38,10 +38,14 @@ Object.assign(process.env, {
   HOST: "0.0.0.0",
   PORT: "3000",
   BODY_SIZE_LIMIT: "32M",
-  PUBLIC_DISABLE_SIGNUP: "false",
+  PUBLIC_DISABLE_SIGNUP: "true",
   PUBLIC_PRIVATE_INSTANCE: "false",
   HOME: "/tmp",
 });
+// Only the loopback database can verify the one-time installation secret.
+const installationPassword = process.env.TRAILSPOTR_SETUP_PASSWORD;
+delete process.env.TRAILSPOTR_SETUP_PASSWORD;
+if (!installationPassword || installationPassword.length < 24) throw Error("Missing Umbrel installation password");
 const services = [];
 let stopping = false;
 function stop(code) {
@@ -54,7 +58,10 @@ function stop(code) {
 for (const signal of ["SIGTERM", "SIGINT"]) process.on(signal, () => stop(0));
 async function launch(cmd, args, cwd, url) {
   if (stopping) return;
-  const child = spawn(cmd, args, { cwd, stdio: "ignore" });
+  const env = cmd === "/app/db/fieldbook-db"
+    ? { ...process.env, TRAILSPOTR_SETUP_PASSWORD: installationPassword }
+    : process.env;
+  const child = spawn(cmd, args, { cwd, env, stdio: "ignore" });
   services.push(child);
   child.once("error", () => stop(1));
   child.once("exit", (code) => {

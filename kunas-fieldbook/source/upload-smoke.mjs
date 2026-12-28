@@ -4,11 +4,12 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 
 const root = "http://127.0.0.1:28117/api/v1/";
-const username = "driver" + randomUUID().slice(0, 8);
+const initial=process.env.TRAILSPOTR_SETUP_PASSWORD;
+assert(initial && initial.length===64);
 const password = randomUUID();
 let cookie = "pb_auth=other_app; meilisearch_token=other_app";
 async function api(path, method = "GET", data, key) {
-  const headers = {};
+  const headers = method==="GET"?{}:{"X-TrailSpotr-Request":"1"};
   if (cookie) headers.Cookie = cookie;
   if (key) headers["Idempotency-Key"] = key;
   if (data && !(data instanceof FormData)) {
@@ -35,15 +36,33 @@ async function api(path, method = "GET", data, key) {
       .map((c) => c.split(";")[0])
       .join("; ");
     assert(cookie.includes("fieldbook_auth="));
+    assert(res.headers.getSetCookie().some(c=>c.startsWith("fieldbook_auth=")&&/; HttpOnly/i.test(c)));
   }
   return res.json();
 }
-await api("user", "PUT", {
-  username,
-  password,
-  passwordConfirm: password,
-  email: username + "@example.com",
-});
+const setup=(data)=>api("auth/setup","POST",data);
+assert.deepEqual(await api("auth/setup"),{pending:true});
+await assert.rejects(api("user","PUT",{}),/returned 403/);
+await assert.rejects(api("terrain?x=35&y=25"),/returned 401/);
+await assert.rejects(setup({action:"verify",initial:randomUUID()}),/returned 403/);
+const proof=await setup({action:"verify",initial});
+assert.match(proof.username,/^driver[a-z0-9]{10}$/);
+const {username,ticket}=proof;
+assert(!cookie.includes("fieldbook_auth="));
+assert.equal((await api("garage")).actor,null);
+const finish=(password,secret=ticket)=>setup({action:"finish",email:username+"@example.com",ticket:secret,password,passwordConfirm:password});
+for(const weak of ["short","password123456789","aaaaaaaaaaaaaaaa",initial]){
+ await assert.rejects(finish(weak),/returned 400/);
+}
+await assert.rejects(finish(password,"x".repeat(64)),/returned 403/);
+const completed=await Promise.allSettled([finish(password),finish(password)]);
+// Race the same completion twice in the actual smoke test.
+assert.equal(completed.filter(r=>r.status==="fulfilled").length,1);
+assert.deepEqual(await api("auth/setup"),{pending:false});
+await assert.rejects(setup({action:"verify",initial}),/returned 403/);
+await assert.rejects(finish(password),/returned 403/);
+await assert.rejects(api("auth/login","POST",{username,password:initial}),/returned 40[01]/);
+console.log("One-time setup, concurrent completion, registration and guest access checks passed");
 await api("auth/login", "POST", { username, password });
 cookie += "; pb_auth=other_session; meilisearch_token=other_session";
 const { actor } = await api("garage");
@@ -315,6 +334,7 @@ const newName = username + "x",
 const userPath = "user/" + accountId;
 await api("settings/" + settingsId, "POST", { unit: "imperial" });
 await api(userPath, "POST", { username: newName });
+await assert.rejects(api(userPath,"POST",{oldPassword:password,password:"password123456789",passwordConfirm:"password123456789"}),/returned 400/);
 await api(userPath + "/email", "POST", {
   email: nextMail,
   currentPassword: password,
@@ -385,6 +405,8 @@ console.log("Cookie-free sign-in, private GPX, terrain and session isolation pas
 // login. Verify the compressed page asks for matching, versioned assets.
 const { createHash } = await import("node:crypto");
 const page = await (await fetch(new URL("/drive.html", root))).text();
+assert(page.includes("TrailSpotr"));
+assert(!page.includes("Explore as guest"));
 const files = [...page.matchAll(/(?:src|href)="(\/[^"]+?\.(?:js|css)(?:\?[^"]*)?)"/g)];
 assert(files.some(([, path]) => path.startsWith("/ui/session.") && path.endsWith(".js")));
 assert(files.some(([, path]) => path.startsWith("/ui/journal.") && path.endsWith(".js")));
@@ -396,4 +418,4 @@ for (const [, path] of files) {
   const bytes = new Uint8Array(await asset.arrayBuffer());
   assert.equal(createHash("sha256").update(bytes).digest("hex").slice(0, 16), match[1]);
 }
-console.log("Verified", files.length, "versioned Fieldbook scripts and styles");
+console.log("Verified", files.length, "versioned TrailSpotr scripts and styles");

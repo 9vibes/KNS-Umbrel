@@ -48,9 +48,9 @@ function uploadProblem(status, body) {
   const data = body?.data || body?.detail;
   const code = data?.gpx?.code;
   if (status === 401)
-    return "Sign in again with the same Fieldbook account to resume uploads.";
+    return "Sign in again with the same TrailSpotr account to resume uploads.";
   if (status === 200 || status === 403)
-    return "Sign in to Umbrel and Fieldbook again, then retry.";
+    return "Sign in to Umbrel and TrailSpotr again, then retry.";
   if (status === 409)
     return "Upload conflict. Check your saved trails before trying again.";
   if (
@@ -64,7 +64,7 @@ function uploadProblem(status, body) {
     return (
       "Server unavailable (" +
       status +
-      "). Retry when Fieldbook is back online."
+      "). Retry when TrailSpotr is back online."
     );
   if (code === "validation_gpx_too_complex")
     return "This GPX is too complex. Split the track into smaller files.";

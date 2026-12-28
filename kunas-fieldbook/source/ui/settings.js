@@ -171,8 +171,8 @@ function setupSettings(openProfile) {
     } else {
       const password = $("newPassword").value,
         passwordConfirm = $("confirmPassword").value;
-      if (password !== passwordConfirm)
-        return error("The new passwords don’t match.");
+      const issue = passwordIssue(password, passwordConfirm);
+      if (issue) return error(issue);
       if (password === $("currentPassword").value)
         return error("Choose a different password.");
       body = {
@@ -204,7 +204,7 @@ function setupSettings(openProfile) {
               ? "Couldn’t save this username. Check availability and try again."
               : field === "email"
                 ? "Check the new address and your current password."
-                : "Couldn’t save the password. Check your current password and try again.",
+                : "Check your current password and choose a less predictable new passphrase.",
         );
     } finally {
       saving = form.inert = false;
