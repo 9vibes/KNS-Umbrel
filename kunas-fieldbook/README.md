@@ -63,6 +63,22 @@ Use **Choose files** to select several GPX files or a ZIP, then **Import**. Allo
 
 ![Importing and exporting GPX files from Trail data](trail-data.png)
 
+## Routing and offline guidance
+
+![Regional routing settings in TrailSpotr](routing.png)
+
+Use **Settings → Routing** to download regions and enable routing on this device. Use the sliders in **Plan → Draw trail** to open the same settings. Pick **Freehand**, **Road** or **Off-road** for each leg. Off-road favors mapped vehicle tracks. Check actual access, closures and conditions. A route never grants permission to drive a road. Undo removes one tap and its entire generated leg. In the saved trail editor, choose **Extend** to add a routed leg to the current segment.
+
+Use **Drive to start** for the selected direction of travel. **Get directions** checks the current single-segment track against the road network before offering a turn list and ETA. Multi-segment, long or poorly matched tracks retain original track guidance. Automatic rerouting is optional. A temporary dashed green line can lead back to the original trail. Rejoining the trail clears that overlay. The original GPX stays intact.
+
+Each signed-in account has its own downloads on Umbrel. The pinned [Valhalla engine](https://github.com/valhalla/valhalla/tree/3.9.3) builds one network from selected [Geofabrik extracts](https://download.geofabrik.de/) with data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), ODbL. The app serves routing requests through its existing authenticated API. Geofabrik sees your chosen region and server IP. Route calculations run inside TrailSpotr. Adding, updating and removing regions rebuilds the network. Keep free space for a second copy during a rebuild. Only one build runs at a time. The previous network remains available until the replacement is ready. Interrupted or cancelled downloads do not replace it.
+
+**Keep directions in this tab** retains up to six prepared routes in session storage when available. To use guidance away from Umbrel, open the trail, check that the turn list is ready, and keep this tab open with the screen awake. Signing out removes those directions. New routes and automatic rerouting require a connection to Umbrel. Regional routing data does not include offline background map tiles. **Local grid** works without a tile service.
+
+Download up to 12 regions per account within the combined limit of 3 GiB of source extracts. Combined builds include adjacent regions for cross-border routes. Size estimates include rebuild space. Large networks can take substantial time, RAM and additional disk space. Start with a single state. For the lowest impact on a busy Umbrel, run builds when the server is otherwise idle. Cancel a download or build in **Settings → Routing**. The install does not download any regions automatically.
+
+The routing service checks up to 99 km of a single continuous GPX track for matching turns. A route can miss a track or match a nearby road, especially in areas with incomplete mapping. Check your intended route, surface, gates and access restrictions. The route calculation has no live information about closures or road conditions. Custom maps and elevation providers remain separate. New plans and imported GPX files continue to work without Valhalla.
+
 ## Search on Map or Plan
 
 Tap the search bar or press **/** on a keyboard. Use arrow keys and Enter to select a result. Escape closes search. Type the name of a saved trail to open its details in Map, or enter coordinates in either format.
@@ -92,7 +108,7 @@ Coordinate conversion and saved trail matching happen locally. Only **Search pla
 - Use **Edit** in the header to open the trail in Plan. Collapse the panels with the arrow or close them with **×** to return to all saved trails.
 - **Details** opens the trail page. **Log & sharing** opens trail history, GPS recording, GPX export and link controls.
 - Use **⇄** before starting to swap the start and finish. **Navigate** follows your position and shows the direction of the saved line, approximate distance remaining and distance from the trail. Drag to look around or tap **Recenter** to follow again.
-- Navigation does not record a drive. It ends if you hide the page. The indicator uses the closest part of the track, so overlapping lines, crossings and poor GPS reception can affect progress. Gaps between segments are excluded. There are no road directions or automatic detours. Check conditions and access separately.
+- Navigation does not record a drive. It ends if you hide the page. The indicator uses the closest part of the track, so overlapping lines, crossings and poor GPS reception can affect progress. Gaps between segments are excluded. Enable optional routing to add matched directions and temporary detours. Check conditions and access separately.
 - Choose **Layers** and then **Local grid** to display tracks without online map requests. Street and topo providers receive your IP address and the viewed area when you enable online layers.
 
 ## Follow your direction of travel
@@ -149,7 +165,7 @@ To leave a note about the trail, write it under **Comments** and tap **Post**. P
 
 ## Plan a trail
 
-Open **Plan** and choose **Draw trail** or **Import GPX**. Use the search bar for exact coordinates or tap the crosshair for your current position. When drawing, tap two or more points, undo any mistakes and tap **Finish**. TrailSpotr connects points with straight lines. Review the surface, difficulty and access information before saving privately. You can browse saved trails on Map while an unfinished drawing stays in Plan.
+Open **Plan** and choose **Draw trail** or **Import GPX**. Use the search bar for exact coordinates or tap the crosshair for your current position. When drawing, tap two or more points, undo any mistakes and tap **Finish**. Freehand connects taps with straight lines. Road and Off-road can follow the mapped network in downloaded regions. Review the surface, difficulty and access information before saving privately. You can browse saved trails on Map while an unfinished drawing stays in Plan.
 
 ## Edit a saved trail
 
@@ -208,7 +224,7 @@ From this directory in a fresh checkout on Linux AMD64 with Git and Docker, run 
 
 ```sh
 sh source/prepare.sh
-docker build -t ghcr.io/9vibes/kunas-fieldbook:0.12.0 source/context
+docker build -t ghcr.io/9vibes/kunas-fieldbook:0.13.0 source/context
 bash source/smoke.sh
 ```
 

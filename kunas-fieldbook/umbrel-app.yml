@@ -3,7 +3,7 @@ id: kunas-fieldbook
 name: TrailSpotr
 tagline: Map, plan and record private off-road trails
 category: productivity
-version: "0.12.0"
+version: "0.13.0"
 port: 28117
 storage:
   dataRoot: data
@@ -28,8 +28,11 @@ description: >-
   and set a new passphrase of at least 15 characters before using the app.
   Existing Fieldbook accounts keep their credentials and saved trails.
   Use HTTPS trusted by your phone and allow location access. Keep the screen
-  awake and TrailSpotr visible during navigation or recording. Guidance follows
-  the saved track without turn instructions or road routing.
+  awake and TrailSpotr visible during navigation or recording. For optional
+  turns and estimated arrival times, choose Settings → Routing and download
+  a region. Valhalla runs inside TrailSpotr. Geofabrik sees the selected
+  region and your server IP. Start with a single region and allow extra
+  disk space and memory for building the network. Check access and terrain.
 
 
   Search your own trails and coordinates locally. Online place search sends
@@ -49,15 +52,17 @@ gallery:
   - https://raw.githubusercontent.com/9vibes/KNS-Umbrel/master/kunas-fieldbook/detail.png
   - https://raw.githubusercontent.com/9vibes/KNS-Umbrel/master/kunas-fieldbook/filters.png
   - https://raw.githubusercontent.com/9vibes/KNS-Umbrel/master/kunas-fieldbook/home.png
-  - https://raw.githubusercontent.com/9vibes/KNS-Umbrel/master/kunas-fieldbook/settings.png
+  - https://raw.githubusercontent.com/9vibes/KNS-Umbrel/master/kunas-fieldbook/routing.png
   - https://raw.githubusercontent.com/9vibes/KNS-Umbrel/master/kunas-fieldbook/trail-data.png
   - https://raw.githubusercontent.com/9vibes/KNS-Umbrel/master/kunas-fieldbook/setup.png
 releaseNotes: >-
-  Fieldbook is now TrailSpotr. Update in place to keep your accounts and trails.
-  Reload open tabs after updating. Browsing requires sign-in and public
-  registration is closed. New installations use a one-time setup with the
-  default app password shown in Umbrel and a generated username. Choose a
-  private password before opening your trails. Existing users sign in as usual.
+  Plan a leg in Freehand, Road or Off-road mode. Get directions for
+  matching trails and drive to the start. Optional rerouting preserves
+  the original GPX. Download regions under Settings → Routing. No separate
+  app, public port or routing subscription is required. For offline turns,
+  prepare directions and keep the tab open. A connection to Umbrel is
+  needed for new routes and rerouting. Background map images are separate.
+  Update in place to keep your account, trails and drives.
 dependencies: []
 path: ""
 defaultUsername: ""
