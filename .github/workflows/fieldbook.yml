@@ -25,6 +25,7 @@ jobs:
         run: |
           image=$(python3 kunas-fieldbook/release.py plan)
           echo "IMAGE=$image" >> "$GITHUB_ENV"
+          echo "version=${image##*:}" >> "$GITHUB_OUTPUT"
           echo "image=$image" >> "$GITHUB_OUTPUT"
       - name: Check offline trailhead locations
         working-directory: kunas-fieldbook/source
@@ -51,6 +52,9 @@ jobs:
           platforms: linux/amd64
           load: true
           tags: ${{ steps.plan.outputs.image }}
+          labels: |
+            org.opencontainers.image.version=${{ steps.plan.outputs.version }}
+            org.opencontainers.image.revision=${{ github.sha }}
           cache-from: type=gha,scope=fieldbook
           cache-to: type=gha,mode=min,scope=fieldbook
       - name: Check startup, GPX edits, terrain, photos, waypoints, retries and restart
