@@ -1,0 +1,3 @@
+0.15.2
+TrailSpotr now checks the built image before publishing an Umbrel update.
+Both startup and server containers use the same verified image.

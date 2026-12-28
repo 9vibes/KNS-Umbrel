@@ -2,8 +2,10 @@ name: TrailSpotr for Umbrel
 on:
   push:
     branches: [master]
-    paths: ['kunas-fieldbook/source/**', '.github/workflows/fieldbook.yml']
-  workflow_dispatch:
+    paths: ['kunas-fieldbook/source/**', 'kunas-fieldbook/release.py', 'kunas-fieldbook/next-release.txt', '.github/workflows/fieldbook.yml']
+concurrency:
+  group: trailspotr-release
+  cancel-in-progress: false
 permissions:
   contents: read
   packages: write
@@ -11,10 +13,19 @@ jobs:
   package:
     runs-on: ubuntu-latest
     timeout-minutes: 35
+    outputs:
+      digest: ${{ steps.push.outputs.digest }}
+      image: ${{ steps.plan.outputs.image }}
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+      - run: cd kunas-fieldbook && python3 -B -m unittest test_release
+      - id: plan
+        run: |
+          image=$(python3 kunas-fieldbook/release.py plan)
+          echo "IMAGE=$image" >> "$GITHUB_ENV"
+          echo "image=$image" >> "$GITHUB_OUTPUT"
       - name: Check offline trailhead locations
         working-directory: kunas-fieldbook/source
         run: node fieldbook-places/check.mjs
@@ -39,7 +50,7 @@ jobs:
           context: kunas-fieldbook/source/context
           platforms: linux/amd64
           load: true
-          tags: ghcr.io/9vibes/kunas-fieldbook:0.15.1
+          tags: ${{ steps.plan.outputs.image }}
           cache-from: type=gha,scope=fieldbook
           cache-to: type=gha,mode=min,scope=fieldbook
       - name: Check startup, GPX edits, terrain, photos, waypoints, retries and restart
@@ -49,4 +60,32 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      - run: docker push ghcr.io/9vibes/kunas-fieldbook:0.15.1
+      - id: push
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker push "$IMAGE" | tee "$RUNNER_TEMP/push.log"
+          digest=$(awk '/digest: sha256:/{print $3}' "$RUNNER_TEMP/push.log")
+          [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]
+          docker buildx imagetools inspect "$IMAGE" | grep -E "^Digest: +${digest}$"
+          echo "digest=$digest" >> "$GITHUB_OUTPUT"
+  publish:
+    needs: package
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Publish verified Umbrel manifest
+        env:
+          IMAGE: ${{ needs.package.outputs.image }}
+          DIGEST: ${{ needs.package.outputs.digest }}
+        run: |
+          set -eu
+          python3 kunas-fieldbook/release.py publish
+          git add -u -- kunas-fieldbook
+          git diff --cached --check
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m "Release TrailSpotr ${IMAGE##*:} for Umbrel"
+          git push origin HEAD:master
