@@ -82,7 +82,7 @@ The routing service checks up to 99 km of a single continuous GPX track for matc
 
 ## Search on Map or Plan
 
-Tap the search bar or press **/** on a keyboard. Use arrow keys and Enter to select a result. Escape closes search. Type the name of a saved trail to open its details in Map, or enter coordinates in either format.
+Tap the search bar or press **/** on a keyboard. The search bar hides and its shortcut turns off while you navigate a trail or drive to the trailhead. Choose **End navigation** to bring search back. Use arrow keys and Enter to select a result. Escape closes search. Type the name of a saved trail to open its details in Map, or enter coordinates in either format.
 
 | Format | Example |
 | --- | --- |
@@ -225,7 +225,7 @@ From this directory in a fresh checkout on Linux AMD64 with Git and Docker, run 
 
 ```sh
 sh source/prepare.sh
-docker build -t ghcr.io/9vibes/kunas-fieldbook:0.13.1 source/context
+docker build -t ghcr.io/9vibes/kunas-fieldbook:0.13.2 source/context
 bash source/smoke.sh
 ```
 

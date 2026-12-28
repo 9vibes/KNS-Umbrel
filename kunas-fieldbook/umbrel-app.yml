@@ -3,7 +3,7 @@ id: kunas-fieldbook
 name: TrailSpotr
 tagline: Map, plan and record private off-road trails
 category: productivity
-version: "0.13.1"
+version: "0.13.2"
 port: 28117
 storage:
   dataRoot: data
@@ -57,14 +57,10 @@ gallery:
   - https://raw.githubusercontent.com/9vibes/KNS-Umbrel/master/kunas-fieldbook/trail-data.png
   - https://raw.githubusercontent.com/9vibes/KNS-Umbrel/master/kunas-fieldbook/setup.png
 releaseNotes: >-
-  Open a trail or drive and use the Edit button on its cover. Only the
-  account that saved the trail or recorded the drive can edit it. On Map,
-  tap Details to reach the cover. Plan opens to drawing and GPX import.
-  Under Settings → Maps & units → Add tiles, paste a MapTiler style.json
-  link to use the matching raster map. Choose the saved layer in Map → Layers.
-  Keys stay in the current tab unless you choose to remember them.
-  Includes the optional Valhalla routing introduced in 0.13.0.
-  Update in place to keep your account, trails and drives.
+  The map search bar now hides when you start navigating a trail or
+  driving to the trailhead. Directions and map controls stay visible.
+  Search returns when navigation ends. This works on desktop and mobile,
+  including when you use directions saved for offline travel.
 dependencies: []
 path: ""
 defaultUsername: ""
