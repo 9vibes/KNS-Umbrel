@@ -1,6 +1,6 @@
 #!/bin/bash
 set -euo pipefail
-img=ghcr.io/9vibes/kunas-fieldbook:0.15.0
+img=ghcr.io/9vibes/kunas-fieldbook:0.15.1
 url=http://127.0.0.1:28117
 docker run --rm --user 0:0 --network none --read-only -v fieldbook-test:/data "$img" node /app/boot.mjs init
 export TRAILSPOTR_SETUP_PASSWORD=$(openssl rand -hex 32)
