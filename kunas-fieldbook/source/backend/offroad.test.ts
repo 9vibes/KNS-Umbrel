@@ -7,7 +7,7 @@ import { promoteDrive } from './drives';
 const actor = 'actor0000000001';
 const trail = 'drive0000000001';
 const base = { name: 'Test', author: actor, id: trail, gpx: 'original.gpx', description: 'Recorded GPS', offroad: { surface: 'Mud', difficulty: 3 } };
-const changed = { difficulty: 8, segment: 2, clearanceIn: 0, drivetrain: 'AWD', surface: 'Gravel', accessSource: 'Park', verifiedOn: '2024-02-29' };
+const changed = { difficulty: 8, segment: 2, clearanceIn: 0, drivetrain: '4x4 Lockers', surface: 'Gravel', accessSource: 'Park', verifiedOn: '2024-02-29' };
 
 function edit(input: Record<string, string>, record = base) {
     const data = new FormData();

@@ -65,7 +65,7 @@ func (s Specs) valid() bool {
 		return false
 	}
 	switch s.Drive {
-	case "", "2WD", "4WD", "AWD":
+	case "", "2WD", "4WD", "4x4 Lockers", "AWD":
 	default:
 		return false
 	}

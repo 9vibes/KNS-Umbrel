@@ -1687,7 +1687,10 @@
         </div>
         <div id="ratingCell">
           <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M4 20v-4m5 4v-8m5 8V8m5 12V4" stroke-width="3.2" />
+            <path d="M2 17a10 10 0 0 1 20 0" stroke-width="2.6" />
+            <path d="M5 17H3m4-5L5.5 10.5M12 10V8m5 4 1.5-1.5M19 17h2" />
+            <path id="difficultyNeedle" d="M12 17V11" stroke-width="2.2" />
+            <circle cx="12" cy="17" r="1.5" fill="currentColor" />
           </svg>
           <span>Difficulty<b id="statDifficulty">—</b></span>
         </div>
@@ -2427,15 +2430,70 @@
           <details id="turnPreview" hidden><summary>Turn list</summary><ol id="turnList"></ol></details>
         </div>
         <div class="mapNumbers">
-          <div><small>Distance</small><b id="trailLength"></b></div>
-          <div><small id="mapTimeLabel">Total time</small><b id="mapTime"></b><button class="timeSource" id="mapTimeSource" hidden></button></div>
-          <div><small>Difficulty</small><b id="trailGrade"></b></div>
-          <div><small>Ascent</small><b id="mapUp"></b></div>
-          <div><small>Descent</small><b id="mapDown"></b></div>
-          <div><small>High point</small><b id="mapHigh"></b></div>
-          <div><small>Surface</small><b id="trailSurface"></b></div>
-          <div><small>Drivetrain</small><b id="mapDrive"></b></div>
-          <div><small>Clearance</small><b id="mapClearance"></b></div>
+          <div>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="5" cy="6" r="3" />
+              <circle cx="19" cy="18" r="3" />
+              <path d="M8 6h9a3 3 0 0 1 0 6H7a3 3 0 0 0 0 6h9" />
+            </svg>
+            <span><small>Distance</small><b id="trailLength"></b></span>
+          </div>
+          <div>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="12" r="9.5" />
+              <path d="M12 6.5V12l4 2.5" />
+            </svg>
+            <span><small id="mapTimeLabel">Total time</small><b id="mapTime"></b><button class="timeSource" id="mapTimeSource" hidden></button></span>
+          </div>
+          <div>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M2 17a10 10 0 0 1 20 0" stroke-width="2.6" />
+              <path d="M5 17H3m4-5L5.5 10.5M12 10V8m5 4 1.5-1.5M19 17h2" />
+              <path id="mapDifficultyNeedle" d="M12 17V11" stroke-width="2.2" />
+              <circle cx="12" cy="17" r="1.5" fill="currentColor" />
+            </svg>
+            <span><small>Difficulty</small><b id="trailGrade"></b></span>
+          </div>
+          <div>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="m2 17 7-7 5 5 8-10m-8 0h8v8" />
+            </svg>
+            <span><small>Ascent</small><b id="mapUp"></b></span>
+          </div>
+          <div>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="m2 6 7 7 5-5 8 10m-8 0h8v-8" />
+            </svg>
+            <span><small>Descent</small><b id="mapDown"></b></span>
+          </div>
+          <div>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="m1 19 9-15 5 8 3-4 5 11ZM7 9l3 2 3-2" />
+            </svg>
+            <span><small>High point</small><b id="mapHigh"></b></span>
+          </div>
+          <div>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="m2 9 10-5 10 5-10 5ZM2 13l10 5 10-5M2 17l10 5 10-5" />
+            </svg>
+            <span><small>Surface</small><b id="trailSurface"></b></span>
+          </div>
+          <div>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="2" y="2.5" width="4" height="7" rx="1.3" />
+              <rect x="18" y="2.5" width="4" height="7" rx="1.3" />
+              <rect x="2" y="14.5" width="4" height="7" rx="1.3" />
+              <rect x="18" y="14.5" width="4" height="7" rx="1.3" />
+              <path d="M6 6h12M6 18h12M12 6v12" />
+            </svg>
+            <span><small>Drivetrain</small><b id="mapDrive"></b></span>
+          </div>
+          <div>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M3 4h18M3 20h18M12 7v10m-3-7 3-3 3 3m-6 4 3 3 3-3" />
+            </svg>
+            <span><small>Clearance</small><b id="mapClearance"></b></span>
+          </div>
         </div>
         <section id="mapAltitude">
           <div class="mapSub">
@@ -2487,11 +2545,6 @@
             <button id="mapManage" type="button">Log &amp; sharing</button>
           </div>
           <div id="mapLogs"></div>
-          <div class="mapSub">
-            <h3>Comments <span id="mapCommentCount"></span></h3>
-            <button id="mapComment" type="button">Add comment</button>
-          </div>
-          <div id="mapComments"></div>
         </div>
       </div>
       <div id="progressBox" hidden>
@@ -2706,7 +2759,8 @@
           <label
             >Drivetrain<select id="drive">
               <option>Unknown</option>
-              <option>4WD</option>
+              <option value="4WD">4x4</option>
+              <option>4x4 Lockers</option>
               <option>AWD</option>
               <option>2WD</option>
             </select></label
@@ -5135,6 +5189,7 @@
       $("notice").textContent = "";
       overview(surface === "browse" && !skipPrompt);
       $("sheet").className = "float bottom mapGlass";
+      $("sheet").classList.toggle("planPanel", surface === "plan");
       mapTools.syncLayer(pref);
       appSettings.sources.sync();
       for (const id of [

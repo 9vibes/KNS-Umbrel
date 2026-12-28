@@ -31,7 +31,7 @@ function trailDetails(r) {
     const grade = line.match(
       /^Difficulty (?:(10|[1-9])\/10|unknown) • Clearance (unknown|(?:\d+(?:\.\d+)?|\.\d+) in)$/,
     );
-    const drive = line.match(/^Drivetrain:\s*(Unknown|4WD|AWD|2WD|4x4|4x2)$/i);
+    const drive = line.match(/^Drivetrain:\s*(Unknown|4WD|AWD|2WD|4x4 Lockers|4x4|4x2)$/i);
     const access = line.match(/^Access: (.*) • (date unknown|\d{4}-\d{2}-\d{2})$/);
     if (road) {
       offroad.segment = Number(road[1]);
@@ -40,7 +40,9 @@ function trailDetails(r) {
       offroad.difficulty = Number(grade[1]) || null;
       offroad.clearanceIn = grade[2] === "unknown" ? null : parseFloat(grade[2]);
     } else if (drive) {
-      offroad.drivetrain = /^unknown$/i.test(drive[1]) ? null : drive[1].toUpperCase();
+      const key = drive[1].toUpperCase();
+      offroad.drivetrain = key === "UNKNOWN" ? null :
+        ({ "4X4": "4WD", "4X2": "2WD", "4X4 LOCKERS": "4x4 Lockers" }[key] || key);
     } else if (access) {
       offroad.accessSource = access[1] === "unverified" ? null : access[1];
       offroad.verifiedOn = access[2] === "date unknown" ? null : access[2];
@@ -79,6 +81,21 @@ function selectSpec(id, value) {
   }
 }
 
+// Keep 4WD on the wire for pre-existing trails and queued uploads.
+function drivetrainLabel(value) {
+  return value === "4WD" ? "4x4" : value;
+}
+
+// Some migrated GPX records still contain complete generated spec blocks.
+// Hide only those blocks in the card; preserve the original on unrelated edits.
+function trailDescription(r) {
+  const { notes } = trailDetails(r);
+  return notes.replace(
+    /^Segment [1-9]\d* • (?:Sand|Rock|Mud|Gravel|Mixed|Unknown)\nDifficulty (?:(?:10|[1-9])\/10|unknown)(?: • Clearance (?:unknown|[\d.]+ in))?\nDrivetrain: (?:Unknown|4WD|AWD|2WD|4x4 Lockers|4x4|4x2)\nAccess: .* • (?:date unknown|\d{4}-\d{2}-\d{2})(?:\n|$)/gm,
+    "",
+  ).trim();
+}
+
 function trailConditions(r) {
   const { source, notes, offroad: s } = trailDetails(r);
   return [
@@ -86,7 +103,7 @@ function trailConditions(r) {
     [s.segment && `Segment ${s.segment}`, s.surface].filter(Boolean).join(" • "),
     [s.difficulty && `Difficulty ${s.difficulty}/10`,
       s.clearanceIn != null && `Clearance ${s.clearanceIn} in`].filter(Boolean).join(" • "),
-    s.drivetrain && `Drivetrain: ${s.drivetrain}`,
+    s.drivetrain && `Drivetrain: ${drivetrainLabel(s.drivetrain)}`,
     `Access: ${s.accessSource || "unverified"} • ${s.verifiedOn || "date unknown"}`,
     notes,
   ].filter(Boolean).join("\n");
@@ -667,20 +684,23 @@ function setupTrailPage() {
       : r.offroad || "difficulty" in spec ? "" : r.difficulty;
     const rating = {
       easy: "Easy",
-      moderate: "Moderate",
-      difficult: "Difficult",
+      moderate: "Intermediate",
+      difficult: "Hard",
     }[grade];
-    const drive = drivetrain || "—";
+    const drive = drivetrainLabel(drivetrain) || "—";
+    const angle = score ? (score - 5.5) * 16 :
+      ({ easy: -54, moderate: 0, difficult: 54 }[grade] ?? null);
     return {
       label,
       grade: rating ? grade : "",
+      angle,
       rating,
       difficulty: score ? score + "/10" : rating || "—",
       drive,
     };
   }
   function trailFacts(r) {
-    const { label, grade, rating, difficulty, drive } = trailSummary(r);
+    const { label, grade, angle, rating, difficulty, drive } = trailSummary(r);
     const place = $("trailLocation");
     place.textContent = label;
     place.parentElement.hidden = !label;
@@ -688,6 +708,7 @@ function setupTrailPage() {
       ? "Approximate trailhead location · GeoNames (CC BY 4.0)"
       : "Trailhead location";
     $("ratingCell").dataset.level = grade;
+    $("difficultyNeedle").setAttribute("transform", `rotate(${angle ?? 0} 12 17)`);
     $("ratingCell").title = rating || "No difficulty rating";
     text("statDifficulty", difficulty);
     text("statDrivetrain", drive);
@@ -768,7 +789,7 @@ function setupTrailPage() {
       $("trailManage").hidden =
         !editable;
     if (recordedDrive(r)) driveButton(r);
-    text("detailHeading", recordedDrive(r) ? "Drive details" : "Trail details");
+    text("detailHeading", recordedDrive(r) ? "Drive details" : "Trail description");
     $("exportTrack").hidden = !r.gpx;
     if (r.gpx) {
       $("exportTrack").href = media("trails", r, r.gpx);
@@ -802,7 +823,8 @@ function setupTrailPage() {
     } else fieldbookSession.image(coverImg);
     text(
       "trailNotes",
-      trailConditions(r) || "No trail conditions recorded.",
+      recordedDrive(r) ? trailConditions(r) || "No trail conditions recorded."
+        : trailDescription(r) || "No description yet.",
     );
     renderComments(r, $("commentList"), $("commentCount"));
     if (pins) renderPoints();

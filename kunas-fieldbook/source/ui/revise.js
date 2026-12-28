@@ -110,7 +110,7 @@ function setupPlanEdit() {
     <label>Verified on<input id="editVerified" type="date"/></label>
    </div>
    <label>Access source<input id="editAccess" maxlength="120" placeholder="Unverified"/></label>
-   <label>Trail notes<textarea id="editNotes" rows="2" placeholder="Conditions and access"></textarea></label>
+   <label><span id="editNotesLabel">Trail description</span><textarea id="editNotes" rows="4" placeholder="Describe the route, landmarks, and what to expect."></textarea></label>
    <button id="saveOriginal" class="link">Download current GPX</button>
  </div>
  <div id="pinsTab" hidden>
@@ -210,7 +210,9 @@ function setupPlanEdit() {
       $("editVerified").value = spec.verifiedOn ?? "";
       selectSpec("editDrive", spec.drivetrain);
       selectSpec("editSurface", spec.surface);
-      $("editNotes").value = notes;
+      const isDrive = recordedDrive(r);
+      text("editNotesLabel", isDrive ? "Drive notes" : "Trail description");
+      $("editNotes").value = isDrive ? notes : trailDescription(r);
       const orig = JSON.stringify(values());
       ctx = {
         actor,

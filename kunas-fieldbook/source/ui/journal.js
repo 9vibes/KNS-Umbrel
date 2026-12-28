@@ -24,10 +24,10 @@ function journalFilters(id, render) {
       <option value="">All sources</option><option value="import">Imported GPX</option><option value="drawn">Drawn route</option><option value="recorded">From drive</option>
     </select></label>
     <label>Difficulty<select name="level">
-      <option value="">All levels</option><option value="easy">Easy · 1–3</option><option value="middle">Moderate · 4–6</option><option value="hard">Difficult · 7–10</option><option value="unknown">Unrated</option>
+      <option value="">All levels</option><option value="easy">Easy · 1–3</option><option value="middle">Intermediate · 4–6</option><option value="hard">Hard · 7–10</option><option value="unknown">Unrated</option>
     </select></label>
     <label>Drivetrain<select name="drivetrain">
-      <option value="">All drivetrains</option><option>4WD</option><option>AWD</option><option>2WD</option><option>Unknown</option>
+      <option value="">All drivetrains</option><option value="4WD">4x4</option><option>4x4 Lockers</option><option>AWD</option><option>2WD</option><option>Unknown</option>
     </select></label>
     <label>Max clearance required (in)<input name="clearance" type="number" min="0" step="any" placeholder="Any"></label>
     <fieldset><legend>Surface</legend><div class="terrainChoices">${terrain.map((v) => '<label><input type="checkbox" name="terrain" value="' + v + '"><span>' + v + "</span></label>").join("")}</div></fieldset>
@@ -103,7 +103,7 @@ function journalFilters(id, render) {
         return false;
       const { difficulty: grade, surface: road, clearanceIn } = offroad;
       const drive = (offroad.drivetrain || "").toUpperCase()
-        .replace(/^4X4$/, "4WD").replace(/^4X2$/, "2WD") || "Unknown";
+        .replace(/^4X4 LOCKERS$/, "4x4 Lockers").replace(/^4X4$/, "4WD").replace(/^4X2$/, "2WD") || "Unknown";
       if (drivetrain && drivetrain !== drive) return false;
       if (clearance && (clearanceIn == null || clearanceIn > Number(clearance))) return false;
       if (

@@ -29,7 +29,7 @@ index 11401ea..2053151 100644
 +export const OffroadSchema = z.strictObject({
 +    difficulty: z.number().int().min(1).max(10).nullish(),
 +    clearanceIn: z.number().nonnegative().nullish(),
-+    drivetrain: z.enum(["2WD", "4WD", "AWD"]).nullish(),
++    drivetrain: z.enum(["2WD", "4WD", "4x4 Lockers", "AWD"]).nullish(),
 +    surface: z.enum(["Sand", "Rock", "Mud", "Gravel", "Mixed"]).nullish(),
 +    segment: z.number().int().positive().nullish(),
 +    accessSource: z.string().trim().max(120).nullish(),
@@ -66,7 +66,7 @@ index 74408d3..7ad5b94 100644
 +    offroad?: {
 +        difficulty?: number | null;
 +        clearanceIn?: number | null;
-+        drivetrain?: "2WD" | "4WD" | "AWD" | null;
++        drivetrain?: "2WD" | "4WD" | "4x4 Lockers" | "AWD" | null;
 +        surface?: "Sand" | "Rock" | "Mud" | "Gravel" | "Mixed" | null;
 +        segment?: number | null;
 +        accessSource?: string | null;

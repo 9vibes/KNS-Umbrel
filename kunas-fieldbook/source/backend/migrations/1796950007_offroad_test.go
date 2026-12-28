@@ -74,6 +74,7 @@ func TestOffroadPersistence(t *testing.T) {
 	old.Set("difficulty", "easy")
 	must(app.Save(old))
 	must(app.RunInTransaction(addOffroad))
+	must(app.RunInTransaction(addLockers))
 	offroad.Bind(app)
 	router, err := apis.NewRouter(app)
 	must(err)
@@ -123,10 +124,10 @@ func TestOffroadPersistence(t *testing.T) {
 	form := multipart.NewWriter(&buf)
 	must(form.WriteField("author", actor.Id))
 	must(form.WriteField("description", recorded))
-	must(form.WriteField("offroad", `{"difficulty":3,"surface":"Mud"}`))
+	must(form.WriteField("offroad", `{"difficulty":3,"surface":"Mud","drivetrain":"4x4 Lockers"}`))
 	must(form.Close())
 	got = send("POST", "", token, buf.String(), form.FormDataContentType(), 200)
-	if got["offroad"].(map[string]any)["difficulty"] != 3.0 {
+	if got["offroad"].(map[string]any)["difficulty"] != 3.0 || got["offroad"].(map[string]any)["drivetrain"] != "4x4 Lockers" {
 		t.Fatal(got)
 	}
 	got = send("PATCH", "/"+got["id"].(string), token, `{"offroad":{}}`, j, 200)
@@ -138,6 +139,7 @@ func TestOffroadPersistence(t *testing.T) {
 	if len(got["offroad"].(map[string]any)) != 0 {
 		t.Fatal(got)
 	}
+	must(app.RunInTransaction(removeLockers))
 	must(app.RunInTransaction(removeOffroad))
 	row, err := app.FindRecordById("trails", old.Id)
 	must(err)

@@ -40,7 +40,7 @@ function setupMapTrail() {
     list.replaceChildren();
     $("mapPins").replaceChildren();
     text("mapNotes", "");
-    for (const id of ["mapLogs", "mapFacts", "mapComments", "mapGraph"])
+    for (const id of ["mapLogs", "mapFacts", "mapGraph"])
       $(id).replaceChildren();
   }
   // Respect the actual visible area on a phone, in landscape and with a folded panel.
@@ -311,7 +311,6 @@ function setupMapTrail() {
     text("mapDrive", facts.drive === "—" ? "Unknown" : facts.drive);
     text("mapClearance", spec.clearanceIn == null ? "Unknown" : `${spec.clearanceIn} in`);
     text("mapNotes", notes.trim());
-    trailView.renderComments(r, $("mapComments"), $("mapCommentCount"));
     const logs = $("mapLogs");
     logs.replaceChildren();
     text("mapLogTitle", meta.recorded ? "GPS recording" : "Trail log");
@@ -369,12 +368,6 @@ function setupMapTrail() {
     recordedDrive(target.r)
       ? trailView.open(target.r, "atlasNav")
       : reviewTrail(target.r, "atlasNav");
-  $("mapComment").onclick = async () => {
-    const r = target.r;
-    await trailView.open(r, "atlasNav");
-    if (surface === "trailPage" && $("trailName").textContent === r.name)
-      $("commentText").focus();
-  };
   function image(url, alt) {
     const img = new Image();
     img.alt = alt;
@@ -504,6 +497,9 @@ function setupMapTrail() {
     const height = trailView.height;
     text("trailLength", course.total ? measure(course.total / 1000) : "—");
     text("trailGrade", facts.difficulty);
+    const needle = $("mapDifficultyNeedle");
+    needle.ownerSVGElement.dataset.level = facts.grade;
+    needle.setAttribute("transform", `rotate(${facts.angle ?? 0} 12 17)`);
     $("trailGrade").title = facts.rating || "No difficulty rating";
     routing.showTime(
       "mapTime",

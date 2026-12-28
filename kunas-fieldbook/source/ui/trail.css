@@ -193,14 +193,20 @@
   color: var(--label);
   flex: none;
 }
+#ratingCell:not([data-level]), #ratingCell[data-level=""] {
+  --needle-opacity: 0;
+}
+#difficultyNeedle {
+  opacity: var(--needle-opacity, 1);
+}
 #trailSummary [data-level="easy"] svg {
-  color: #16a578;
+  color: #20ad55;
 }
 #trailSummary [data-level="moderate"] svg {
-  color: #de9123;
+  color: #f2c500;
 }
 #trailSummary [data-level="difficult"] svg {
-  color: #e25b4f;
+  color: #e63d3d;
 }
 @media (max-width: 1120px) {
   #trailSummary {

@@ -130,6 +130,43 @@
   gap: 14px 4px;
   text-align: center;
   padding: 0 0 2px;
+  container-type: inline-size;
+}
+#sheet.peek .mapNumbers > div {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(3px, 1.3cqi, 7px);
+  padding-inline: 2px;
+}
+#sheet.peek .mapNumbers > div > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+#sheet.peek .mapNumbers svg {
+  flex: none;
+  width: clamp(14px, 5.4cqi, 22px);
+  height: auto;
+  color: var(--muted);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+#sheet.peek .mapNumbers svg[data-level="easy"] { color: #20ad55; }
+#sheet.peek .mapNumbers svg[data-level="moderate"] { color: #f2c500; }
+#sheet.peek .mapNumbers svg[data-level="difficult"] { color: #e63d3d; }
+#sheet.peek .mapNumbers svg[data-level=""] #mapDifficultyNeedle { display: none; }
+@container (max-width: 320px) {
+  #sheet.peek .mapNumbers > div {
+    display: grid;
+    grid-template-columns: auto auto;
+    align-content: center;
+    row-gap: 0;
+  }
+  #sheet.peek .mapNumbers > div > span { display: contents; }
+  #sheet.peek .mapNumbers :is(b, .timeSource) { grid-column: 1 / -1; }
 }
 #sheet.peek .mapNumbers > div:not(:nth-child(3n + 1)) {
   border-left: 1px solid var(--edge);
@@ -735,13 +772,6 @@
 #sheet.peek #mapJournal article b {
   font-size: 13px;
   color: var(--ink);
-}
-#sheet.peek #mapComments article small {
-  font-size: 11px;
-  font-weight: 500;
-  letter-spacing: 0;
-  text-transform: none;
-  margin: 0;
 }
 #mapJournal article p {
   white-space: pre-wrap;

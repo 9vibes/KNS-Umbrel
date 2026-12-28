@@ -720,6 +720,26 @@
     transform: none;
   }
 }
+@media (min-width: 921px) {
+  #atlas:has(#sheet.planPanel:not([hidden])) {
+    --plan-width: min(385px, 45%);
+  }
+  #atlas #sheet.planPanel {
+    top: var(--inset);
+    bottom: auto;
+    left: var(--inset);
+    width: var(--plan-width);
+    max-height: calc(100% - var(--inset) - 28px);
+  }
+  #atlas:has(#sheet.planPanel:not([hidden])) #mapSearch {
+    left: calc(var(--inset) + var(--plan-width) + 16px);
+    right: calc(var(--inset) + var(--rail) + 16px);
+    width: auto;
+    max-width: 440px;
+    margin-inline: auto;
+    transform: none;
+  }
+}
 @media (prefers-reduced-transparency: reduce) {
   #atlas .mapGlass {
     background: var(--surface);
