@@ -31,15 +31,17 @@ Coordinate conversion and saved trail matching happen locally. Only **Search pla
 
 ## Browse and follow a trail
 
-**Map** shows every trail saved in your account with a readable GPX. **Fit trails** frames them together. Tap a line or starting point to open the trail panel. It appears on the left on wide screens and opens at the bottom on narrow phones. Use **Trails** to choose by name when lines overlap.
+**Map** shows every trail saved in your account with a readable GPX. **Fit trails** frames them together. Open **View on map** from a trail or tap its line or starting point on Map. Use **Trails** to choose by name when lines overlap. Desktop screens show trail details on the left and segments and waypoint photos on the right. On phones, scroll through one panel with **Navigate** always in reach.
 
-![Map with cover, trail statistics, segment profiles and waypoints](map-trail.png)
+![Expanded trail map with separate trail information and waypoint panels](map-trail.png)
 
 - The header shows the selected trail and its location. Fieldbook uses the saved cover, then the first waypoint photo if available, then a mountain illustration.
-- Scroll the panel to see total distance, time, difficulty, ascent, descent, high point, drivetrain and clearance, segments, waypoints and notes. A dash means there is no recorded value. Estimated elevations are labeled.
-- Tap a segment to highlight it and zoom to its bounds. Each row shows distance and, when available, elevation change and a small profile. **Show all** restores the full trail. Navigation still follows the whole course.
-- Choose a waypoint to open its photo or edit its details. Use **Edit** in the header to open the trail in Plan. Collapse the panel with the arrow or close it with **×** to return to all saved trails.
-- **Details** opens the trail page. Choose **Drive log & sharing** for drive history, GPX export and link controls.
+- Scroll for distance, total time, difficulty, ascent, descent, high point, surface, drivetrain and clearance. A dash means there is no recorded value. Estimated elevations are labeled.
+- Move across the elevation chart or use the arrow keys to follow the route on the map. The dot shows the position along the trail. The trail details include start and finish coordinates, access information, notes, drive logs and comments.
+- Tap a segment to highlight it, zoom to its bounds and explore its elevation. **Show all** restores the full trail. Navigation still follows the whole course.
+- Tap **Add** to place a waypoint at the current chart position or hold the map at the desired location. Open a waypoint photo to see it full size or edit its details. Waypoint distances follow the chosen direction of travel.
+- Use **Edit** in the header to open the trail in Plan. Collapse the panels with the arrow or close them with **×** to return to all saved trails.
+- **Details** opens the trail page. **Log & sharing** opens drive history, GPX export and link controls.
 - Use **⇄** before starting to swap the start and finish. **Navigate** follows your position and shows the direction of the saved line, approximate distance remaining and distance from the trail. Drag to look around or tap **Recenter** to follow again.
 - Navigation does not record a drive. It ends if you hide the page. The indicator uses the closest part of the track, so overlapping lines, crossings and poor GPS reception can affect progress. Gaps between segments are excluded. There are no road directions or automatic detours. Check conditions and access separately.
 - Use **Layers** at the top right to select **Local grid** to display tracks without online map requests. Street and topo providers receive your IP address and the viewed area when you enable online layers.
@@ -154,7 +156,7 @@ From this directory in a fresh checkout on Linux AMD64 with Git and Docker, run 
 
 ```sh
 sh source/prepare.sh
-docker build -t ghcr.io/9vibes/kunas-fieldbook:0.9.3 source/context
+docker build -t ghcr.io/9vibes/kunas-fieldbook:0.9.4 source/context
 bash source/smoke.sh
 ```
 

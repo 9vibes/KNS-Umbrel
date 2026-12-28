@@ -3,7 +3,7 @@ id: kunas-fieldbook
 name: Fieldbook
 tagline: Map, plan and record private off-road trails
 category: productivity
-version: "0.9.3"
+version: "0.9.4"
 port: 28117
 storage:
   dataRoot: data
@@ -40,6 +40,7 @@ repo: https://github.com/9vibes/KNS-Umbrel
 support: https://github.com/9vibes/KNS-Umbrel/issues
 gallery:
   - https://raw.githubusercontent.com/9vibes/KNS-Umbrel/master/kunas-fieldbook/map-trail.png
+  - https://raw.githubusercontent.com/9vibes/KNS-Umbrel/master/kunas-fieldbook/map-waypoint.png
   - https://raw.githubusercontent.com/9vibes/KNS-Umbrel/master/kunas-fieldbook/heading.png
   - https://raw.githubusercontent.com/9vibes/KNS-Umbrel/master/kunas-fieldbook/editor.png
   - https://raw.githubusercontent.com/9vibes/KNS-Umbrel/master/kunas-fieldbook/detail.png
@@ -49,9 +50,14 @@ gallery:
   - https://raw.githubusercontent.com/9vibes/KNS-Umbrel/master/kunas-fieldbook/planner.png
   - https://raw.githubusercontent.com/9vibes/KNS-Umbrel/master/kunas-fieldbook/layers.png
 releaseNotes: >-
-  The red rotation arrows now wrap around the compass, which sits in line
-  with the other map controls just below My location. Tap the left or right
-  edge to rotate by 15° or tap the center to return to north up.
+  View on map now puts trail information on the left and segments and
+  waypoint photos on the right of the desktop map. On phones, scroll one
+  panel for the same information while keeping navigation controls in reach.
+
+
+  Explore the elevation chart to see your position along the trail.
+  Check access information, notes, drive logs and comments, or open a
+  waypoint photo at full size.
 dependencies: []
 path: ""
 defaultUsername: ""

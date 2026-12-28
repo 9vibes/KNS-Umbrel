@@ -22,7 +22,9 @@ Use GPS course or the bearing between reliable fixes, holding the last course at
 
 ## Selected trail on Map
 
-Show the floating trail panel on the left and keep the search bar and map controls clear of it. On narrow phones, put the same content at the bottom. Fit the route into the visible map area. Keep Details, Reverse and Navigate in reach as the driver scrolls the trail information.
+Open the same selection from View on map, trail search or a tapped track. At 1024 pixels wide and 541 pixels high or larger, float independently scrolling cards on each side of the map. The left holds the cover, route statistics, elevation, access notes, drive history and comments. The right holds segments and waypoint photos. Fit the route in the space between the cards, leaving room for the search field and compass. Collapse both together.
+
+On smaller screens use one scrolling panel. Reuse the same segment and waypoint controls when switching layouts. Keep Details, Reverse and Navigate in reach while scrolling. The elevation cursor follows the current direction. Add a waypoint at the chart position or hold a point on the map. Show the distance of each waypoint from the active start.
 
 Reuse the cover, location, unit settings and recorded statistics from Trail details. Each segment row uses its own elevation profile. Selecting a row emphasizes only that segment, with other legs dimmed. Show all restores the complete route. Preserve the original segment numbers in reverse order and keep navigation independent of segment focus.
 
