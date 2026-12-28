@@ -3,7 +3,7 @@ id: kunas-fieldbook
 name: TrailSpotr
 tagline: Map, plan and record private off-road trails
 category: productivity
-version: "0.13.2"
+version: "0.14.0"
 port: 28117
 storage:
   dataRoot: data
@@ -57,10 +57,14 @@ gallery:
   - https://raw.githubusercontent.com/9vibes/KNS-Umbrel/master/kunas-fieldbook/trail-data.png
   - https://raw.githubusercontent.com/9vibes/KNS-Umbrel/master/kunas-fieldbook/setup.png
 releaseNotes: >-
-  The map search bar now hides when you start navigating a trail or
-  driving to the trailhead. Directions and map controls stay visible.
-  Search returns when navigation ends. This works on desktop and mobile,
-  including when you use directions saved for offline travel.
+  Regional road builds now use multiple threads based on available CPU
+  and memory. Choose Auto, Light or Fast in Settings → Routing. Check
+  transfer speed during downloads and the active thread count during
+  builds. Existing regions keep working without another download.
+  Trails with missing or identical timestamps show estimated driving time
+  in Details and on Map. Estimates use matching Valhalla routes when enabled
+  or an adjustable planning speed, initially 10 mph. Recorded times and
+  original GPX files stay intact.
 dependencies: []
 path: ""
 defaultUsername: ""

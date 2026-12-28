@@ -70,6 +70,8 @@ Use **Choose files** to select several GPX files or a ZIP, then **Import**. Allo
 
 Use **Settings → Routing** to download regions and enable routing on this device. Use the sliders in **Plan → Draw trail** to open the same settings. Pick **Freehand**, **Road** or **Off-road** for each leg. Off-road favors mapped vehicle tracks. Check actual access, closures and conditions. A route never grants permission to drive a road. Undo removes one tap and its entire generated leg. In the saved trail editor, choose **Extend** to add a routed leg to the current segment.
 
+Choose **Build speed** before installing or updating a region. Auto targets half the available CPUs. Fast targets three quarters, up to 16 threads. Light limits the build to two. The server checks memory and CPU availability again when building starts and can lower the thread count. Some build stages run sequentially. The download shows average transfer speed and depends on the connection to Geofabrik. Once TrailSpotr has a saved file version, it checks for changes before repeating a download or build. Existing installations get that version information the next time the region updates.
+
 Use **Drive to start** for the selected direction of travel. **Get directions** checks the current single-segment track against the road network before offering a turn list and ETA. Multi-segment, long or poorly matched tracks retain original track guidance. Automatic rerouting is optional. A temporary dashed green line can lead back to the original trail. Rejoining the trail clears that overlay. The original GPX stays intact.
 
 Each signed-in account has its own downloads on Umbrel. The pinned [Valhalla engine](https://github.com/valhalla/valhalla/tree/3.9.3) builds one network from selected [Geofabrik extracts](https://download.geofabrik.de/) with data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), ODbL. The app serves routing requests through its existing authenticated API. Geofabrik sees your chosen region and server IP. Route calculations run inside TrailSpotr. Adding, updating and removing regions rebuilds the network. Keep free space for a second copy during a rebuild. Only one build runs at a time. The previous network remains available until the replacement is ready. Interrupted or cancelled downloads do not replace it.
@@ -132,7 +134,11 @@ Open **Trails** and tap a saved trail. Use **Add cover** to choose a title image
 
 Under the name, TrailSpotr shows the trail’s saved location or looks up the start of the track on your Umbrel. No outside service receives the coordinates for this lookup. A label beginning with **Near** gives the closest town in the local index within 35 km. If a place is unavailable, TrailSpotr shows the start coordinates when known.
 
-The summary adds **Difficulty**, **Total time** and **Drivetrain**. Difficulty and drivetrain come from the saved trail. Total time adds the recorded durations of all GPX segments, excluding gaps between segments. Selecting a segment changes the distance and elevations while the three trail-wide values stay visible. A dash means the value is unavailable.
+The summary adds **Difficulty**, **Total time** and **Drivetrain**. Difficulty and drivetrain come from the saved trail. Total time adds the recorded durations of all GPX segments, excluding gaps between segments. Selecting a segment changes the distance and elevations while the three trail-wide values stay visible.
+
+When a trail has no elapsed time, look for **Est. time** on the details page and map. With routing enabled, TrailSpotr checks saved directions or tries to match the trail against your regional data on Umbrel. Long trails are checked in sections of up to 25 km, with a maximum of eight sections. A partial or divergent match falls back to a planning estimate for the whole trail. Turn guidance still has its own distance and segment limits.
+
+Tap the speed below the estimate to change **Settings → Routing → Planning speed**. The fallback divides trail distance by your assumed moving speed, initially 10 mph (16.1 km/h). It also works offline or when routing is off. Neither estimate includes stops or predicts trail conditions. Recorded GPS durations take priority. A drive with no usable timing keeps a dash. Estimates never change your GPX.
 
 Place names use [U.S. Census Bureau boundaries](https://www.census.gov/geographies/mapping-files/time-series/geo/cartographic-boundary.html) and adapted [GeoNames](https://www.geonames.org/export/) data under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). See [offline place data](source/fieldbook-places/README.md) for coverage and rebuild instructions.
 
@@ -225,7 +231,7 @@ From this directory in a fresh checkout on Linux AMD64 with Git and Docker, run 
 
 ```sh
 sh source/prepare.sh
-docker build -t ghcr.io/9vibes/kunas-fieldbook:0.13.2 source/context
+docker build -t ghcr.io/9vibes/kunas-fieldbook:0.14.0 source/context
 bash source/smoke.sh
 ```
 
