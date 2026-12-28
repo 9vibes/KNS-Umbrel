@@ -3,7 +3,7 @@ id: kunas-fieldbook
 name: TrailSpotr
 tagline: Map, plan and record private off-road trails
 category: productivity
-version: "0.15.0"
+version: "0.15.1"
 port: 28117
 storage:
   dataRoot: data
@@ -30,7 +30,7 @@ description: >-
   Existing Fieldbook accounts keep their credentials and saved trails.
   Use HTTPS trusted by your phone and allow location access. Keep the screen
   awake and TrailSpotr visible during navigation or recording. For optional
-  turns and estimated arrival times, open Settings → Routing. Use Umbrel
+  turns and estimated arrival times, open Settings → Routing. Choose LOCAL
   to calculate routes locally with downloaded regions. Geofabrik receives
   the region name and server IP. Alternatively, a public Valhalla server
   can calculate routes without regional downloads. The provider receives
@@ -59,11 +59,10 @@ gallery:
   - https://raw.githubusercontent.com/9vibes/KNS-Umbrel/master/kunas-fieldbook/trail-data.png
   - https://raw.githubusercontent.com/9vibes/KNS-Umbrel/master/kunas-fieldbook/setup.png
 releaseNotes: >-
-  Settings → Routing now lets you choose a public Valhalla server.
-  Paste an HTTPS URL, test the connection without sending your location
-  and choose Use server. Public routing works without a region download.
-  Public matching for automatic trail time estimates is a separate opt-in.
-  Umbrel stays the default and your existing regions remain available.
+  Settings → Routing now labels the default server LOCAL. Choose Public
+  server to use the prefilled Valhalla address or enter your own. Select
+  Use server to activate it. Public routing never falls back to LOCAL if
+  the provider is unavailable. Switch back to LOCAL to use saved regions.
 dependencies: []
 path: ""
 defaultUsername: ""

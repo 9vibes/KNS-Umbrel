@@ -70,8 +70,8 @@ Use **Choose files** to select several GPX files or a ZIP, then **Import**. Allo
 
 In **Settings → Routing**, choose a routing server for this account on this device.
 
-- **Umbrel** is the default. Download a region to calculate routes on your own server. You can switch back to Umbrel without downloading your regions again.
-- **Public server** works without a region download. Paste a trusted HTTPS Valhalla base URL, including any path prefix. **Test connection** requests [server status](https://valhalla.github.io/valhalla/api/status/) without sending coordinates. Choose **Use server** to enable routing. The provider must allow browser requests (CORS) to its route and trace_route endpoints. Use a hostname without embedded credentials, API keys or query parameters. Check the provider’s terms and limits. Some servers disable status or matching.
+- **LOCAL** is the default. Download a region to calculate routes on your own server. You can switch back to LOCAL without downloading your regions again.
+- **Public server** works without a region download. Use the prefilled https://valhalla1.openstreetmap.de address or enter a trusted HTTPS Valhalla base URL. Public routing never falls back to LOCAL. **Test connection** requests [server status](https://valhalla.github.io/valhalla/api/status/) without sending coordinates. Choose **Use server** to enable routing. The provider must allow browser requests (CORS) to its route and trace_route endpoints. Use a hostname without embedded credentials, API keys or query parameters. Check the provider’s terms and limits. Some servers disable status or matching.
 - Your browser contacts the selected public server directly. The provider sees your IP, the app origin and any points sent for planning, directions or navigation. Rerouting and **Drive to start** can send current GPS positions. TrailSpotr omits cookies, login tokens, names and photos. **Match trails for estimates** starts off. Enabling it lets opening an untimed trail send its points automatically. With it off, estimated times use a planning speed or already prepared directions.
 - A provider failure leaves your original track intact. No other server is contacted as a fallback. Changing servers clears saved turn lists for this tab.
 
@@ -238,7 +238,7 @@ From this directory in a fresh checkout on Linux AMD64 with Git and Docker, run 
 
 ```sh
 sh source/prepare.sh
-docker build -t ghcr.io/9vibes/kunas-fieldbook:0.15.0 source/context
+docker build -t ghcr.io/9vibes/kunas-fieldbook:0.15.1 source/context
 bash source/smoke.sh
 ```
 
