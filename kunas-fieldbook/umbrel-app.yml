@@ -3,7 +3,7 @@ id: kunas-fieldbook
 name: Fieldbook
 tagline: Map, plan and record private off-road trails
 category: productivity
-version: "0.9.6"
+version: "0.10.0"
 port: 28117
 storage:
   dataRoot: data
@@ -13,9 +13,10 @@ description: >-
   location, stats and waypoints. Explore segments on the map or choose a
   direction and follow the trail using GPS. Keep your direction of travel
   at the top of the map or rotate it with the compass.
-  Draw, import and edit saved trails in Plan. My drives shows your own drawn routes,
-  recordings and trails with drive logs. Open a trail in Trails to explore
-  its location, difficulty, total time, drivetrain and elevation profile.
+  Draw and edit routes or import a shared GPX in Plan. Open Drives to see
+  your own GPS recordings. Explore the same details on trails and drives,
+  including location, difficulty, total time, drivetrain and elevation.
+  Promote a drive to create an editable trail and keep the original GPS track.
   Add a waypoint with or without a photo or leave a comment.
   Use Filters to narrow Trails and My drives by surface, difficulty, distance,
   ascent and more.
@@ -39,6 +40,7 @@ submission: https://github.com/9vibes/KNS-Umbrel
 repo: https://github.com/9vibes/KNS-Umbrel
 support: https://github.com/9vibes/KNS-Umbrel/issues
 gallery:
+  - https://raw.githubusercontent.com/9vibes/KNS-Umbrel/master/kunas-fieldbook/drive-details.png
   - https://raw.githubusercontent.com/9vibes/KNS-Umbrel/master/kunas-fieldbook/map-trail.png
   - https://raw.githubusercontent.com/9vibes/KNS-Umbrel/master/kunas-fieldbook/map-waypoint.png
   - https://raw.githubusercontent.com/9vibes/KNS-Umbrel/master/kunas-fieldbook/heading.png
@@ -50,10 +52,11 @@ gallery:
   - https://raw.githubusercontent.com/9vibes/KNS-Umbrel/master/kunas-fieldbook/planner.png
   - https://raw.githubusercontent.com/9vibes/KNS-Umbrel/master/kunas-fieldbook/layers.png
 releaseNotes: >-
-  On phones, Fit trails, Zoom in and Zoom out now stack vertically below
-  the compass on Map and when viewing a saved trail. The trail panel leaves
-  room for all three buttons. The desktop trail toolbar stays centered at
-  the bottom.
+  Map now opens without a sidebar. Select a trail to see details.
+  Drives shows only your own GPS recordings, with the same details,
+  maps, elevation, photos, waypoints and comments as Trails.
+  Use Promote to trail to make a private, editable copy of a drive.
+  Import GPX files in Plan. Older GPX attachments are still in trail history.
 dependencies: []
 path: ""
 defaultUsername: ""

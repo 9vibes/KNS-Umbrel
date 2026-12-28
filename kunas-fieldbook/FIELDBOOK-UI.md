@@ -4,9 +4,17 @@ Fieldbook uses [TREK 5.3.0](https://github.com/liketrek/TREK/tree/v5.3.0) as a v
 
 Home uses raised tabs, translucent cards and a dashed planning button. Map keeps track lines visible behind floating controls. The sun and moon buttons switch the same palette on account screens, the map, forms and dialogs. A device preference sets the initial theme. Fieldbook stores an explicit choice locally. The interface respects reduced motion and supports reduced transparency where available.
 
-The driver view is served at /drive.html. Home, Map, Trails, Plan and Drives share one navigation bar. The private grid shows only the current driver’s tracks. An empty collection directs drivers to Plan. Keep the attribution visible for any online map layer.
+The driver view is served at /drive.html. Home, Map, Trails, Plan and Drives share one navigation bar. The private grid shows the current driver’s trails. An empty trail collection directs drivers to Plan. An empty drive journal offers GPS recording. Keep the attribution visible for any online map layer.
+
+## Trails and Drives
+
+Keep GPX imports and drawings in Trails. Drives lists the signed-in driver's recordings, including rides started with a trail as a guide. Never classify a GPX by its creator, timestamps or the presence of a log entry. The recorded source stays with the file when a draft moves to the offline queue. Older attachments of uncertain origin remain in the trail log.
+
+Use the same detail view, media tools, elevation chart, segments, stats and GPX export for both collections. Keep the GPS line locked when editing drive details. **Promote to trail** creates a private copy on the server with the cover, route, details and photo waypoints. Leave comments, access links and logs with the original. A repeated request resumes an interrupted copy or reopens the existing trail. Only the signed-in owner can promote a recording.
 
 ## Map and Plan
+
+Keep the overview free of side panels. Fit all saved trails and show controls, search and GPS feedback directly on the map. Open the panels after a selection and dismiss them with the close button. Show individual drives on the map from their details. Include them in the trail overview only after promotion.
 
 Use the same floating search field in Map and Plan. Keep the search field clear of Layers, My location, the compass, Fit and zoom. On mobile, stack the controls in one column along the right edge. Place Fit, zoom in and zoom out in a single vertical group directly below the compass in portrait and landscape. Leave enough room for the whole column when a trail is open. Let the bottom panel collapse without ending the current drawing, navigation or recording. The map keeps its attribution visible. Allow room for a phone keyboard and respect reduced motion and transparency settings.
 

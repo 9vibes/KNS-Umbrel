@@ -31,7 +31,7 @@ Coordinate conversion and saved trail matching happen locally. Only **Search pla
 
 ## Browse and follow a trail
 
-**Map** shows every trail saved in your account with a readable GPX. **Fit trails** frames them together. Open **View on map** from a trail or tap its line or starting point on Map. Use **Trails** to choose by name when lines overlap. Desktop screens show trail details on the left and segments and waypoint photos on the right. On desktop, the map controls sit at the bottom between the two panels. Choose **Layers** to open the menu above them. On phones, **Fit trails**, **Zoom in** and **Zoom out** are stacked below the compass on the right. Scroll through one panel with **Navigate** always in reach.
+**Map** opens with a full view of your saved trails. Select a line to open its panels. Use **×** to close them. To view a recording that you haven't promoted, open the drive and tap **View on map**. **Fit trails** frames them together. Open **View on map** from a trail or tap its line or starting point on Map. Use **Trails** to choose by name when lines overlap. Desktop screens show trail details on the left and segments and waypoint photos on the right. On desktop, the map controls sit at the bottom between the two panels. Choose **Layers** to open the menu above them. On phones, **Fit trails**, **Zoom in** and **Zoom out** are stacked below the compass on the right. Scroll through one panel with **Navigate** always in reach.
 
 ![Expanded trail map with separate trail information and waypoint panels](map-trail.png)
 
@@ -41,7 +41,7 @@ Coordinate conversion and saved trail matching happen locally. Only **Search pla
 - Tap a segment to highlight it, zoom to its bounds and explore its elevation. **Show all** restores the full trail. Navigation still follows the whole course.
 - Tap **Add** to place a waypoint at the current chart position or hold the map at the desired location. Open a waypoint photo to see it full size or edit its details. Waypoint distances follow the chosen direction of travel.
 - Use **Edit** in the header to open the trail in Plan. Collapse the panels with the arrow or close them with **×** to return to all saved trails.
-- **Details** opens the trail page. **Log & sharing** opens drive history, GPX export and link controls.
+- **Details** opens the trail page. **Log & sharing** opens trail history, GPS recording, GPX export and link controls.
 - Use **⇄** before starting to swap the start and finish. **Navigate** follows your position and shows the direction of the saved line, approximate distance remaining and distance from the trail. Drag to look around or tap **Recenter** to follow again.
 - Navigation does not record a drive. It ends if you hide the page. The indicator uses the closest part of the track, so overlapping lines, crossings and poor GPS reception can affect progress. Gaps between segments are excluded. There are no road directions or automatic detours. Check conditions and access separately.
 - Choose **Layers** and then **Local grid** to display tracks without online map requests. Street and topo providers receive your IP address and the viewed area when you enable online layers.
@@ -56,7 +56,7 @@ Heading is calculated on your device. It follows travel, so turning the phone in
 
 ## Find a trail or drive
 
-Use the sidebar on **Trails** or **Drives**, or tap **Filters** on your phone. Search by name or conditions. The search on Drives also checks drive notes. Combine source, difficulty, surface, distance, ascent, activity and photos. Choose more than one surface to match any of them. Sort by date, name, distance or ascent. Select **Reset** to clear the current page’s filters and search. The other page keeps its selections. Map still shows all saved trails.
+Use the sidebar on **Trails** or **Drives**, or tap **Filters** on your phone. Search by name or conditions. The search on Drives also checks drive notes. Filter both collections by difficulty, surface, distance, ascent and photos. Trails also has source and activity filters. Choose more than one surface to match any of them. Sort by date, name, distance or ascent. Select **Reset** to clear the current page’s filters and search. The other page keeps its selections. Map still shows all saved trails.
 
 ![Trail filters and example results](filters.png)
 
@@ -131,16 +131,22 @@ Keep your original GPX and the browser data on the device you used to import it.
 
 ## My drives
 
-**Drives** groups your own drawn trails, GPS recordings and logged drives by trail. Use **Driven** or **Drawn** to filter them. A trail can qualify for both. Imports without drive logs stay in Map and Trails. An existing trail with a drive log opens its history. Select **View track** on a recording, then **Map recording** to see that drive's actual GPX. Use **Show plan** to return to the planned line.
+**Drives** shows GPS rides recorded with your Fieldbook account. Open a recording to see its cover, location, time, distance, difficulty, drivetrain, elevation, segments, waypoints and comments. **Edit drive** changes the details and waypoints while keeping your recorded line intact.
+
+![Drive details with a GPS route, elevation profile and an option to promote the drive](drive-details.png)
+
+- Tap **Promote to trail** to create a private, editable trail with the GPS track, details, cover and waypoints. Your original stays in Drives with its own comments and history. No sharing link is created. **View trail** reopens that same copy.
+- Tap **Export GPX** to download a track. GPX files can include exact coordinates and timestamps. To save one you received from another driver, use **Plan → Import GPX**. Imported and drawn routes appear in **Trails**.
+- Open **Trail log & sharing** on a trail to record a guided ride or add dated notes and photos. Guided rides appear in Drives and link back from the trail log. Older log attachments remain in **Trail history** because the previous log allowed both recordings and uploaded files.
 
 ## Record a drive on your phone
 
 Open Fieldbook using an HTTPS address trusted by your phone. If you used HTTP previously, reconnect there first to finish any pending uploads. The server account stays the same. Browser queues and drafts are specific to each address and browser.
 
-- **Drives → Record GPS** starts a new recording. To log a drive on an existing trail, select it on Map and choose **Details → Drive log & sharing → Record GPS for this trail**. The planned path appears as a dashed blue line.
+- **Drives → Record GPS** starts a new recording. To record a drive on an existing trail, select it on Map and choose **Details → Trail log & sharing → Record GPS for this trail**. The planned path appears as a dashed blue line.
 - Allow location access. The recorder waits for an accuracy estimate of 50 m or better. It skips movement below 4 m and separates pauses or gaps over 90 seconds. A segment needs at least two points to be saved.
 - Keep the recorder visible and the screen awake. Switching away pauses recording. Use **Drives → Resume drive** to reopen a draft and tap **Resume** to continue. Signed-in drafts are stored locally in this browser until discarded or queued. Use a private device.
-- Tap **Finish**, review the track, then save the trail or drive. If disconnected, reconnect to Umbrel using the same address and driver account. Check the pending count in your profile before clearing browser data. Load Fieldbook and your planned route before leaving coverage. There are no downloaded offline map packs.
+- Tap **Finish**, review the track, then tap **Save private drive**. If disconnected, reconnect to Umbrel using the same address and driver account. Check the pending count in your profile before clearing browser data. Load Fieldbook and your planned route before leaving coverage. There are no downloaded offline map packs.
 
 ## Storage and updates
 
@@ -156,7 +162,7 @@ From this directory in a fresh checkout on Linux AMD64 with Git and Docker, run 
 
 ```sh
 sh source/prepare.sh
-docker build -t ghcr.io/9vibes/kunas-fieldbook:0.9.6 source/context
+docker build -t ghcr.io/9vibes/kunas-fieldbook:0.10.0 source/context
 bash source/smoke.sh
 ```
 
