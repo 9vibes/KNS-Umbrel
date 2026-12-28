@@ -4,7 +4,7 @@ services:
       APP_HOST: kunas-fieldbook_server_1
       APP_PORT: 3000
   data_init:
-    image: ghcr.io/9vibes/kunas-fieldbook:0.11.3@sha256:c431d8739423b6cedc2d71a56b6c947cd945575f237f51d7224724ac9c3b8136
+    image: ghcr.io/9vibes/kunas-fieldbook:0.12.0@sha256:425eae9eee5939d4d2cbf92ed845d301bbddc97c216484f385e1573b64b51ad3
     user: "0:0"
     command: [node, /app/boot.mjs, init]
     network_mode: none
@@ -16,7 +16,7 @@ services:
     volumes:
       - ${APP_DATA_DIR}/data:/data
   server:
-    image: ghcr.io/9vibes/kunas-fieldbook:0.11.3@sha256:c431d8739423b6cedc2d71a56b6c947cd945575f237f51d7224724ac9c3b8136
+    image: ghcr.io/9vibes/kunas-fieldbook:0.12.0@sha256:425eae9eee5939d4d2cbf92ed845d301bbddc97c216484f385e1573b64b51ad3
     user: "1000:1000"
     init: true
     restart: unless-stopped
@@ -26,6 +26,7 @@ services:
     environment:
       ORIGIN: http://${DEVICE_DOMAIN_NAME:-umbrel.local}:28117
       TZ: ${TZ:-UTC}
+      TRAILSPOTR_SETUP_PASSWORD: ${APP_PASSWORD:?Umbrel must provide APP_PASSWORD}
     volumes:
       - ${APP_DATA_DIR}/data:/data
     read_only: true

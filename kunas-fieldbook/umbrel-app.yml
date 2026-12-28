@@ -1,9 +1,9 @@
 manifestVersion: 1
 id: kunas-fieldbook
-name: Fieldbook
+name: TrailSpotr
 tagline: Map, plan and record private off-road trails
 category: productivity
-version: "0.11.3"
+version: "0.12.0"
 port: 28117
 storage:
   dataRoot: data
@@ -23,7 +23,10 @@ description: >-
   and hillshade overlays, and import or export trails in bulk from Settings.
 
 
-  Sign in through Umbrel and create a separate Fieldbook account if needed.
+  New installation? Open TrailSpotr’s settings in Umbrel, copy the default
+  app password and enter it on the setup screen. Save your generated username
+  and set a new passphrase of at least 15 characters before using the app.
+  Existing Fieldbook accounts keep their credentials and saved trails.
   Use HTTPS trusted by your phone and allow location access. Keep the screen
   awake and Fieldbook visible during navigation or recording. Guidance follows
   the saved track without turn instructions or road routing.
@@ -33,7 +36,7 @@ description: >-
   your query to OpenStreetMap. Street and topo layers send the area in view
   to their map providers. Custom tile and shading services receive tile
   coordinates and the key you configure for each service.
-  Open Fieldbook before going offline and reconnect in the same browser to sync.
+  Open TrailSpotr before going offline and reconnect in the same browser to sync.
   Verify trail access and conditions independently. Requires x86-64 Umbrel.
 developer: 9vibes
 website: https://github.com/9vibes/KNS-Umbrel/tree/master/kunas-fieldbook
@@ -42,26 +45,21 @@ submission: https://github.com/9vibes/KNS-Umbrel
 repo: https://github.com/9vibes/KNS-Umbrel
 support: https://github.com/9vibes/KNS-Umbrel/issues
 gallery:
+  - https://raw.githubusercontent.com/9vibes/KNS-Umbrel/master/kunas-fieldbook/sign-in.png
+  - https://raw.githubusercontent.com/9vibes/KNS-Umbrel/master/kunas-fieldbook/detail.png
+  - https://raw.githubusercontent.com/9vibes/KNS-Umbrel/master/kunas-fieldbook/filters.png
+  - https://raw.githubusercontent.com/9vibes/KNS-Umbrel/master/kunas-fieldbook/home.png
   - https://raw.githubusercontent.com/9vibes/KNS-Umbrel/master/kunas-fieldbook/settings.png
   - https://raw.githubusercontent.com/9vibes/KNS-Umbrel/master/kunas-fieldbook/trail-data.png
-  - https://raw.githubusercontent.com/9vibes/KNS-Umbrel/master/kunas-fieldbook/drive-details.png
-  - https://raw.githubusercontent.com/9vibes/KNS-Umbrel/master/kunas-fieldbook/map-trail.png
-  - https://raw.githubusercontent.com/9vibes/KNS-Umbrel/master/kunas-fieldbook/map-waypoint.png
-  - https://raw.githubusercontent.com/9vibes/KNS-Umbrel/master/kunas-fieldbook/heading.png
-  - https://raw.githubusercontent.com/9vibes/KNS-Umbrel/master/kunas-fieldbook/editor.png
-  - https://raw.githubusercontent.com/9vibes/KNS-Umbrel/master/kunas-fieldbook/detail.png
-  - https://raw.githubusercontent.com/9vibes/KNS-Umbrel/master/kunas-fieldbook/sign-in.png
-  - https://raw.githubusercontent.com/9vibes/KNS-Umbrel/master/kunas-fieldbook/filters.png
-  - https://raw.githubusercontent.com/9vibes/KNS-Umbrel/master/kunas-fieldbook/waypoint.png
-  - https://raw.githubusercontent.com/9vibes/KNS-Umbrel/master/kunas-fieldbook/planner.png
-  - https://raw.githubusercontent.com/9vibes/KNS-Umbrel/master/kunas-fieldbook/layers.png
+  - https://raw.githubusercontent.com/9vibes/KNS-Umbrel/master/kunas-fieldbook/setup.png
 releaseNotes: >-
-  Fixes sign-in when a mobile browser drops the Fieldbook session cookie.
-  Reload once after updating. If cookies are unavailable, Fieldbook verifies
-  your account for the current tab. Sign in again after closing or reloading it.
-  Keep your browser data so pending uploads and drafts stay on your device.
+  Fieldbook is now TrailSpotr. Update in place to keep your accounts and trails.
+  Reload open tabs after updating. Browsing requires sign-in and public
+  registration is closed. New installations use a one-time setup with the
+  default app password shown in Umbrel and a generated username. Choose a
+  private password before opening your trails. Existing users sign in as usual.
 dependencies: []
 path: ""
 defaultUsername: ""
-defaultPassword: ""
+deterministicPassword: true
 permissions: []

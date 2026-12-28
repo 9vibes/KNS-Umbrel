@@ -12,7 +12,7 @@ https://github.com/9vibes/KNS-Umbrel
 
 ## Apps
 
-- **[Fieldbook](kunas-fieldbook/README.md)** (`kunas-fieldbook`)
+- **[TrailSpotr](kunas-fieldbook/README.md)** (`kunas-fieldbook`)
   Draw routes on street and topo maps, record GPS and save private drive logs with
   photos and offline retries. Available for AMD64 Umbrel hosts.
 
@@ -85,4 +85,4 @@ https://github.com/9vibes/KNS-Umbrel
 ## Repository purpose
 
 This repo contains Umbrel store metadata and installable app packages.
-Fieldbook includes its source changes and build workflow here.
+TrailSpotr includes its source changes and build workflow here.
