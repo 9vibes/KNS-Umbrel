@@ -351,3 +351,19 @@ assert.equal(mobile.actor, actor);
 assert.equal(mobile.accountId, accountId);
 assert.equal(mobile.routes.length, changed.routes.length);
 console.log("Mobile email sign-in and saved trails passed");
+
+// A stale journal.js can break authenticated startup even after a valid
+// login. Verify the compressed page asks for matching, versioned assets.
+const { createHash } = await import("node:crypto");
+const page = await (await fetch(new URL("/drive.html", root))).text();
+const files = [...page.matchAll(/(?:src|href)="(\/[^"]+?\.(?:js|css)(?:\?[^"]*)?)"/g)];
+assert(files.some(([, path]) => path.startsWith("/ui/journal.") && path.endsWith(".js")));
+for (const [, path] of files) {
+  const match = path.match(/\.([a-f0-9]{16})\.(?:js|css)$/);
+  assert(match, "Missing asset fingerprint for " + path);
+  const asset = await fetch(new URL(path, root));
+  assert.equal(asset.status, 200);
+  const bytes = new Uint8Array(await asset.arrayBuffer());
+  assert.equal(createHash("sha256").update(bytes).digest("hex").slice(0, 16), match[1]);
+}
+console.log("Verified", files.length, "versioned Fieldbook scripts and styles");

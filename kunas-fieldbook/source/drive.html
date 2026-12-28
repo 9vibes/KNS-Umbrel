@@ -1302,7 +1302,7 @@
       }
     }
   </style>
-  <link rel="stylesheet" href="/ui/fieldbook.css?v=0.11.1" />
+  <link rel="stylesheet" href="/ui/fieldbook.css" />
   <link rel="stylesheet" href="/ui/map.css" />
   <script src="/ui/coordinates.js"></script>
   <script src="/ui/map-tools.js"></script>
@@ -1319,12 +1319,12 @@
   <script src="/ui/map-trail.js"></script>
   <link rel="stylesheet" href="/ui/map-trail.css" />
   <link rel="stylesheet" href="/ui/compass.css" />
-  <script src="/ui/journal.js"></script>
+  <script src="/ui/journal.js?v=0.11.2"></script>
   <link rel="stylesheet" href="/ui/journal.css" />
   <link rel="stylesheet" href="/ui/settings.css" />
   <script src="/ui/fflate.js"></script>
   <script src="/ui/transfer.js"></script>
-  <script src="/ui/settings.js?v=0.11.1"></script>
+  <script src="/ui/settings.js"></script>
   <header>
     <div class="brand">
       <svg
@@ -5508,6 +5508,29 @@
         throw Object.assign(Error("Session unavailable"), {
           sessionMissing: true,
         });
+      try {
+        await displayGarage(
+          nextGarage,
+          currentSequence,
+          id,
+          keepReview,
+          pointsChanged,
+        );
+      } catch (cause) {
+        if (!signedInId) throw cause;
+        throw Object.assign(
+          Error("Unable to display the collection", { cause }),
+          { viewFailed: true },
+        );
+      }
+    }
+    async function displayGarage(
+      nextGarage,
+      currentSequence,
+      id,
+      keepReview,
+      pointsChanged,
+    ) {
       if (state.actor !== nextGarage.actor) {
         indexedGarage = recordings = byGuide = null;
         trailFilters.reset();
@@ -5694,6 +5717,8 @@
       if (err.gateway) return err.message;
       if (err.sessionMissing)
         return "This browser didn’t keep your Fieldbook session. Allow cookies for this site and open Fieldbook directly from Umbrel.";
+      if (err.viewFailed)
+        return "You’re signed in. Your trails loaded, but the page couldn’t display them. Reload Fieldbook to refresh the app.";
       if (signedIn)
         return "Your password worked, but your trails couldn’t load. Reconnect to Umbrel and reload this page.";
       if (

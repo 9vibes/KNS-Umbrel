@@ -1,0 +1,52 @@
+diff --git a/web/vite.config.ts b/web/vite.config.ts
+index 80bbf30..7457f9c 100644
+--- a/web/vite.config.ts
++++ b/web/vite.config.ts
+@@ -4,4 +4,6 @@ import { vitePreprocess } from '@sveltejs/vite-plugin-svelte';
+ import tailwindcss from '@tailwindcss/vite';
+ import fs from 'fs';
++import { createHash } from 'node:crypto';
++import { join } from 'node:path';
+ import openapiPlugin from 'sveltekit-openapi-generator';
+ import { defineConfig } from 'vitest/config';
+@@ -10,4 +12,27 @@ import { openapiOptions } from './openapi.config.js';
+ const packageJson = JSON.parse(fs.readFileSync('./package.json', 'utf-8'));
+
++// drive.html is a standalone static page, outside Vite's module graph.
++// Give every script and stylesheet a content-specific URL before the Node
++// adapter builds its asset table, compressed variants and ETags. Original
++// paths remain available to open tabs and relative CSS links still resolve.
++function fingerprintFieldbook(directory: string) {
++	const page = join(directory, 'drive.html');
++	const html = fs.readFileSync(page, 'utf8');
++	const updated = html.replace(
++		/(?:src|href)="\/([\w./-]+)\.(js|css)(?:\?[^"]*)?"/g,
++		(attribute, stem, extension) => {
++			const path = stem + '.' + extension;
++			const data = fs.readFileSync(join(directory, path));
++			const digest = createHash('sha256').update(data).digest('hex').slice(0, 16);
++			const filename = stem + '.' + digest + '.' + extension;
++			fs.writeFileSync(join(directory, filename), data);
++			return attribute.split('=')[0] + '="/' + filename + '"';
++		}
++	);
++	fs.writeFileSync(page, updated);
++}
++
++const nodeAdapter = adapter();
++
+ export default defineConfig({
+ 	plugins: [
+@@ -19,5 +44,11 @@ export default defineConfig({
+ 				trustedOrigins: ['*']
+ 			},
+-			adapter: adapter(),
++			adapter: {
++				...nodeAdapter,
++				async adapt(builder) {
++					fingerprintFieldbook(builder.getClientDirectory());
++					return nodeAdapter.adapt(builder);
++				}
++			},
+ 			version: {
+ 				name: packageJson.version
