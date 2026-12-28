@@ -1,6 +1,6 @@
 #!/bin/bash
 set -euo pipefail
-img=ghcr.io/9vibes/kunas-fieldbook:0.9.1
+img=ghcr.io/9vibes/kunas-fieldbook:0.9.2
 url=http://127.0.0.1:28117
 docker run --rm --user 0:0 --network none --read-only -v fieldbook-test:/data "$img" node /app/boot.mjs init
 docker run -d --name fieldbook --init --read-only --tmpfs /tmp --cap-drop ALL --security-opt no-new-privileges:true -v fieldbook-test:/data -e ORIGIN="$url" -p 127.0.0.1:28117:3000 "$img"
@@ -22,7 +22,7 @@ probe(){
  grep -q 'id="mapDock"' /tmp/planner
  grep -q 'id="pendingUploads"' /tmp/planner
  grep -q 'id="trailPage"' /tmp/planner
- for field in mapCover mapTime mapPlace mapSegments mapPins wholeTrail editSaved reviseTools pickSaved terrainDetail trailLocation statDifficulty statTime statDrivetrain; do
+ for field in locate northUp turnLeft turnRight mapCover mapTime mapPlace mapSegments mapPins wholeTrail editSaved reviseTools pickSaved terrainDetail trailLocation statDifficulty statTime statDrivetrain; do
    grep -q "id=\"$field\"" /tmp/planner
  done
  for file in symbols.js exif-reader.js solid.woff2 fontawesome-license.txt exifreader-license.txt; do
@@ -31,10 +31,12 @@ probe(){
  grep -q 'id="deletePoint"' /tmp/planner
  grep -q 'id="driveFilters"' /tmp/planner
  grep -q 'id="trailFilters"' /tmp/planner
- for name in map-trail.js map-trail.css revise.js revise.css terrain.js terrain-credits.txt journal.js journal.css night-range.jpg waypoint.js trail.js elevation.js trail.css trail-ranges.svg uploads.js coordinates.js map.css map-tools.js fieldbook.css appearance.js atlas.svg poppins-latin-500-normal.woff2 museomoderno-latin-wght-normal.woff2; do
+ for name in compass.js compass.css map-trail.js map-trail.css revise.js revise.css terrain.js terrain-credits.txt journal.js journal.css night-range.jpg waypoint.js trail.js elevation.js trail.css trail-ranges.svg uploads.js coordinates.js map.css map-tools.js fieldbook.css appearance.js atlas.svg poppins-latin-500-normal.woff2 museomoderno-latin-wght-normal.woff2; do
    curl -fsS "$url/ui/$name" >/dev/null
  done
  curl -fsS "$url/leaflet/leaflet.js" -o /tmp/leaflet.js
+ curl -fsS "$url/leaflet/rotate.js" >/dev/null
+ curl -fsS "$url/leaflet/rotate-license.txt" >/dev/null
  grep -q "Leaflet 1.9.4" /tmp/leaflet.js
  curl -fsS "$url/fieldbook.png" >/dev/null
  docker exec fieldbook sha256sum /data/keys.json >"/tmp/$1"

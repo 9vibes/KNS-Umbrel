@@ -11,6 +11,8 @@
   <script src="/ui/appearance.js"></script>
   <link rel="stylesheet" href="/leaflet/leaflet.css" />
   <script src="/leaflet/leaflet.js"></script>
+  <script src="/leaflet/rotate.js"></script>
+  <script src="/ui/compass.js"></script>
   <style>
     * {
       box-sizing: border-box;
@@ -1286,6 +1288,7 @@
   <script src="/ui/trail.js"></script>
   <script src="/ui/map-trail.js"></script>
   <link rel="stylesheet" href="/ui/map-trail.css" />
+  <link rel="stylesheet" href="/ui/compass.css" />
   <script src="/ui/journal.js"></script>
   <link rel="stylesheet" href="/ui/journal.css" />
   <header>
@@ -2067,8 +2070,88 @@
             <circle cx="12" cy="12" r="7" />
             <circle cx="12" cy="12" r="2" fill="currentColor" />
             <path d="M12 2v3m0 14v3M2 12h3m14 0h3" />
-          </svg></button
-        ><button
+          </svg>
+        </button>
+      </div>
+      <div
+        class="mapGlass dockGroup compassGroup"
+        role="group"
+        aria-label="Map rotation"
+      >
+        <button
+          type="button"
+          id="turnLeft"
+          aria-label="Rotate map left 15 degrees"
+          title="Rotate left 15°"
+        >
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            stroke-width="2"
+            aria-hidden="true"
+          >
+            <path d="M4 4v6h6M4 10a8.2 8.2 0 1 1 1 7" />
+          </svg>
+        </button>
+        <button
+          type="button"
+          id="northUp"
+          title="Reset north"
+          aria-label="Reset map to north up"
+        >
+          <svg viewBox="0 0 36 36" fill="none" aria-hidden="true">
+            <circle
+              cx="18"
+              cy="18"
+              r="16"
+              stroke="currentColor"
+              stroke-width="1.15"
+              opacity=".32"
+            />
+            <path
+              stroke="currentColor"
+              opacity=".65"
+              stroke-width="1.5"
+              d="M2 18h3m26 0h3M18 31v3"
+            />
+            <g id="northNeedle">
+              <path d="M18 4 23 18H13Z" fill="#f0544c" />
+              <path d="M18 32 13 18H23Z" fill="currentColor" opacity=".85" />
+              <circle
+                cx="18"
+                cy="18"
+                r="2.1"
+                fill="white"
+                stroke="#303845"
+                stroke-width=".75"
+              />
+            </g>
+          </svg>
+        </button>
+        <button
+          type="button"
+          id="turnRight"
+          aria-label="Rotate map right 15 degrees"
+          title="Rotate right 15°"
+        >
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            stroke-width="2"
+            aria-hidden="true"
+          >
+            <path d="M20 4v6h-6M20 10a8.2 8.2 0 1 0-1 7" />
+          </svg>
+        </button>
+      </div>
+      <div class="mapGlass dockGroup scaleGroup">
+        <button
           type="button"
           id="extent"
           aria-label="Fit trails"
@@ -2089,8 +2172,6 @@
             />
           </svg>
         </button>
-      </div>
-      <div class="mapGlass dockGroup">
         <button
           type="button"
           id="worldPlus"
@@ -3408,6 +3489,7 @@
     const trailView = setupTrailPage();
     const planEdit = setupPlanEdit();
     const mapTrail = setupMapTrail();
+    const compass = setupCompass();
     const pages = {
       home: "landing",
       library: "trailsPage",
@@ -3531,6 +3613,7 @@
     function mapAt(id) {
       const map = L.map(id, {
         zoomControl: false,
+        rotate: id === "world",
         maxZoom: 21,
         minZoom: 2,
         attributionControl: false,
@@ -3624,6 +3707,7 @@
       });
     }
     function switchScreen(key, next) {
+      compass.reset();
       if (surface === "trailPage") trailView.close();
       if (surface === "revise") planEdit.close();
       mapTools.reset();
@@ -3829,7 +3913,8 @@
             (near.leg.index + 1) +
             " of " +
             course.ordered.length +
-            " · North up";
+            " · " +
+            compass.label();
       $("notice").textContent =
         "GPS ±" +
         Math.round(accuracy) +
@@ -3849,6 +3934,7 @@
         Math.PI;
       navArrow = L.marker(near.snap, {
         interactive: false,
+        rotateWithView: true,
         icon: L.divIcon({
           className: "heading",
           iconSize: [26, 26],
@@ -3872,6 +3958,7 @@
       if (!selected?.course?.total || navWatch !== null || !canLocate()) return;
       mapTools.reset();
       mapTrail.clear();
+      compass.takeOver();
       follow = true;
       $("readout").textContent = "Waiting for your position…";
       $("notice").textContent =
@@ -3902,6 +3989,7 @@
       navWatch = watchId;
     }
     function endNavigation() {
+      compass.reset();
       stopNavigation();
       if (selected) {
         showSelection();
@@ -3981,6 +4069,7 @@
     async function selectTrail(r, segments, log = null) {
       if (page !== "atlasNav" || surface !== "browse") return;
       stopNavigation();
+      compass.detach();
       loadId++;
       routesLayer.clearLayers();
       waypointLayer.clearLayers();
@@ -4009,12 +4098,7 @@
     $("centerNav").onclick = () => {
       mapTools.clear();
       follow = true;
-      if (positionLayer)
-        world.setView(
-          positionLayer.getLatLng(),
-          Math.max(16, world.getZoom()),
-          { animate: false },
-        );
+      if (positionLayer) compass.recenter(true);
     };
     $("trailDetails").onclick = () =>
       selected.log
@@ -4344,7 +4428,7 @@
         ? 34
         : Math.min($("sheet").offsetHeight + 48, Math.max(50, size.y - 165));
       const gutter = Math.min(86, Math.round(size.x * 0.22));
-      world.fitBounds(group.getBounds(), {
+      compass.fit(group.getBounds(), {
         animate: false,
         paddingTopLeft: [side ? reserve : 32, Math.min(105, size.y * 0.32)],
         paddingBottomRight: [gutter, bottom],
@@ -4374,6 +4458,7 @@
         waypointLayer = L.layerGroup().addTo(world);
         trailView.bindHold(world);
         mapTools.bindMap(world);
+        compass.bind(world);
         L.control.scale().addTo(world);
         routesLayer = L.featureGroup().addTo(world);
         editLayer = L.featureGroup().addTo(world);
@@ -4381,7 +4466,7 @@
         world.on("dragstart zoomstart", () => {
           moved = true;
         });
-        world.on("dragstart", () => (follow = false));
+        world.on("dragstart", compass.detach);
         world.on("click", (e) => {
           if (mapTools.dismissedTap()) return;
           if (surface === "revise") return planEdit.tap(e.latlng);
@@ -4396,8 +4481,7 @@
       waypointLayer.clearLayers();
       editLayer.clearLayers();
       guideLayer.clearLayers();
-      positionLayer?.remove();
-      positionLayer = null;
+      compass.reset();
       moved = false;
       $("notice").textContent = "";
       $("sheet").className = "float bottom mapGlass";
@@ -4461,7 +4545,7 @@
       layer: askLayer,
       fit() {
         if (surface === "revise") return planEdit.fit();
-        follow = false;
+        compass.detach();
         moved = true;
         const group = selected
           ? guideLayer
@@ -4497,10 +4581,8 @@
       },
       focusPoint(latlng) {
         moved = true;
-        follow = false;
-        world.setView(latlng, Math.max(14, world.getZoom()), {
-          animate: false,
-        });
+        compass.detach();
+        compass.place(latlng, Math.max(14, world.getZoom()));
         const size = world.getSize();
         const rect = $("sheet").getBoundingClientRect();
         const center = world.latLngToContainerPoint(latlng);
@@ -4545,8 +4627,7 @@
         mode = "";
         parts = [];
         editLayer?.clearLayers();
-        positionLayer?.remove();
-        positionLayer = null;
+        compass.reset();
         routesLayer?.clearLayers();
         tracks.clear();
         summaries.clear();
@@ -4622,6 +4703,7 @@
         : "Record GPS";
     }
     function stopGPS() {
+      if (watch !== null) compass.reset();
       if (watch !== null) navigator.geolocation.clearWatch(watch);
       watch = null;
       $("drives").classList.remove("live");
@@ -4642,23 +4724,14 @@
     }
     function position(p) {
       const { latitude: y, longitude: x, accuracy, altitude } = p.coords;
-      if (!positionLayer)
-        positionLayer = L.circleMarker([y, x], {
-          radius: 8,
-          color: "white",
-          fillColor: "#386cf3",
-          fillOpacity: 1,
-        }).addTo(world);
-      positionLayer.setLatLng([y, x]);
-      if (follow)
-        world.setView([y, x], Math.max(world.getZoom(), 16), {
-          animate: false,
-        });
+      compass.fix(p);
       $("notice").textContent =
         "GPS ±" +
         Math.round(accuracy) +
         " m" +
-        (accuracy > 50 ? " · Waiting for better accuracy" : "");
+        (accuracy > 50
+          ? " · Waiting for better accuracy"
+          : " · " + compass.label());
       // Some WebKit providers return microseconds rather than epoch milliseconds.
       const stamp = p.timestamp > 1e14 ? p.timestamp / 1000 : p.timestamp;
       return [
@@ -4675,26 +4748,16 @@
           : "GPS unavailable. Move outside and retry.";
     }
     const options = { enableHighAccuracy: true, maximumAge: 0, timeout: 20000 };
-    $("locate").onclick = () => {
-      mapTools.clear();
-      moved = true;
-      if (navWatch !== null) {
-        $("centerNav").click();
-        return;
-      }
-      if (canLocate()) {
-        follow = true;
-        navigator.geolocation.getCurrentPosition(position, gpsError, options);
-      }
-    };
+    $("locate").onclick = compass.locate;
     function recordGPS() {
       if (!canLocate()) return;
+      compass.takeOver();
       follow = true;
       $("notice").textContent = "Waiting for GPS…";
       if (parts.at(-1).length) parts.push([]);
-      watch = navigator.geolocation.watchPosition(
+      const recording = navigator.geolocation.watchPosition(
         (p) => {
-          if (watch === null || mode !== "gps") return;
+          if (watch !== recording || mode !== "gps") return;
           const point = position(p),
             last = parts.at(-1).at(-1);
           if (p.coords.accuracy > 50) return;
@@ -4709,6 +4772,7 @@
           updateDraft();
         },
         (e) => {
+          if (watch !== recording) return;
           gpsError(e);
           if (e.code === 1) {
             stopGPS();
@@ -4717,6 +4781,7 @@
         },
         options,
       );
+      watch = recording;
       updateDraft();
     }
     function start(which, id = "") {
@@ -4886,6 +4951,7 @@
       }
     }
     window.addEventListener("pagehide", () => {
+      compass.reset();
       if (navWatch !== null) endNavigation();
       if (watch !== null) {
         stopGPS();
@@ -4893,6 +4959,7 @@
       }
     });
     document.addEventListener("visibilitychange", () => {
+      if (document.hidden) compass.reset();
       if (document.hidden && navWatch !== null) {
         endNavigation();
         $("notice").textContent =

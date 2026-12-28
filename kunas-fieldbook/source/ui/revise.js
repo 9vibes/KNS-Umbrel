@@ -310,7 +310,7 @@ function setupPlanEdit() {
     if (!layer) return;
     const side = innerWidth > 920 || (innerWidth >= 480 && innerHeight <= 540),
       size = world.getSize();
-    world.fitBounds(layer.getBounds(), {
+    compass.fit(layer.getBounds(), {
       animate: false,
       maxZoom: 18,
       paddingTopLeft: [
@@ -454,7 +454,7 @@ function setupPlanEdit() {
     ctx.index = +$("editSegment").value;
     ctx.chosen = null;
     draw();
-    world.fitBounds(L.latLngBounds(ctx.lines[ctx.index]), {
+    compass.fit(L.latLngBounds(ctx.lines[ctx.index]), {
       padding: [65, 105],
       maxZoom: 18,
     });

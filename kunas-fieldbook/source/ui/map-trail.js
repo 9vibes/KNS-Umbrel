@@ -48,23 +48,20 @@ function setupMapTrail() {
       box = world.getContainer().getBoundingClientRect(),
       side =
         getComputedStyle(sheet).getPropertyValue("--side-panel").trim() === "1";
-    const dock = $("mapDock").getBoundingClientRect();
-    const right = side
-      ? Math.max(64, box.right - dock.left + 22)
-      : Math.min(78, size.x * 0.21);
+    const left = side
+      ? sheet.getBoundingClientRect().right - box.left + 24
+      : Math.min(36, size.x * 0.09);
+    const right = Math.min(side ? 132 : 76, Math.max(48, size.x - left - 120));
     const bottom = side
       ? 38
       : Math.min(
           box.bottom - sheet.getBoundingClientRect().top + 26,
           Math.max(30, size.y - 152),
         );
-    world.fitBounds(bounds, {
+    compass.fit(bounds, {
       animate: false,
       maxZoom: 17,
-      paddingTopLeft: [
-        Math.min(44, size.x * 0.09),
-        Math.min(107, size.y * 0.31),
-      ],
+      paddingTopLeft: [left, Math.min(107, size.y * 0.31)],
       paddingBottomRight: [Math.min(right, size.x - 135), bottom],
     });
     return true;
@@ -79,6 +76,7 @@ function setupMapTrail() {
   }
   function focus(part) {
     if (!target) return;
+    compass.detach();
     const next = index === part ? -1 : part;
     clearFocus();
     if (next >= 0) {
@@ -114,7 +112,7 @@ function setupMapTrail() {
     if (!target) return;
     cancelAnimationFrame(frame);
     frame = requestAnimationFrame(() => {
-      if (target) fit(target);
+      if (target && !compass.following()) fit(target);
     });
   }
   $("foldSheet").addEventListener("click", refit);

@@ -1,0 +1,144 @@
+/* The compass is always visible below My location, even when GPS is off. */
+#atlas #mapDock {
+  align-items: flex-end;
+  width: var(--rail);
+  overflow: visible;
+  max-height: none;
+}
+#atlas #mapDock .dockGroup {
+  flex: none;
+}
+#atlas #mapDock .compassGroup {
+  width: auto;
+  flex-direction: row;
+  gap: 0;
+  padding: 3px;
+  border-radius: 999px;
+}
+#mapDock .compassGroup button + button:before {
+  display: none;
+}
+#mapDock .compassGroup button {
+  border-radius: 50%;
+  flex: none;
+}
+#mapDock .compassGroup button:not(#northUp) {
+  width: calc(var(--key) - 4px);
+}
+#mapDock .compassGroup button:not(#northUp) svg {
+  width: 18px;
+  height: 18px;
+}
+#atlas #northUp svg {
+  width: calc(var(--key) - 5px);
+  height: calc(var(--key) - 5px);
+}
+#northNeedle {
+  transform-origin: 18px 18px;
+}
+#atlas #locate.hasFix {
+  color: #286af2;
+}
+[data-theme="dark"] #atlas #locate.hasFix {
+  color: #8cb6ff;
+}
+#atlas #locate[aria-pressed="true"] {
+  background: #2868ee;
+  color: white;
+}
+#atlas #locate.waiting {
+  box-shadow: inset 0 0 0 2px var(--surface);
+}
+#atlas #locate[aria-busy="true"] {
+  opacity: 0.54;
+}
+#atlas #locate[aria-pressed="true"] svg {
+  display: none;
+}
+#atlas #locate[aria-pressed="true"]:after {
+  content: "";
+  width: 21px;
+  height: 22px;
+  background: currentColor;
+  clip-path: polygon(50% 0, 95% 94%, 50% 76%, 5% 94%);
+}
+#world .driverFix {
+  pointer-events: none;
+}
+.driverDot,
+.travelVector {
+  position: absolute;
+  inset: 0;
+  display: block;
+}
+.driverDot {
+  background: #2875ff;
+  border: 3px solid white;
+  border-radius: 50%;
+  box-shadow:
+    0 1px 5px #0a2c7c80,
+    0 0 0 7px #367cf626;
+}
+.travelVector {
+  display: none;
+  transform: rotate(var(--direction));
+  filter: drop-shadow(0 1px 1.5px #0f276570);
+}
+.directed .travelVector {
+  display: block;
+}
+.travelVector:after,
+.travelVector:before {
+  content: "";
+  position: absolute;
+  left: 1px;
+  top: -18px;
+  width: 20px;
+  height: 15px;
+  background: white;
+  clip-path: polygon(50% 0, 100% 100%, 50% 79%, 0 100%);
+}
+.travelVector:after {
+  left: 4px;
+  top: -15px;
+  width: 14px;
+  height: 10px;
+  background: #2867ef;
+}
+@media (max-height: 760px), (max-width: 719px) {
+  #atlas #mapDock {
+    gap: 7px;
+  }
+  #atlas #mapDock .scaleGroup {
+    flex-direction: row;
+    width: auto;
+  }
+  #atlas #mapDock .scaleGroup button + button:before {
+    top: 20%;
+    bottom: auto;
+    left: -2px;
+    height: 60%;
+    width: 1px;
+  }
+}
+@media (max-height: 650px), (max-width: 719px) and (max-height: 820px) {
+  #atlas #mapDock {
+    --key: 34px;
+    --rail: 42px;
+    gap: 5px;
+  }
+}
+@media (max-height: 355px) {
+  #atlas #mapDock {
+    --key: 31px;
+    --rail: 39px;
+    gap: 4px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  #locate {
+    transition:
+      background 0.18s ease,
+      color 0.18s ease;
+  }
+}

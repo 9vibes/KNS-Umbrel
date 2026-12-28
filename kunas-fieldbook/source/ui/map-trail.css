@@ -324,22 +324,19 @@
     --side-panel: 1;
     transform: none;
     width: var(--panel-width);
-    right: var(--inset);
+    left: var(--inset);
     top: var(--inset);
-    left: auto;
+    right: auto;
     bottom: auto;
     max-height: calc(100% - var(--inset) - 28px);
   }
-  #atlas:has(#sheet.peek) #mapDock {
-    right: var(--offset);
-  }
   #atlas:has(#sheet.peek) #mapSearch {
     transform: translateX(-50%);
-    left: calc((100% - var(--offset) - var(--rail)) / 2);
+    left: calc((100% + var(--offset) - var(--rail) - var(--inset)) / 2);
     width: min(440px, calc(100% - var(--offset) - var(--rail) - 44px));
   }
   #atlas:has(#sheet.peek) #layersPanel {
-    right: calc(var(--offset) + var(--rail) + 10px);
+    right: calc(var(--inset) + var(--rail) + 10px);
     width: min(284px, calc(100% - var(--offset) - var(--rail) - 22px));
   }
 }
@@ -370,12 +367,6 @@
   }
   #sheet.peek #trailActions {
     padding: 10px 12px;
-  }
-  #atlas:has(#sheet.peek:not(.folded)) #mapDock {
-    max-height: calc(100% - min(54dvh, 100% - 140px) - 48px);
-    overflow: auto;
-    scrollbar-width: none;
-    border-radius: 24px;
   }
 }
 @media (max-height: 620px) {
@@ -490,14 +481,7 @@
   }
 }
 @media (max-width: 719px) and (min-height: 541px) and (max-height: 819px) {
-  #atlas:has(#sheet.peek:not(.folded)) #mapDock {
-    --key: 34px;
-    gap: 5px;
-  }
   #sheet.peek:not(.folded) {
     max-height: min(54dvh, max(212px, calc(100% - 251px)));
-  }
-  #atlas:has(#sheet.peek:not(.folded)) #mapDock {
-    max-height: calc(100% - min(54dvh, max(212px, 100% - 251px)) - 44px);
   }
 }
