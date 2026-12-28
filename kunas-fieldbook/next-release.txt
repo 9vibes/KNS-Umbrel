@@ -1,4 +1,0 @@
-0.16.0
-Trail specifications now use structured data. Existing descriptions are
-preserved. Back up your TrailSpotr data before updating. Unrecognized
-values stay unknown; review them in the editor before relying on them.
