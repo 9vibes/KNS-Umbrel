@@ -129,7 +129,11 @@ function setupCompass() {
       getComputedStyle(sheet).getPropertyValue("--side-panel").trim() === "1" ||
       (rect.width <= size.x * 0.55 && rect.left <= box.left + 35);
     const left = side ? rect.right - box.left + 8 : 8;
-    const right = size.x - Math.min(84, size.x * 0.19);
+    const dock = $("mapDock").getBoundingClientRect();
+    const right =
+      side && dock.width && dock.left > box.left
+        ? dock.left - box.left - 10
+        : size.x - Math.min(84, size.x * 0.19);
     const top = Math.min(83, size.y * 0.27);
     const bottom = side
       ? size.y - 24

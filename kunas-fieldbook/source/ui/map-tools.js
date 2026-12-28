@@ -45,6 +45,7 @@ function setupMapTools(actions) {
       (button.title = collapsed ? "Expand panel" : "Collapse panel"),
     );
     sheet.scrollTop = 0;
+    actions.onFold();
   }
   el("foldSheet").onclick = () => fold(!sheet.classList.contains("folded"));
   function showLayers(open) {

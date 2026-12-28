@@ -2349,24 +2349,63 @@
           <div><small>Ascent</small><b id="mapUp"></b></div>
           <div><small>Descent</small><b id="mapDown"></b></div>
           <div><small>High point</small><b id="mapHigh"></b></div>
+          <div><small>Surface</small><b id="trailSurface"></b></div>
+          <div><small>Drivetrain</small><b id="mapDrive"></b></div>
+          <div><small>Clearance</small><b id="mapClearance"></b></div>
         </div>
-        <div id="mapSurface">
-          <span id="trailSurface"></span><span id="mapDrive"></span
-          ><span id="mapClearance"></span>
-        </div>
-        <div class="mapSub" id="segmentHeader">
-          <h3>Segments <span id="mapSegmentCount"></span></h3>
-          <button id="wholeTrail" type="button">Show all</button>
-        </div>
-        <div id="mapSegments" role="group" aria-label="Focus a segment"></div>
-        <p id="mapEstimate" hidden></p>
-        <div id="mapStops" hidden>
+        <section id="mapAltitude">
           <div class="mapSub">
-            <h3>Waypoints <span id="mapPointCount"></span></h3>
+            <h3 id="mapProfileTitle">Elevation</h3>
+            <span id="mapReading"></span>
           </div>
-          <div id="mapPins"></div>
+          <div id="mapPlot">
+            <div id="mapGraph"></div>
+            <i id="mapCursor" hidden></i>
+            <input
+              type="range"
+              id="mapScrub"
+              aria-label="Position along trail"
+              min="0"
+              max="1000"
+              value="0"
+            />
+          </div>
+          <div id="mapRange">
+            <span id="mapLow"></span><span id="mapPeak"></span>
+          </div>
+          <p id="mapEstimate" hidden></p>
+        </section>
+        <div id="mapRouteParts">
+          <div class="mapSub" id="segmentHeader">
+            <h3>Segments <span id="mapSegmentCount"></span></h3>
+            <button id="wholeTrail" type="button">Show all</button>
+          </div>
+          <div id="mapSegments" role="group" aria-label="Focus a segment"></div>
+          <section id="mapStops">
+            <div class="mapSub">
+              <h3>Waypoints <span id="mapPointCount"></span></h3>
+              <button type="button" id="mapAddPoint" aria-label="Add waypoint">
+                ＋ Add
+              </button>
+            </div>
+            <div id="mapPins"></div>
+          </section>
         </div>
-        <p id="mapNotes"></p>
+        <div id="mapJournal">
+          <div class="mapSub"><h3>Trail details</h3></div>
+          <dl id="mapFacts"></dl>
+          <p id="mapNotes"></p>
+          <div class="mapSub">
+            <h3>Drive log <span id="mapLogCount"></span></h3>
+            <button id="mapManage" type="button">Log &amp; sharing</button>
+          </div>
+          <div id="mapLogs"></div>
+          <div class="mapSub">
+            <h3>Comments <span id="mapCommentCount"></span></h3>
+            <button id="mapComment" type="button">Add comment</button>
+          </div>
+          <div id="mapComments"></div>
+        </div>
       </div>
       <div id="progressBox" hidden>
         <div id="progressTrack"><div id="progressBar"></div></div>
@@ -2413,6 +2452,13 @@
         <button class="primary" id="finish">Finish</button>
       </div>
     </div>
+    <aside
+      id="mapRoutePanel"
+      class="mapGlass"
+      tabindex="0"
+      aria-label="Segments and waypoints"
+      hidden
+    ></aside>
   </section>
   <dialog id="savedPicker" aria-labelledby="pickerTitle">
     <div class="row">
@@ -3160,9 +3206,14 @@
       );
       const seg = [...xml.querySelectorAll("trkseg,rte")]
         .map((s) =>
-          [...s.querySelectorAll("trkpt,rtept")].map((p) =>
-            ["lon", "lat"].map((a) => Number(p.getAttribute(a) || "NaN")),
-          ),
+          [...s.querySelectorAll("trkpt,rtept")].map((p) => {
+            const xy = ["lon", "lat"].map((a) =>
+              Number(p.getAttribute(a) || "NaN"),
+            );
+            const ele = p.querySelector("ele")?.textContent.trim();
+            if (ele && Number.isFinite(Number(ele))) xy.push(Number(ele));
+            return xy;
+          }),
         )
         .filter((s) => s.length);
       const pts = seg.flat();
@@ -3175,6 +3226,20 @@
         throw Error("Invalid GPX. Choose a track with valid coordinates.");
       if (n !== sequence) return;
       detailSeg = seg;
+      // A drive log can have its own track. Do not reuse the parent trail's
+      // time or count the gaps between separate GPX segments.
+      if (kind === "Recorded drive") {
+        let elapsed = 0;
+        for (const part of xml.querySelectorAll("trkseg,rte")) {
+          const samples = part.querySelectorAll("trkpt,rtept");
+          if (samples.length < 2) continue;
+          const timeAt = (i) =>
+            Date.parse(samples[i].querySelector("time")?.textContent);
+          const delta = timeAt(samples.length - 1) - timeAt(0);
+          if (delta > 0) elapsed += delta / 1000;
+        }
+        detailSeg.duration = elapsed;
+      }
       let l = 180,
         r = -180,
         b = 90,
@@ -4107,7 +4172,8 @@
       if (displayedLog && detailSeg.length) {
         const segments = detailSeg
           .filter((s) => s.length > 1)
-          .map((s) => s.map(([x, y]) => [y, x]));
+          .map((s) => s.map(([x, y, ...height]) => [y, x, ...height]));
+        segments.duration = detailSeg.duration;
         switchScreen("atlasNav", "browse");
         openWorld(true);
         selectTrail(route, segments, displayedLog);
@@ -4540,6 +4606,7 @@
         askLayer("street");
     }
     const mapTools = setupMapTools({
+      onFold: mapTrail.layout,
       layer: askLayer,
       fit() {
         if (surface === "revise") return planEdit.fit();

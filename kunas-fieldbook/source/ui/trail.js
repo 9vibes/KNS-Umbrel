@@ -631,12 +631,13 @@ function setupTrailPage() {
       if (coverImg.getAttribute("src") !== src) coverImg.src = src;
     } else coverImg.removeAttribute("src");
     text("trailNotes", r.description || "No trail conditions recorded.");
-    const list = $("commentList");
+    renderComments(r, $("commentList"), $("commentCount"));
+    if (pins) renderPoints();
+  }
+  function renderComments(r, list, count) {
     list.replaceChildren();
-    const comments = (state.comments || []).filter(
-      (c) => c.trail === current.id,
-    );
-    text("commentCount", comments.length);
+    const comments = (state.comments || []).filter((c) => c.trail === r.id);
+    count.textContent = comments.length;
     if (!comments.length) list.append(el("p", "No comments yet."));
     for (const c of comments) {
       const line = el("article", null, "commentLine"),
@@ -653,7 +654,6 @@ function setupTrailPage() {
       line.append(head, el("p", c.text));
       list.append(line);
     }
-    if (pins) renderPoints();
   }
   function showTerrain() {
     $("terrainInfo").hidden = !(segments.estimated || segments.terrainFailed);
@@ -1258,7 +1258,11 @@ function setupTrailPage() {
     refresh: refreshPage,
     cover,
     coverSource,
+    renderComments,
+    usable,
+    enlarge,
     trailSummary,
+    elapsed,
     height,
     addMapPhotos,
     edit,
