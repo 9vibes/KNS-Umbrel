@@ -1,0 +1,18 @@
+diff --git a/web/server.js b/web/server.js
+index 6d37b3a..c628841 100644
+--- a/web/server.js
++++ b/web/server.js
+@@ -78,5 +78,12 @@ const server = createServer((req, res) => {
+   res.setHeader("Referrer-Policy", "no-referrer");
+   res.setHeader("X-Frame-Options", "SAMEORIGIN");
+-  res.setHeader("Content-Security-Policy", policy);
++  // The opt-in Valhalla worker makes credential-free HTTPS requests. Keep
++  // the document and every other worker restricted to same-origin fetches.
++  res.setHeader(
++    "Content-Security-Policy",
++    path === "/ui/valhalla.js"
++      ? "default-src 'none'; connect-src https:; frame-ancestors 'none'; base-uri 'none'"
++      : policy,
++  );
+   res.setHeader("Cache-Control", "private, no-store");
+   if (read) {

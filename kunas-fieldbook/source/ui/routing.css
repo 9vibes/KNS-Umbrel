@@ -307,3 +307,56 @@
     margin: auto;
   }
 }
+#routingPanel > .prefList > .unitRow + .unitRow {
+  border-top: 1px solid var(--edge);
+}
+#routingPanel #routeProviderInfo {
+  overflow-wrap: anywhere;
+}
+#settings #valhallaForm {
+  padding: 14px;
+  border-radius: 18px;
+  background: var(--sunken);
+  border: 1px solid var(--edge);
+}
+#settings #valhallaForm > label {
+  margin: 0;
+  font-weight: 600;
+}
+#settings #valhallaURL {
+  width: 100%;
+  font-size: 16px;
+}
+#settings #valhallaForm p {
+  margin: 9px 0 0;
+  font-size: 13px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+#settings .valhallaActions {
+  display: flex;
+  gap: 8px;
+  margin-top: 14px;
+}
+#settings .valhallaActions button {
+  flex: auto;
+  padding: 8px 10px;
+  min-height: 43px;
+  font-size: 13px;
+  justify-content: center;
+}
+#settings #publicEstimates {
+  margin-top: 12px;
+  border-top: 1px solid var(--edge);
+}
+#settings #publicEstimates label {
+  margin-top: 0;
+  padding: 12px 0 5px;
+}
+#publicEstimates small {
+  display: block;
+  line-height: 1.5;
+}
+#umbrelRegions > p {
+  margin: 9px 0 15px;
+}

@@ -19,7 +19,11 @@ assert.equal(threadBudget(16, 3 * GiB, GiB, "fast"), 1);
 const nodes = new Map();
 const $ = (id) => {
   if (!nodes.has(id))
-    nodes.set(id, { replaceChildren() {}, setAttribute() {} });
+    nodes.set(id, {
+      replaceChildren() {},
+      setAttribute() {},
+      classList: { toggle() {} },
+    });
   return nodes.get(id);
 };
 const latLng = ([lat, lng]) => ({
@@ -64,6 +68,7 @@ const context = {
   preference: () => null,
   trailView: { elapsed: (seconds) => String(seconds) },
   selected: null,
+  navWatch: null,
   surface: "trailPage",
   clearTimeout,
   document: { querySelectorAll: () => [] },

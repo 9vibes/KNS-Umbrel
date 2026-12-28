@@ -1,6 +1,6 @@
 #!/bin/bash
 set -euo pipefail
-img=ghcr.io/9vibes/kunas-fieldbook:0.14.0
+img=ghcr.io/9vibes/kunas-fieldbook:0.15.0
 url=http://127.0.0.1:28117
 docker run --rm --user 0:0 --network none --read-only -v fieldbook-test:/data "$img" node /app/boot.mjs init
 export TRAILSPOTR_SETUP_PASSWORD=$(openssl rand -hex 32)
@@ -13,6 +13,10 @@ probe(){
    echo 'Unexpected demo trail in planner'
    exit 1
  fi
+ curl -fsS -D /tmp/worker-headers "$url/ui/valhalla.js" -o /dev/null
+ grep -iFq "connect-src https:" /tmp/worker-headers
+ curl -fsS -D /tmp/app-headers "$url/drive.html" -o /dev/null
+ grep -iFq "connect-src 'self'" /tmp/app-headers
  grep -q "watchPosition" /tmp/planner
  grep -q "trailsPage" /tmp/planner
  grep -q "drivesPage" /tmp/planner
@@ -28,7 +32,7 @@ probe(){
    exit 1
  fi
  grep -q 'Tile URL or MapTiler style URL' /tmp/planner
- for field in driverMenu openSettings buildSpeed planningSpeed statTimeSource mapTimeSource bulkImport bulkExport providerKey units locate northUp turnLeft turnRight mapCover mapTime mapPlace mapSegments mapPins wholeTrail editSaved reviseTools resumeDrive terrainDetail trailLocation statDifficulty statTime statDrivetrain; do
+ for field in driverMenu openSettings buildSpeed planningSpeed routeProvider valhallaURL testValhalla useValhalla remoteTimes statTimeSource mapTimeSource bulkImport bulkExport providerKey units locate northUp turnLeft turnRight mapCover mapTime mapPlace mapSegments mapPins wholeTrail editSaved reviseTools resumeDrive terrainDetail trailLocation statDifficulty statTime statDrivetrain; do
    grep -q "id=\"$field\"" /tmp/planner
  done
  for file in symbols.js exif-reader.js solid.woff2 fontawesome-license.txt exifreader-license.txt; do
@@ -37,7 +41,7 @@ probe(){
  grep -q 'id="deletePoint"' /tmp/planner
  grep -q 'id="driveFilters"' /tmp/planner
  grep -q 'id="trailFilters"' /tmp/planner
- for name in routing.css routing.js settings.css settings.js session.js transfer.js fflate.js fflate-LICENSE.txt compass.js compass.css map-trail.js map-trail.css revise.js revise.css terrain.js terrain-credits.txt journal.js journal.css night-range.jpg waypoint.js trail.js elevation.js trail.css trail-ranges.svg uploads.js coordinates.js map.css map-tools.js fieldbook.css appearance.js atlas.svg poppins-latin-500-normal.woff2 museomoderno-latin-wght-normal.woff2; do
+ for name in routing.css routing.js valhalla.js settings.css settings.js session.js transfer.js fflate.js fflate-LICENSE.txt compass.js compass.css map-trail.js map-trail.css revise.js revise.css terrain.js terrain-credits.txt journal.js journal.css night-range.jpg waypoint.js trail.js elevation.js trail.css trail-ranges.svg uploads.js coordinates.js map.css map-tools.js fieldbook.css appearance.js atlas.svg poppins-latin-500-normal.woff2 museomoderno-latin-wght-normal.woff2; do
    curl -fsS "$url/ui/$name" >/dev/null
  done
  curl -fsS "$url/leaflet/leaflet.js" -o /tmp/leaflet.js

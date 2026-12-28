@@ -31,13 +31,15 @@ jobs:
       - run: sh kunas-fieldbook/source/prepare.sh
       - name: Check regional build limits and trail time estimates
         run: node kunas-fieldbook/source/routing-time.test.mjs
+      - name: Check public Valhalla requests and privacy defaults
+        run: node kunas-fieldbook/source/public-routing.test.mjs
       - uses: docker/setup-buildx-action@v3
       - uses: docker/build-push-action@v6
         with:
           context: kunas-fieldbook/source/context
           platforms: linux/amd64
           load: true
-          tags: ghcr.io/9vibes/kunas-fieldbook:0.14.0
+          tags: ghcr.io/9vibes/kunas-fieldbook:0.15.0
           cache-from: type=gha,scope=fieldbook
           cache-to: type=gha,mode=min,scope=fieldbook
       - name: Check startup, GPX edits, terrain, photos, waypoints, retries and restart
@@ -47,4 +49,4 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      - run: docker push ghcr.io/9vibes/kunas-fieldbook:0.14.0
+      - run: docker push ghcr.io/9vibes/kunas-fieldbook:0.15.0

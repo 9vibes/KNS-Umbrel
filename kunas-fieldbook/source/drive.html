@@ -1361,6 +1361,7 @@
   <script src="/ui/session.js"></script>
   <script src="/ui/settings.js"></script>
   <link rel="stylesheet" href="/ui/routing.css" />
+  <script src="/ui/valhalla.js"></script>
   <script src="/ui/routing.js"></script>
   <header>
     <div class="brand">
@@ -2849,15 +2850,33 @@
     <div id="settingsBody">
       <section id="routingPanel" hidden>
         <div class="row"><h3>Routing &amp; offline maps</h3><span class="prefPill">Valhalla</span></div>
-        <p>Routes are calculated on Umbrel. Geofabrik sees the region you download and your server’s IP address.</p>
         <div class="prefList">
           <label class="unitRow">Enable routing on this device<input type="checkbox" id="useRouting" /></label>
+          <label class="unitRow">Routing server<select id="routeProvider"><option value="local">Umbrel</option><option value="public">Public server</option></select></label>
+        </div>
+        <form id="valhallaForm" hidden novalidate autocomplete="off">
+          <label for="valhallaURL">Public Valhalla URL</label>
+          <input id="valhallaURL" type="url" maxlength="512" inputmode="url" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="https://routing.example.org" aria-describedby="valhallaPrivacy" />
+          <p id="valhallaPrivacy">Use a trusted HTTPS server that allows browser requests (CORS). It receives your IP and requested route points. Navigation can send GPS positions. No region download needed.</p>
+          <div class="valhallaActions">
+            <button type="button" id="testValhalla">Test connection</button>
+            <button type="submit" class="primary" id="useValhalla">Use server</button>
+          </div>
+          <p id="valhallaMessage" role="status" class="prefStatus"></p>
+          <div id="publicEstimates" hidden>
+            <label class="unitRow">Match trails for estimates<input type="checkbox" id="remoteTimes" /></label>
+            <small>When on, opening an untimed trail automatically sends its route points to this server.</small>
+          </div>
+        </form>
+        <p id="routeProviderInfo" role="status"></p>
+        <div class="prefList">
           <label class="unitRow">Drawing mode<select id="defaultRoute"><option value="free">Freehand</option><option value="road">Road</option><option value="track">Off-road</option></select></label>
           <label class="unitRow">Automatic rerouting<input type="checkbox" id="autoRoute"/></label>
           <label class="unitRow">Planning speed<select id="planningSpeed"></select></label>
         </div>
         <p>Trails without recorded times use your planning speed unless routing is on and Valhalla can match the whole trail. Estimates exclude stops.</p>
         <p>Off-road favors mapped vehicle tracks. Check access and terrain. Rerouting preserves the original GPX.</p>
+        <div id="umbrelRegions">
         <div class="row"><h3>Regions on Umbrel</h3><small id="routingUsage"></small></div>
         <div class="prefList"><label class="unitRow">Build speed<select id="buildSpeed"><option value="auto">Auto</option><option value="light">Light</option><option value="fast">Fast</option></select></label></div>
         <small class="buildHint">Applies to future builds. Thread counts adjust to available CPU and memory. Downloads depend on network speed.</small>
@@ -2865,10 +2884,11 @@
         <div class="regionTools"><select id="routingRegion" aria-label="Routing region"></select><button class="primary" id="downloadRegion">Download</button></div>
         <div id="regionTask" hidden><progress id="regionProgress"></progress><button class="link" id="cancelRegion">Cancel</button></div>
         <p id="routingStatus" role="status"></p>
+        </div>
         <div class="prefList">
           <label class="unitRow">Keep directions in this tab<input type="checkbox" id="keepTurns"/></label>
         </div>
-        <p>Open a trail and prepare directions before losing signal. Keep this tab open to follow the line and turns offline. New routes and rerouting need Umbrel. Region downloads don’t include background map images.</p>
+        <p>Open a trail and prepare directions before losing signal. Keep this tab open to follow the line and turns offline. New routes and rerouting need a connection to the selected server. Region downloads don’t include background map images.</p>
         <small>Routing data © <a href="https://www.openstreetmap.org/copyright" rel="noreferrer" target="_blank">OpenStreetMap contributors</a> · ODbL</small>
       </section>
       <section id="identityPanel">

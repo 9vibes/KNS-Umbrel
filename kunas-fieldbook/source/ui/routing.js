@@ -29,11 +29,166 @@ function setupRouting() {
       : Math.max(1, Math.round(s / 60)) + " min";
   const coords = (p) => [p[0], p[1]];
   const message = (id, text) => ($(id).textContent = text);
-  const send = async (body) => {
-    const owner = actor;
+  // Use one short-lived worker per operation. No data is sent through a
+  // server proxy. The application document keeps its same-origin policy.
+  const workers = new Set();
+  let generation = 0,
+    probe = 0;
+  function cancelWorkers() {
+    generation++;
+    probe++;
+    for (const cancel of workers) cancel();
+    $("testValhalla").disabled = false;
+  }
+  function remote(server, body) {
+    return new Promise((resolve, reject) => {
+      const test = body.action === "status";
+      if (!actor || shared || !server) throw Error("Sign in to use routing.");
+      if (workers.size >= 4)
+        throw Error("Routing is busy. Try again in a moment.");
+      let worker;
+      try {
+        worker = new Worker("/ui/valhalla.js");
+      } catch {
+        throw Error("This browser could not start public routing.");
+      }
+      function done(error, value) {
+        clearTimeout(timer);
+        worker.terminate();
+        workers.delete(cancel);
+        if (error) reject(Error(error));
+        else resolve(value);
+      }
+      const cancel = () => done("Routing server changed.");
+      const timer = setTimeout(
+        () => done("Valhalla took too long. Try again later."),
+        test ? 10000 : 20000,
+      );
+      workers.add(cancel);
+      worker.onerror = () =>
+        done("Couldn’t start public routing. Reload TrailSpotr.");
+      worker.onmessage = ({ data }) => done(data.error, data.value);
+      worker.postMessage({ server, body });
+    });
+  }
+  function resultNote(value, error = false) {
+    $("valhallaMessage").classList.toggle("problem", error);
+    message("valhallaMessage", value);
+  }
+  function providerInfo() {
+    const url = prefs.server;
+    message(
+      "routeProviderInfo",
+      (url
+        ? (active() ? "Using " : "Selected server · ") + url
+        : $("routeProvider").value === "public"
+          ? "Choose Use server to enable public routing on this device."
+          : "Umbrel calculates routes locally. Geofabrik sees the region you download and your server’s IP address.") +
+        (navWatch !== null ? " End navigation to change servers." : ""),
+    );
+  }
+  function providerForm() {
+    const editable = navWatch === null;
+    $("routeProvider").disabled = !editable;
+    $("routeProvider").value = prefs.server ? "public" : "local";
+    $("valhallaURL").value = prefs.server || "";
+    $("valhallaURL").disabled = !editable;
+    showProvider();
+  }
+  function showProvider() {
+    const open = $("routeProvider").value === "public";
+    $("valhallaForm").hidden = !open;
+    $("umbrelRegions").hidden = open && !status?.task;
+    providerInfo();
+    draftChanged();
+  }
+  function draftChanged() {
+    probe++;
+    $("testValhalla").disabled = false;
+    resultNote("");
+    const saved = Boolean(
+      prefs.server &&
+      publicValhalla.base($("valhallaURL").value) === prefs.server,
+    );
+    $("useValhalla").disabled = navWatch !== null || (saved && active());
+    message("useValhalla", saved && active() ? "In use" : "Use server");
+    $("publicEstimates").hidden = !saved;
+    $("remoteTimes").checked = Boolean(prefs.publicTimes);
+  }
+  function switchServer(url) {
+    if (navWatch !== null) return;
+    cancelWorkers();
+    cancelDraw();
+    if (url !== prefs.server) {
+      forget();
+      prefs.publicTimes = false;
+      prefs.server = url;
+      estimates = new WeakMap();
+      prepared = null;
+      choice++;
+    }
+    if (url) prefs.enabled = true;
+    drawing = active() ? prefs.how : "free";
+    save();
+    providerForm();
+  }
+  $("routeProvider").onchange = () => {
+    if ($("routeProvider").value === "local") switchServer("");
+    else showProvider();
+  };
+  $("valhallaURL").oninput = draftChanged;
+  const readServer = () => {
+    const url = publicValhalla.base($("valhallaURL").value);
+    if (!url)
+      resultNote(
+        "Enter a public HTTPS base URL without keys, credentials or query parameters.",
+        true,
+      );
+    return url;
+  };
+  $("testValhalla").onclick = async () => {
+    const url = readServer();
+    if (!url) return;
+    const seq = ++probe;
+    $("testValhalla").disabled = true;
+    resultNote("Checking server status without GPS points…");
     try {
-      const value = await request("routing", body ? "POST" : "GET", body);
-      if (!owner || owner !== actor) throw Error();
+      const { version } = await remote(url, { action: "status" });
+      if (seq === probe)
+        resultNote(
+          "Connected to Valhalla " + version + ". No GPS points sent.",
+        );
+    } catch (e) {
+      if (seq === probe) resultNote(e.message, true);
+    } finally {
+      if (seq === probe) $("testValhalla").disabled = false;
+    }
+  };
+  $("valhallaForm").onsubmit = (e) => {
+    e.preventDefault();
+    const url = readServer();
+    if (!url || navWatch !== null) return;
+    switchServer(url);
+    resultNote("Public routing enabled on this device.");
+  };
+  $("remoteTimes").onchange = () => {
+    if (!prefs.server) return;
+    prefs.publicTimes = $("remoteTimes").checked;
+    estimates = new WeakMap();
+    save();
+  };
+
+  const send = async (body) => {
+    const owner = actor,
+      seq = generation;
+    const directions = body?.action === "match" || body?.action === "route";
+    try {
+      const value =
+        directions && prefs.server
+          ? await remote(prefs.server, body)
+          : await request("routing", body ? "POST" : "GET", body);
+      if (!owner || owner !== actor || (directions && seq !== generation))
+        throw Error("Routing settings changed.");
       return value;
     } catch (e) {
       throw Error(
@@ -45,8 +200,14 @@ function setupRouting() {
   };
   function account() {
     if (actor === state.actor) return;
+    cancelWorkers();
+    cancelDraw();
     forget();
     stop();
+    prepared = null;
+    $("valhallaURL").value = "";
+    $("valhallaMessage").textContent = "";
+    $("routeProviderInfo").textContent = "";
     status = null;
     timeView = null;
     estimates = new WeakMap();
@@ -61,6 +222,8 @@ function setupRouting() {
       keep: true,
       pace: 10,
       speed: "auto",
+      server: "",
+      publicTimes: false,
     };
     $("regionList").replaceChildren();
     $("routingRegion").replaceChildren();
@@ -69,6 +232,11 @@ function setupRouting() {
     try {
       Object.assign(prefs, JSON.parse(preference(key())));
     } catch {}
+    if (prefs.server && publicValhalla.base(prefs.server) !== prefs.server) {
+      prefs.enabled = false;
+      prefs.server = "";
+    }
+    prefs.publicTimes = !!prefs.server && prefs.publicTimes === true;
     if (!speeds.includes(prefs.pace)) prefs.pace = 10;
     if (!["light", "fast", "auto"].includes(prefs.speed)) prefs.speed = "auto";
     updateOptions();
@@ -113,6 +281,8 @@ function setupRouting() {
   };
   $("useRouting").onchange = () => {
     prefs.enabled = $("useRouting").checked;
+    cancelWorkers();
+    estimates = new WeakMap();
     cancelDraw();
     drawing = active() ? prefs.how : "free";
     if (!active()) {
@@ -120,6 +290,7 @@ function setupRouting() {
       prepared = null;
     }
     save();
+    showProvider();
   };
   $("defaultRoute").onchange = () => {
     cancelDraw();
@@ -203,6 +374,7 @@ function setupRouting() {
         (n ? " · " + n + (n === 1 ? " thread" : " threads") : "");
     }
     const task = s.task;
+    $("umbrelRegions").hidden = $("routeProvider").value === "public" && !task;
     $("regionTask").hidden = !task;
     if (task) {
       const meter = $("regionProgress");
@@ -255,7 +427,7 @@ function setupRouting() {
       const changed = status?.version !== s.version;
       status = s;
       paint(s);
-      if (changed) {
+      if (changed && !prefs.server) {
         estimates = new WeakMap();
         refreshTime();
       }
@@ -310,7 +482,7 @@ function setupRouting() {
         return;
       await send({ action, id, version, speed: prefs.speed });
       if (current !== token) return;
-      if (action === "install" && !active()) {
+      if (action === "install" && !active() && !prefs.server) {
         prefs.enabled = true;
         save();
       }
@@ -446,7 +618,9 @@ function setupRouting() {
   function saved() {
     if (!prefs.keep) return [];
     try {
-      return JSON.parse(sessionStorage.getItem(stored())) || [];
+      return (JSON.parse(sessionStorage.getItem(stored())) || []).filter(
+        (row) => (row.server || "") === prefs.server,
+      );
     } catch {
       return [];
     }
@@ -462,7 +636,12 @@ function setupRouting() {
     const key = signature(course);
     if (!key) return false;
     try {
-      const row = { key, steps: route.steps, seconds: route.seconds };
+      const row = {
+        key,
+        server: prefs.server,
+        steps: route.steps,
+        seconds: route.seconds,
+      };
       sessionStorage.setItem(
         stored(),
         JSON.stringify(
@@ -606,7 +785,7 @@ function setupRouting() {
     timeView = { id, seconds, course };
     refreshTime();
   }
-  async function estimate(course, owner, mode) {
+  async function estimate(course, owner, mode, seq) {
     // Bound automatic work per view and validate every piece with the same
     // shape checks as turn guidance. Never present a partial match as a total.
     if (course.ordered.length > 8 || course.total > 200000) return null;
@@ -619,9 +798,15 @@ function setupRouting() {
       if (requests + count > 8) return null;
       const length = part.total / count;
       for (let i = 0; i < count; i++) {
+        // Space out automatic requests to a shared service and check consent
+        // again after the pause, before sending any more points.
+        if (requests && prefs.server)
+          await new Promise((resolve) => setTimeout(resolve, 1000));
         if (
           !active() ||
           actor !== owner ||
+          seq !== generation ||
+          (prefs.server && !prefs.publicTimes) ||
           prefs.how !== mode ||
           timeView?.course?.ordered !== course.ordered
         )
@@ -684,13 +869,19 @@ function setupRouting() {
         : key && saved().find((r) => r.key === key);
     if (route?.seconds > 0) return matched(route.seconds);
     fallback();
-    if (navigator.onLine === false || status?.items.length === 0) return;
+    if (
+      navigator.onLine === false ||
+      (prefs.server ? !prefs.publicTimes : status?.items.length === 0)
+    )
+      return;
     let entry = estimates.get(course.ordered);
     if (!entry || entry.mode !== prefs.how || entry.until < Date.now()) {
       entry = {
         mode: prefs.how,
         until: Date.now() + 60000,
-        promise: estimate(course, actor, prefs.how).catch(() => null),
+        promise: estimate(course, actor, prefs.how, generation).catch(
+          () => null,
+        ),
       };
       estimates.set(course.ordered, entry);
     }
@@ -946,7 +1137,10 @@ function setupRouting() {
         cue("Weak GPS signal", "Waiting for a better location fix…");
     },
     onConnector: () => Boolean(navigation?.head || navigation?.detour),
-    refresh,
+    refresh() {
+      providerForm();
+      return refresh();
+    },
     showTime,
     hideTime,
     units() {
@@ -967,6 +1161,9 @@ function setupRouting() {
     stop,
     begin,
     fix,
-    forget,
+    forget() {
+      cancelWorkers();
+      forget();
+    },
   };
 }
