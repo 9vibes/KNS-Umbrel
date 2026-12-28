@@ -31,7 +31,7 @@ Coordinate conversion and saved trail matching happen locally. Only **Search pla
 
 ## Browse and follow a trail
 
-**Map** shows every trail saved in your account with a readable GPX. **Fit trails** frames them together. Open **View on map** from a trail or tap its line or starting point on Map. Use **Trails** to choose by name when lines overlap. Desktop screens show trail details on the left and segments and waypoint photos on the right. On phones, scroll through one panel with **Navigate** always in reach.
+**Map** shows every trail saved in your account with a readable GPX. **Fit trails** frames them together. Open **View on map** from a trail or tap its line or starting point on Map. Use **Trails** to choose by name when lines overlap. Desktop screens show trail details on the left and segments and waypoint photos on the right. On desktop, the map controls sit at the bottom between the two panels. Choose **Layers** to open the menu above them. On phones the controls stay on the right. Scroll through one panel with **Navigate** always in reach.
 
 ![Expanded trail map with separate trail information and waypoint panels](map-trail.png)
 
@@ -44,13 +44,13 @@ Coordinate conversion and saved trail matching happen locally. Only **Search pla
 - **Details** opens the trail page. **Log & sharing** opens drive history, GPX export and link controls.
 - Use **⇄** before starting to swap the start and finish. **Navigate** follows your position and shows the direction of the saved line, approximate distance remaining and distance from the trail. Drag to look around or tap **Recenter** to follow again.
 - Navigation does not record a drive. It ends if you hide the page. The indicator uses the closest part of the track, so overlapping lines, crossings and poor GPS reception can affect progress. Gaps between segments are excluded. There are no road directions or automatic detours. Check conditions and access separately.
-- Use **Layers** at the top right to select **Local grid** to display tracks without online map requests. Street and topo providers receive your IP address and the viewed area when you enable online layers.
+- Choose **Layers** and then **Local grid** to display tracks without online map requests. Street and topo providers receive your IP address and the viewed area when you enable online layers.
 
 ## Follow your direction of travel
 
 1. Tap **My location** and allow location access. If Fieldbook already has a GPS fix during recording or navigation, skip this step.
 2. Tap the location arrow to enable **Heading up**. The road ahead stays at the top and your recorded path appears behind you. If the phone does not provide a heading, Fieldbook waits for enough movement to estimate it from successive GPS positions. The map holds its last direction while stopped.
-3. Tap the location arrow again to return to **North up**. You can also tap the center of the compass below it. The red needle always points north. Tap the red arc along the left or right edge of the compass to rotate the map 15° in that direction and switch off automatic rotation.
+3. Tap the location arrow again to return to **North up**. You can also tap the center of the compass. The red needle always points north. Tap the red arc along the left or right edge of the compass to rotate the map 15° in that direction and switch off automatic rotation.
 
 Heading is calculated on your device. It follows travel, so turning the phone in your hand will not change the map. Dragging the map leaves heading mode. Rotating or resetting the map does not end a recording.
 
@@ -156,7 +156,7 @@ From this directory in a fresh checkout on Linux AMD64 with Git and Docker, run 
 
 ```sh
 sh source/prepare.sh
-docker build -t ghcr.io/9vibes/kunas-fieldbook:0.9.4 source/context
+docker build -t ghcr.io/9vibes/kunas-fieldbook:0.9.5 source/context
 bash source/smoke.sh
 ```
 

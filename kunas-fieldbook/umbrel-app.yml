@@ -3,7 +3,7 @@ id: kunas-fieldbook
 name: Fieldbook
 tagline: Map, plan and record private off-road trails
 category: productivity
-version: "0.9.4"
+version: "0.9.5"
 port: 28117
 storage:
   dataRoot: data
@@ -50,14 +50,10 @@ gallery:
   - https://raw.githubusercontent.com/9vibes/KNS-Umbrel/master/kunas-fieldbook/planner.png
   - https://raw.githubusercontent.com/9vibes/KNS-Umbrel/master/kunas-fieldbook/layers.png
 releaseNotes: >-
-  View on map now puts trail information on the left and segments and
-  waypoint photos on the right of the desktop map. On phones, scroll one
-  panel for the same information while keeping navigation controls in reach.
-
-
-  Explore the elevation chart to see your position along the trail.
-  Check access information, notes, drive logs and comments, or open a
-  waypoint photo at full size.
+  Open a trail with View on map on desktop to find Layers, My location,
+  the compass, Fit and zoom centered at the bottom between the two panels.
+  The Layers menu opens above the controls. On phones the controls stay
+  on the right.
 dependencies: []
 path: ""
 defaultUsername: ""

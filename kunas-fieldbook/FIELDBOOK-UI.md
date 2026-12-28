@@ -8,7 +8,7 @@ The driver view is served at /drive.html. Home, Map, Trails, Plan and Drives sha
 
 ## Map and Plan
 
-Use the same floating search field in Map and Plan. The search bar stays clear of the right-side buttons for Layers, My location, Fit and zoom. Let the bottom panel collapse without ending the current drawing, navigation or recording. The map keeps its attribution visible. Allow room for a phone keyboard and respect reduced motion and transparency settings.
+Use the same floating search field in Map and Plan. Keep the search field clear of Layers, My location, the compass, Fit and zoom. These controls normally run down the right edge. Let the bottom panel collapse without ending the current drawing, navigation or recording. The map keeps its attribution visible. Allow room for a phone keyboard and respect reduced motion and transparency settings.
 
 Parse decimal and degrees, minutes and seconds (DMS) coordinates on the device. Search only the active driver's saved trails. A pin previews a location. Only **Start here** or **Add point** writes that location into the drawing. Dismissing the picker by tapping the map must leave the route untouched.
 
@@ -16,15 +16,15 @@ A driver can explicitly send a place name via the server's search endpoint to [O
 
 ## Map orientation
 
-Place the compass immediately below My location. Keep the dial the same width as My location. Wrap the red rotation arrows around its left and right edges. Give each arc a generous tap area and keep the center available to reset north. Each tap on an arc rotates the map 15°. The red needle points north. After an accurate fix, the location button toggles between heading up and north up. In heading mode, position the driver below the center of the unobstructed map to show more of the route ahead. Keep the position arrow, waypoints, line and tap targets aligned at every bearing.
+Place the compass immediately after My location in the toolbar. Keep the dial the same width as My location. Wrap the red rotation arrows around its left and right edges. Give each arc a generous tap area and keep the center available to reset north. Each tap on an arc rotates the map 15°. The red needle points north. After an accurate fix, the location button toggles between heading up and north up. In heading mode, position the driver below the center of the unobstructed map to show more of the route ahead. Keep the position arrow, waypoints, line and tap targets aligned at every bearing.
 
 Use GPS course or the bearing between reliable fixes, holding the last course at a stop. Reuse the recording or navigation watch when active. End the separate foreground watch on manual rotation, reset, drag, exit or when the page is hidden.
 
 ## Selected trail on Map
 
-Open the same selection from View on map, trail search or a tapped track. At 1024 pixels wide and 541 pixels high or larger, float independently scrolling cards on each side of the map. The left holds the cover, route statistics, elevation, access notes, drive history and comments. The right holds segments and waypoint photos. Fit the route in the space between the cards, leaving room for the search field and compass. Collapse both together.
+Open the same selection from View on map, trail search or a tapped track. At 1024 pixels wide and 541 pixels high or larger, float independently scrolling cards on each side of the map. The left holds the cover, route statistics, elevation, access notes, drive history and comments. The right holds segments and waypoint photos. Center the search field at the top and the horizontal map controls at the bottom between the cards. Open Layers just above the controls. Keep the route, elevation cursor and GPS marker clear of the toolbar. Collapse the cards together and keep the controls at the bottom.
 
-On smaller screens use one scrolling panel. Reuse the same segment and waypoint controls when switching layouts. Keep Details, Reverse and Navigate in reach while scrolling. The elevation cursor follows the current direction. Add a waypoint at the chart position or hold a point on the map. Show the distance of each waypoint from the active start.
+On smaller screens use one scrolling panel and keep the controls on the right. Reuse the same segment and waypoint controls when switching layouts. Keep Details, Reverse and Navigate in reach while scrolling. The elevation cursor follows the current direction. Add a waypoint at the chart position or hold a point on the map. Show the distance of each waypoint from the active start.
 
 Reuse the cover, location, unit settings and recorded statistics from Trail details. Each segment row uses its own elevation profile. Selecting a row emphasizes only that segment, with other legs dimmed. Show all restores the complete route. Preserve the original segment numbers in reverse order and keep navigation independent of segment focus.
 
