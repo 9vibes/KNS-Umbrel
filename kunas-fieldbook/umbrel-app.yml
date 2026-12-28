@@ -3,7 +3,7 @@ id: kunas-fieldbook
 name: Fieldbook
 tagline: Map, plan and record private off-road trails
 category: productivity
-version: "0.11.1"
+version: "0.11.2"
 port: 28117
 storage:
   dataRoot: data
@@ -56,11 +56,10 @@ gallery:
   - https://raw.githubusercontent.com/9vibes/KNS-Umbrel/master/kunas-fieldbook/planner.png
   - https://raw.githubusercontent.com/9vibes/KNS-Umbrel/master/kunas-fieldbook/layers.png
 releaseNotes: >-
-  Fixes mobile sign-in when browser storage is full or restricted.
-  Email sign-in now handles capitalization changes from phone keyboards
-  when the address matches one account. Fieldbook checks that the browser
-  kept your session before opening your trails. Sign-in messages now
-  distinguish an incorrect login from a lost connection or blocked cookies.
+  Fixes sign-in when a browser kept an older Drives filter after updating.
+  Reload Fieldbook once after this update. The browser now automatically
+  requests matching scripts and styles whenever they change.
+  Keep your site data so pending uploads and drafts stay on your device.
 dependencies: []
 path: ""
 defaultUsername: ""
