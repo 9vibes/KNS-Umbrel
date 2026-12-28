@@ -3,7 +3,7 @@ id: kunas-fieldbook
 name: TrailSpotr
 tagline: Map, plan and record private off-road trails
 category: productivity
-version: "0.16.1"
+version: "0.16.2"
 port: 28117
 storage:
   dataRoot: data
