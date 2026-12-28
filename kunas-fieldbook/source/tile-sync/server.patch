@@ -1,0 +1,7 @@
+--- a/web/server.js
++++ b/web/server.js
+@@ -18,3 +18,3 @@
+ const writes = {
+-  POST: /^\/api\/v1\/(?:routing|auth\/(?:login|logout|reset|confirm-reset|setup)|(?:settings|user)\/[a-zA-Z0-9]{15}(?:\/email)?)$/,
++  POST: /^\/api\/v1\/(?:garage\/layers|routing|auth\/(?:login|logout|reset|confirm-reset|setup)|(?:settings|user)\/[a-zA-Z0-9]{15}(?:\/email)?)$/,
+   PUT: /^\/api\/v1\/(?:trail\/form|summit-log\/form|garage\/[a-zA-Z0-9]{15}|trail-link-share)$/,

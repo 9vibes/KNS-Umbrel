@@ -87,9 +87,9 @@ function setupSettings(openProfile) {
   $("openSettings").onclick = () => {
     dismiss();
     showAccount();
-    sources.list();
     transfer.summary();
     $("unitStatus").textContent = $("providerStatus").textContent = "";
+    sources.list();
     panel("identityPanel");
     dialog.showModal();
   };
@@ -349,12 +349,13 @@ function mapTilerStyle(raw) {
 }
 
 // Raster requests go directly from Leaflet to the chosen provider. Keep
-// templates separate from keys, and never put a key in server account data.
+// browser keys in memory only after loading the authenticated account.
 function setupTileSources() {
   let storageId,
     providers = [],
     selectedShade = "",
     editing,
+    generation = 0, loading = false, busy = false, loadError = false,
     type;
   const form = $("editProvider"),
     opacity = $("providerOpacity");
@@ -401,20 +402,26 @@ function setupTileSources() {
     const p = find(selectedShade);
     return ready(p) && p.type === "shade" ? p : null;
   }
+  // Only the device's opt-in and revision IDs belong in browser storage.
   function persist(base = pref) {
     if (!storageId) return;
-    const saved = providers.map(({ key, ...p }) => ({
-      ...p,
-      key: p.remember ? key : "",
+    localStorage.setItem(storageId + "-selection", JSON.stringify({
+      base, shade: selectedShade,
+      baseRevision: find(base)?.revision,
+      shadeRevision: find(selectedShade)?.revision,
     }));
-    const transient = providers
-      .filter((p) => !p.remember && p.key)
-      .map((p) => [p.id, p.key]);
-    sessionStorage.setItem(storageId, JSON.stringify(transient));
-    localStorage.setItem(
-      storageId,
-      JSON.stringify({ providers: saved, base, shade: selectedShade }),
-    );
+  }
+  function forgetLegacy(id) {
+    try {
+      const data = JSON.parse(localStorage.getItem(storageId) || "{}");
+      const remaining = (data.providers || []).filter(p => p.id !== id);
+      if (remaining.length) localStorage.setItem(storageId, JSON.stringify({providers:remaining}));
+      else localStorage.removeItem(storageId);
+      const keys = JSON.parse(sessionStorage.getItem(storageId) || "[]").filter(([k]) => k !== id);
+      if (keys.length) sessionStorage.setItem(storageId, JSON.stringify(keys));
+      else sessionStorage.removeItem(storageId);
+      return true;
+    } catch { return false; }
   }
   function select(mode) {
     if (mode === "grid") selectedShade = "";
@@ -425,50 +432,55 @@ function setupTileSources() {
       // Keep the layer active for this visit even if preferences are blocked.
     }
   }
-  function load(owner) {
-    providers = [];
-    selectedShade = "";
-    storageId = owner && !shared ? "fb-layers-" + owner : "";
-    let mode = standardMap();
-    if (storageId)
-      try {
-        const data = JSON.parse(localStorage.getItem(storageId) || "{}");
-        const transient = new Map(
-          JSON.parse(sessionStorage.getItem(storageId) || "[]"),
-        );
-        for (const item of data.providers || []) {
-          if (
-            !/^custom-[a-f0-9]{16}$/.test(item.id) ||
-            !["base", "shade"].includes(item.type)
-          )
-            continue;
-          template(item.url);
-          providers.push({
-            ...item,
-            key: item.remember ? item.key : transient.get(item.id) || "",
-          });
-        }
-        const saved = find(data.base);
-        if (saved?.type === "base") mode = ready(saved) ? saved.id : "grid";
-        if (
-          mode !== "grid" &&
-          find(data.shade)?.type === "shade" &&
-          ready(find(data.shade))
-        )
-          selectedShade = data.shade;
-      } catch {
-        providers = [];
-        mode = "grid";
-        selectedShade = "";
-      }
+  function render(mode) {
     pref = mode;
     mapTools.syncLayer(pref);
     sync();
+    list();
     if (world || detail) {
       setTiles(world, pref);
       setTiles(detail, pref);
       trailView.layer();
     }
+  }
+  async function load(owner) {
+    const ticket = ++generation;
+    providers = [];
+    selectedShade = "";
+    busy = loadError = false;
+    storageId = owner && !shared ? "fb-layers-" + owner : "";
+    loading = !!storageId;
+    cancel();
+    render(storageId ? "grid" : standardMap());
+    if (!storageId) return;
+    try {
+      const data = await request("garage/layers", "POST", {action:"list", actor:owner});
+      if (ticket !== generation) return;
+      for (const p of data.providers) template(p.url);
+      providers = data.providers;
+    } catch {
+      if (ticket !== generation) return;
+      loadError = true;
+    }
+    loading = false;
+    let mode = standardMap();
+    try {
+      const legacy = JSON.parse(localStorage.getItem(storageId) || "{}");
+      const selection = JSON.parse(localStorage.getItem(storageId + "-selection") || "null") || legacy;
+      const transient = new Map(JSON.parse(sessionStorage.getItem(storageId) || "[]"));
+      // Older browser-only credentials stay local until the owner saves that layer.
+      for (const p of legacy.providers || []) {
+        if (!/^custom-[a-f0-9]{16}$/.test(p.id) || !["base","shade"].includes(p.type) || find(p.id)) continue;
+        template(p.url);
+        providers.push({...p, revision:undefined, key:p.remember ? p.key : transient.get(p.id) || ""});
+      }
+      const base = find(selection.base), shade = find(selection.shade);
+      if (selection.base?.startsWith("custom-"))
+        mode = base?.type === "base" && ready(base) && selection.baseRevision === base.revision ? base.id : "grid";
+      if (mode !== "grid" && shade?.type === "shade" && ready(shade) && selection.shadeRevision === shade.revision)
+        selectedShade = shade.id;
+    } catch { mode = "grid"; }
+    render(mode);
   }
   function layer(item) {
     const credit = document.createElement("span");
@@ -573,6 +585,11 @@ function setupTileSources() {
     geo.value = pref;
   }
   function list() {
+    $("addBase").disabled = $("addShade").disabled = loading || busy;
+    $("saveProvider").disabled = $("removeProvider").disabled = busy;
+    if (loading || loadError) $("providerStatus").textContent = loading
+      ? "Loading account layers…" : "Couldn’t load account layers. Reconnect and reload.";
+    else if ($("providerStatus").textContent === "Loading account layers…") $("providerStatus").textContent = "";
     for (const [kind, box] of [
       ["base", $("baseProviders")],
       ["shade", $("shadeProviders")],
@@ -588,6 +605,7 @@ function setupTileSources() {
           template(item.url) +
           (item.key ? " · Key set" : ready(item) ? "" : " · Key needed") +
           (pref === item.id || selectedShade === item.id ? " · Active" : "");
+        if (!item.revision) note.textContent += " · Device only — save to sync";
         label.append(note);
         edit.textContent = "Edit";
         button.append(label, edit);
@@ -665,7 +683,6 @@ function setupTileSources() {
     $("providerKey").placeholder = item?.key
       ? "Leave blank to keep the saved key"
       : "Browser key for this provider";
-    $("rememberKey").checked = !!item?.remember;
     $("providerCredit").value = item?.credit || "";
     opacity.closest("label").hidden = kind !== "shade";
     opacity.value = item?.opacity || 40;
@@ -679,35 +696,44 @@ function setupTileSources() {
   $("addBase").onclick = () => editor("base");
   $("addShade").onclick = () => editor("shade");
   $("providerCancel").onclick = cancel;
-  function save(items) {
-    const old = providers,
-      oldShade = selectedShade;
-    let mode = pref;
-    if (editing?.id === pref) mode = "grid";
-    if (editing?.id === selectedShade || mode === "grid") selectedShade = "";
-    providers = items;
+  async function save(item) {
+    if (loading || busy || !storageId) return;
+    const ticket = generation, old = editing, id = item?.id || old.id;
+    busy = true;
+    list();
+    let result;
     try {
-      persist(mode);
-    } catch {
-      providers = old;
-      selectedShade = oldShade;
-      $("providerError").textContent =
-        "Can’t save layers in this browser. Check available storage.";
+      result = await request("garage/layers", "POST", {
+        actor: state.actor, action: item ? "save" : "remove", id,
+        revision: old?.revision ?? null, item,
+      });
+      if (ticket !== generation) return;
+      if (item ? result.saved?.id !== id : result.saved !== null) throw Error();
+    } catch (err) {
+      if (ticket !== generation) return;
+      busy = false;
+      list();
+      $(form.hidden ? "providerStatus" : "providerError").textContent = err.status === 409
+        ? "Layer changed on another device. Reload before editing."
+        : "Couldn’t save to your account. Check your connection and try again.";
       return;
     }
-    if (mode !== pref || selectedShade !== oldShade) changeLayer(mode);
-    else sync();
+    busy = false;
+    providers = providers.filter(p => p.id !== id);
+    if (item) providers.push(result.saved);
+    if (pref === id || selectedShade === id) {
+      selectedShade = "";
+      changeLayer(pref === id ? "grid" : pref);
+    } else sync();
+    const cleaned = forgetLegacy(id);
     cancel();
     list();
-    $("providerStatus").textContent =
-      "Layers updated. Choose a source in Map → Layers.";
+    $("providerStatus").textContent = !cleaned ? "Account updated. Clear old browser data manually."
+      : item ? "Saved to your account. Choose this layer on each device." : "Layer removed.";
   }
   $("removeProvider").onclick = () => {
-    if (
-      editing &&
-      confirm("Remove " + editing.name + " and its key from this browser?")
-    )
-      save(providers.filter((p) => p !== editing));
+    if (editing && confirm("Remove " + editing.name + " and its key " +
+        (editing.revision ? "from your account?" : "from this browser?"))) return save(null);
   };
   form.onsubmit = (e) => {
     e.preventDefault();
@@ -738,15 +764,10 @@ function setupTileSources() {
         name,
         url,
         key,
-        remember: $("rememberKey").checked,
         credit: val("providerCredit"),
         opacity: Number(opacity.value),
       };
-      save(
-        editing
-          ? providers.map((p) => (p === editing ? next : p))
-          : [...providers, next],
-      );
+      return save(next);
     } catch (error) {
       $("providerError").textContent = error.message;
     }

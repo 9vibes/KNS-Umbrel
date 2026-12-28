@@ -3087,13 +3087,10 @@
               spellcheck="false"
               placeholder="Browser key for this provider"
           /></label>
-          <label class="rememberKey"
-            ><input id="rememberKey" type="checkbox" />Remember key in this
-            browser</label
-          >
           <p class="prefHelp">
-            Use a browser key, never a secret token. Remembered keys are stored
-            on this device. Other keys expire when you close the tab.
+            Saved on your TrailSpotr server for your account. Choose the layer
+            on each device. Use a browser key, not a secret token: signed-in
+            devices send the key directly to the tile provider.
           </p>
           <label
             >Attribution<input
@@ -3860,7 +3857,7 @@
         body = JSON.stringify(body);
       }
       const signingIn =
-        path.startsWith("auth/") || path === "user" || path === "garage";
+        path.startsWith("auth/") || path === "user" || path === "garage" || path === "garage/layers";
       let timer, signal;
       if (typeof AbortSignal.timeout === "function")
         signal = AbortSignal.timeout(30000);

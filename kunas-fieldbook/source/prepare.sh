@@ -30,6 +30,9 @@ cp backend/offroad.test.ts context/web/src/routes/api/v1/garage/
 cp -R fieldbook-terrain context/web/
 cp -R fieldbook-places context/web/
 git -C context apply ../protomaps/server.patch
+git -C context apply ../tile-sync/server.patch
+mkdir -p context/web/src/routes/api/v1/garage/layers
+cp tile-sync/+server.js tile-sync/store.mjs context/web/src/routes/api/v1/garage/layers/
 cp protomaps/archive.mjs protomaps/world.pmtiles context/
 cp -R leaflet ui context/web/static/
 cp protomaps/protomaps.js protomaps/notices.txt context/web/static/leaflet/
