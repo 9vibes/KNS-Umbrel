@@ -14,9 +14,15 @@ Parse decimal and degrees, minutes and seconds (DMS) coordinates on the device. 
 
 A driver can explicitly send a place name via the server's search endpoint to [OpenStreetMap Nominatim](https://nominatim.openstreetmap.org/). Do not send keystrokes, trail lists or coordinates to the geocoder. Online map layers remain a separate preference.
 
+## Map orientation
+
+Place the compass immediately below My location. Use a red needle for north, two curved arrows for 15° rotation and a center button to reset north. After an accurate fix, the location button toggles between heading up and north up. In heading mode, position the driver below the center of the unobstructed map to show more of the route ahead. Keep the position arrow, waypoints, line and tap targets aligned at every bearing.
+
+Use GPS course or the bearing between reliable fixes, holding the last course at a stop. Reuse the recording or navigation watch when active. End the separate foreground watch on manual rotation, reset, drag, exit or when the page is hidden.
+
 ## Selected trail on Map
 
-Show the floating trail panel on the right and keep the search bar and map controls clear of it. On narrow phones, put the same content at the bottom. Fit the route into the visible map area. Keep Details, Reverse and Navigate in reach as the driver scrolls the trail information.
+Show the floating trail panel on the left and keep the search bar and map controls clear of it. On narrow phones, put the same content at the bottom. Fit the route into the visible map area. Keep Details, Reverse and Navigate in reach as the driver scrolls the trail information.
 
 Reuse the cover, location, unit settings and recorded statistics from Trail details. Each segment row uses its own elevation profile. Selecting a row emphasizes only that segment, with other legs dimmed. Show all restores the complete route. Preserve the original segment numbers in reverse order and keep navigation independent of segment focus.
 
@@ -63,6 +69,8 @@ The profile shows the current driver's pending uploads with their local timestam
 
 The bundled [Leaflet](https://leafletjs.com/) renderer is distributed under its [BSD license](source/leaflet/LICENSE). Street tiles use [OpenStreetMap](https://www.openstreetmap.org/copyright). Topography uses [OpenTopoMap](https://opentopomap.org/) with OpenStreetMap and SRTM data and CC BY-SA map styling. Only request tiles for the current viewport. Never send GPX files, account identifiers or sharing tokens to a tile provider.
 
+
+[Leaflet Rotate 0.6.2](https://www.npmjs.com/package/leaflet-rotate/v/0.6.2) provides map rotation. The [unminified distribution](source/leaflet/rotate.js) is bundled under [GPL-3.0](source/leaflet/rotate-license.txt). See the [upstream source](https://github.com/Raruto/leaflet-rotate).
 
 ## Account screen credits
 

@@ -31,7 +31,7 @@ Coordinate conversion and saved trail matching happen locally. Only **Search pla
 
 ## Browse and follow a trail
 
-**Map** shows every trail saved in your account with a readable GPX. **Fit trails** frames them together. Tap a line or starting point to open the trail panel. It appears on the right on wide screens and opens at the bottom on narrow phones. Use **Trails** to choose by name when lines overlap.
+**Map** shows every trail saved in your account with a readable GPX. **Fit trails** frames them together. Tap a line or starting point to open the trail panel. It appears on the left on wide screens and opens at the bottom on narrow phones. Use **Trails** to choose by name when lines overlap.
 
 ![Map with cover, trail statistics, segment profiles and waypoints](map-trail.png)
 
@@ -43,6 +43,14 @@ Coordinate conversion and saved trail matching happen locally. Only **Search pla
 - Use **⇄** before starting to swap the start and finish. **Navigate** follows your position and shows the direction of the saved line, approximate distance remaining and distance from the trail. Drag to look around or tap **Recenter** to follow again.
 - Navigation does not record a drive. It ends if you hide the page. The indicator uses the closest part of the track, so overlapping lines, crossings and poor GPS reception can affect progress. Gaps between segments are excluded. There are no road directions or automatic detours. Check conditions and access separately.
 - Use **Layers** at the top right to select **Local grid** to display tracks without online map requests. Street and topo providers receive your IP address and the viewed area when you enable online layers.
+
+## Follow your direction of travel
+
+1. Tap **My location** and allow location access. If Fieldbook already has a GPS fix during recording or navigation, skip this step.
+2. Tap the location arrow to enable **Heading up**. The road ahead stays at the top and your recorded path appears behind you. If the phone does not provide a heading, Fieldbook waits for enough movement to estimate it from successive GPS positions. The map holds its last direction while stopped.
+3. Tap the location arrow again to return to **North up**. You can also tap the center of the compass below it. The red needle always points north. The two curved arrows rotate the map by 15° per tap and switch off automatic rotation.
+
+Heading is calculated on your device. It follows travel, so turning the phone in your hand will not change the map. Dragging the map leaves heading mode. Rotating or resetting the map does not end a recording.
 
 ## Find a trail or drive
 
@@ -146,7 +154,7 @@ From this directory in a fresh checkout on Linux AMD64 with Git and Docker, run 
 
 ```sh
 sh source/prepare.sh
-docker build -t ghcr.io/9vibes/kunas-fieldbook:0.9.1 source/context
+docker build -t ghcr.io/9vibes/kunas-fieldbook:0.9.2 source/context
 bash source/smoke.sh
 ```
 
