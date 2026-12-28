@@ -1222,10 +1222,6 @@
     #gps {
       min-height: 44px;
     }
-    #planExtras button {
-      margin: 9px auto 0;
-      padding: 5px;
-    }
     #sheet.browse {
       padding: 10px 16px;
     }
@@ -1628,7 +1624,7 @@
             >Trails
           </button>
           <div class="coverButtons">
-            <button id="editSaved" class="onPhoto">
+            <button id="editSaved" class="onPhoto" hidden>
               <svg viewBox="0 0 24 24" aria-hidden="true">
                 <path d="m4 15 12-12 5 5-12 12-6 1Zm9-9 5 5" /></svg
               >Edit trail
@@ -2406,7 +2402,7 @@
           ><strong id="atlasTitle">Saved trails</strong
           ><span id="mapPlace"></span>
         </div>
-        <button class="link" id="atlasList">Trails →</button>
+        <button class="link" id="resumeDrive" hidden>Resume drive</button>
         <button
           class="round"
           id="closeTrail"
@@ -2534,9 +2530,6 @@
         />
       </div>
       <div id="reviseTools" hidden></div>
-      <div id="planExtras" hidden>
-        <button class="link" id="pickSaved" hidden>Edit saved trail</button>
-      </div>
       <div id="drawRouting" hidden>
         <div role="group" aria-label="Drawing mode" class="routeSwitch">
           <button data-drawmode="free">Freehand</button><button data-drawmode="road">Road</button><button data-drawmode="track">Off-road</button>
@@ -2558,19 +2551,6 @@
       hidden
     ></aside>
   </section>
-  <dialog id="savedPicker" aria-labelledby="pickerTitle">
-    <div class="row">
-      <h2 id="pickerTitle">Edit saved trail</h2>
-      <button class="link" id="closePicker">Cancel</button>
-    </div>
-    <input
-      type="search"
-      placeholder="Search saved trails"
-      aria-label="Search saved trails"
-      id="pickSearch"
-    />
-    <div id="pickResults"></div>
-  </dialog>
   <dialog id="permission">
     <div class="row">
       <h2>
@@ -3003,7 +2983,7 @@
               placeholder="Mountain terrain"
           /></label>
           <label
-            >XYZ tile URL<input
+            >Tile URL or MapTiler style URL<input
               id="providerUrl"
               type="text"
               inputmode="url"
@@ -3015,8 +2995,9 @@
               placeholder="https://…/{z}/{x}/{y}.png?key={key}"
           /></label>
           <p class="prefHelp">
-            Use an HTTPS raster URL with {z}, {x} and {y}. Place {key} where
-            your provider expects the API key.
+            Paste a MapTiler style.json link to use its raster tiles. We move
+            its key into the field below. Other HTTPS tile URLs need {z}, {x}
+            and {y}, plus {key} if required.
           </p>
           <label
             >API key · optional<input
@@ -4101,6 +4082,9 @@
     function recordedDrive(r) {
       return !!r.gpx && /^Recorded GPS(?:\r?\n|$)/.test(r.description || "");
     }
+    function ownsTrail(r) {
+      return !!state.actor && !shared && r?.author === state.actor;
+    }
     function trails() {
       return (state.routes || []).filter((r) => !recordedDrive(r));
     }
@@ -4589,7 +4573,7 @@
       $("readout").textContent = "Waiting for your position…";
       $("notice").textContent =
         "Follow the marked track. No turn instructions.";
-      $("atlasList").hidden =
+      $("resumeDrive").hidden =
         $("trailActions").hidden =
         $("trailStats").hidden =
         $("closeTrail").hidden =
@@ -4647,9 +4631,6 @@
           selected.log.date.slice(0, 10) +
           " · " +
           (reverse ? "Reverse" : "Forward");
-      $("atlasList").hidden = !!selected.log;
-      $("atlasList").textContent = "Edit";
-      $("atlasList").onclick = () => planEdit.open(r);
       $("notice").textContent = "";
       $("closeTrail").hidden =
         $("trailStats").hidden =
@@ -4713,7 +4694,7 @@
       reverse = false;
       $("atlasTitle").textContent = r.name;
       $("readout").textContent = "Opening trail…";
-      $("atlasList").hidden = true;
+      $("resumeDrive").hidden = true;
       $("closeTrail").hidden = false;
       if (!segments) item.segs = await routeGps(r);
       if (selected !== item || surface !== "browse") return;
@@ -5028,7 +5009,6 @@
     }
     $("search").oninput = renderLists;
     $("seeAll").onclick =
-      $("atlasList").onclick =
       $("openTrails").onclick =
         () => showPage("library");
     $("openDrives").onclick = () => showPage("drives");
@@ -5131,7 +5111,7 @@
       mapTools.syncLayer(pref);
       appSettings.sources.sync();
       for (const id of [
-        "atlasList",
+        "resumeDrive",
         "closeTrail",
         "navActions",
         "progressBox",
@@ -5140,7 +5120,6 @@
         "editing",
         "drawRouting",
         "planActions",
-        "planExtras",
         "reviseTools",
       ])
         $(id).hidden = true;
@@ -5161,15 +5140,12 @@
         $("readout").textContent =
           "Draw on the map or import a GPX file. Trails start private.";
         $("planActions").hidden = false;
-        $("planExtras").hidden = $("pickSaved").hidden =
-          !state.actor || !trails().length;
         if (mode === "gps") {
-          $("planActions").hidden = $("planExtras").hidden = true;
+          $("planActions").hidden = true;
           $("readout").textContent =
             "A GPS recording is paused. Finish it in Drives before you start a new trail.";
-          $("atlasList").hidden = false;
-          $("atlasList").textContent = "Resume drive";
-          $("atlasList").onclick = resumeDraft;
+          $("resumeDrive").hidden = false;
+          $("resumeDrive").onclick = resumeDraft;
         }
       } else {
         $("atlasTitle").textContent = "Record a drive";
@@ -5453,7 +5429,7 @@
       parts = [[]];
       routing.reset();
       $("notice").textContent = "";
-      $("planActions").hidden = $("planExtras").hidden = true;
+      $("planActions").hidden = true;
       updateDraft();
       if (which === "gps") {
         showGuide();

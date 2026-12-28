@@ -284,6 +284,7 @@ await assert.rejects(replace(randomUUID().replaceAll("-", "")), /returned 409/);
 const garage = await api("garage"),
   edited = garage.routes.find((r) => r.id === original);
 assert.equal(garage.routes.length, 2);
+assert.equal(edited.author, actor);
 assert.equal(edited.name, "Updated route");
 assert.equal(edited.duration, 5220);
 assert.equal(edited.public, false);
@@ -306,6 +307,10 @@ async function driveAction(id, kind, extra = {}) {
     form.set(k, v);
   return api("garage/" + id, "PUT", form, randomUUID().replaceAll("-", ""));
 }
+await assert.rejects(
+  driveAction(original, "trailEdit", { author: "other-driver" }),
+  /returned 403/,
+);
 await assert.rejects(driveAction(original, "promoteDrive"), /returned 400/);
 const driveId = await upload(
   randomUUID(),
@@ -313,6 +318,7 @@ const driveId = await upload(
   "Recorded GPS\nDrivetrain: 4WD",
 );
 const recording = (await api("garage")).routes.find((r) => r.id === driveId);
+assert.equal(recording.author, actor);
 await assert.rejects(
   driveAction(driveId, "trailEdit", {
     name: recording.name,

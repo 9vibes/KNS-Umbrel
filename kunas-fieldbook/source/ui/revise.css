@@ -4,8 +4,7 @@
 .editStrip,
 .editFoot,
 #editCover,
-#editPinList button,
-#pickResults button {
+#editPinList button {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -27,8 +26,7 @@
 }
 #terrainInfo[hidden],
 #reviseTools[hidden],
-#reviseTools [hidden],
-#pickSaved[hidden] {
+#reviseTools [hidden] {
   display: none !important;
 }
 #terrainInfo a {
@@ -37,23 +35,6 @@
 #terrainInfo button {
   flex: none;
 }
-#savedPicker {
-  width: min(420px, 94vw);
-  padding: 22px;
-  border-radius: 23px;
-}
-#savedPicker input {
-  margin: 17px 0;
-  width: 100%;
-  background: var(--sunken);
-}
-#pickResults {
-  max-height: 49dvh;
-  overflow: auto;
-  display: grid;
-  gap: 6px;
-}
-#pickResults button,
 #sheet #editPinList button,
 #sheet #editCover {
   justify-content: space-between;
@@ -65,31 +46,16 @@
   color: var(--ink);
   min-height: 44px;
 }
-#pickResults small,
 #sheet #vertexHint,
 #sheet #editHint {
   color: var(--muted);
   font-size: 12px;
   line-height: 1.4;
 }
-#pickResults span,
 #editCover span,
 #editPinList button span {
   overflow-wrap: anywhere;
   min-width: 0;
-}
-#planExtras {
-  display: flex;
-  justify-content: space-between;
-  gap: 6px;
-}
-#planExtras[hidden] {
-  display: none;
-}
-#planExtras #pickSaved {
-  color: var(--ink);
-  text-decoration: underline;
-  text-underline-offset: 3px;
 }
 #sheet.revise {
   width: min(404px, calc(100% - 32px));

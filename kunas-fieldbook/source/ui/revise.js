@@ -170,51 +170,15 @@ function setupPlanEdit() {
       e.returnValue = "";
     }
   });
-  function renderChoices() {
-    const list = $("pickResults");
-    list.replaceChildren();
-    const q = $("pickSearch").value.trim().toLowerCase();
-    for (const r of trails()) {
-      if (!r.gpx || !r.name.toLowerCase().includes(q)) continue;
-      const button = document.createElement("button"),
-        name = document.createElement("span"),
-        type = document.createElement("small");
-      name.textContent = r.name;
-      const meta = activity(r);
-      type.textContent = meta.drawn
-        ? "Drawn"
-        : meta.promoted
-          ? "From drive"
-          : "GPX";
-      button.append(name, type);
-      button.onclick = () => {
-        $("savedPicker").close();
-        open(r);
-      };
-      list.append(button);
-    }
-    if (!list.childElementCount) list.textContent = "No matching trails.";
-  }
-  $("pickSaved").onclick = () => {
-    $("pickSearch").value = "";
-    renderChoices();
-    $("savedPicker").showModal();
-  };
-  $("pickSearch").oninput = renderChoices;
-  $("closePicker").onclick = () => $("savedPicker").close();
   async function open(r) {
-    if (!state.actor || shared || ctx || !r) return;
+    if (ctx || !trailView.canEdit(r)) return;
     const token = ++opening,
-      actor = state.actor,
-      origin = surface;
+      actor = state.actor;
     function live() {
-      return token === opening && actor === state.actor && origin === surface;
+      return token === opening && actor === state.actor && trailView.canEdit(r);
     }
     function fail(message) {
-      if (live())
-        origin === "trailPage"
-          ? trailView.notice(message)
-          : text("notice", message);
+      if (live()) trailView.notice(message);
     }
     try {
       const pending = await pendingJobs(actor);
@@ -626,7 +590,7 @@ function setupPlanEdit() {
   function refresh() {
     if (!ctx) return;
     const r = state.routes?.find((v) => v.id === ctx.r.id);
-    if (!r || ctx.actor !== state.actor) {
+    if (!ownsTrail(r) || ctx.actor !== state.actor) {
       close();
       showPage("library");
       return;
@@ -652,7 +616,7 @@ function setupPlanEdit() {
     if (canLeave()) trailView.open(ctx.r);
   };
   $("editSave").onclick = async () => {
-    if (!ctx || ctx.saving || !changed()) return;
+    if (!ctx || ctx.saving || !ownsTrail(ctx.r) || !changed()) return;
     for (const id of fields) {
       if (
         !$(id).checkValidity() ||

@@ -310,6 +310,44 @@ function setupSettings(openProfile) {
   return { load, sources };
 }
 
+// MapTiler renders a hosted style at the matching 256 px XYZ endpoint.
+// Only accept that provider's exact origin. Never fetch arbitrary style JSON.
+function mapTilerStyle(raw) {
+  let parsed;
+  try {
+    parsed = new URL(raw);
+  } catch {
+    return null;
+  }
+  const match = /^\/maps\/([a-zA-Z0-9_-]+)\/style\.json$/.exec(parsed.pathname);
+  if (!match || parsed.origin !== "https://api.maptiler.com") return null;
+  const params = parsed.searchParams;
+  if (
+    parsed.username ||
+    parsed.password ||
+    parsed.hash ||
+    /[\\\s]/.test(raw) ||
+    params.getAll("key").length > 1 ||
+    [...params.keys()].some((name) => name !== "key")
+  )
+    throw Error(
+      "Use a MapTiler style.json URL with only the optional key parameter.",
+    );
+  const id = match[1];
+  const key = params.get("key");
+  if (key && key !== "{key}" && !/^[a-zA-Z0-9._~-]{1,2048}$/.test(key))
+    throw Error("Check the MapTiler browser key.");
+  return {
+    url:
+      "https://api.maptiler.com/maps/" + id + "/256/{z}/{x}/{y}.png?key={key}",
+    key: key && key !== "{key}" ? key : "",
+    name: (
+      "MapTiler " +
+      id.replace(/-/g, " ").replace(/\b\w/, (c) => c.toUpperCase())
+    ).slice(0, 54),
+  };
+}
+
 // Raster requests go directly from Leaflet to the chosen provider. Keep
 // templates separate from keys, and never put a key in server account data.
 function setupTileSources() {
@@ -434,13 +472,20 @@ function setupTileSources() {
   }
   function layer(item) {
     const credit = document.createElement("span");
-    credit.textContent = item.credit || template(item.url);
+    const host = template(item.url);
+    const mapTiler = host.toLowerCase() === "api.maptiler.com";
+    credit.textContent = item.credit || (mapTiler ? "" : host);
+    const links = mapTiler
+      ? '<a target="_blank" rel="noreferrer" href="https://www.maptiler.com/"><img src="https://api.maptiler.com/resources/logo.svg" alt="MapTiler logo" referrerpolicy="no-referrer" height="18" style="vertical-align:middle"></a> ' +
+        '<a target="_blank" rel="noreferrer" href="https://www.maptiler.com/copyright/">© MapTiler</a> · ' +
+        '<a target="_blank" rel="noreferrer" href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a>'
+      : "";
     const shade = item.type === "shade";
     return L.tileLayer(
       item.url.replaceAll("{key}", encodeURIComponent(item.key || "")),
       {
-        attribution: credit.innerHTML,
-        referrerPolicy: "no-referrer",
+        attribution: [links, credit.innerHTML].filter(Boolean).join(" · "),
+        referrerPolicy: mapTiler ? "origin" : "no-referrer",
         maxNativeZoom: 19,
         maxZoom: 21,
         opacity: shade ? item.opacity / 100 : 1,
@@ -559,7 +604,44 @@ function setupTileSources() {
       }
     }
   }
+  const urlField = $("providerUrl"),
+    keyField = $("providerKey");
+  let importedUrl = "";
+  function importStyle() {
+    const raw = val("providerUrl");
+    if (importedUrl && raw !== importedUrl) {
+      // Do not carry a pasted credential to a replacement provider.
+      importedUrl = "";
+      keyField.value = "";
+    }
+    const style = mapTilerStyle(raw);
+    if (!style) return;
+    urlField.value = style.url;
+    if (style.key) {
+      importedUrl = style.url;
+      keyField.value = style.key;
+    }
+    if (!val("providerName")) $("providerName").value = style.name;
+    $("providerError").textContent = "";
+  }
+  function checkStyle() {
+    try {
+      importStyle();
+    } catch (error) {
+      $("providerError").textContent = error.message;
+    }
+  }
+  urlField.oninput = (event) => {
+    if (
+      importedUrl ||
+      event.inputType !== "insertText" ||
+      event.data?.length > 1
+    )
+      checkStyle();
+  };
+  urlField.onchange = checkStyle;
   function cancel() {
+    importedUrl = "";
     editing = null;
     form.reset();
     form.hidden = true;
@@ -568,6 +650,7 @@ function setupTileSources() {
     $("settingsBody").scrollTop = 0;
   }
   function editor(kind, item) {
+    importedUrl = "";
     type = kind;
     editing = item;
     $("mapPreferences").hidden = true;
@@ -629,6 +712,7 @@ function setupTileSources() {
   form.onsubmit = (e) => {
     e.preventDefault();
     try {
+      importStyle();
       const url = val("providerUrl"),
         name = val("providerName"),
         host = template(url);

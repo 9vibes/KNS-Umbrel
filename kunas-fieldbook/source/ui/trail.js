@@ -133,11 +133,13 @@ function setupTrailPage() {
           iconAnchor: url ? [19, 46] : [17, 41],
         }),
       }).addTo(group);
-      const change = () => edit("waypoint", w, null, r, track);
+      const change = ownsTrail(r)
+        ? () => edit("waypoint", w, null, r, track)
+        : null;
       pin.on("click", () => {
         if (choose) choose(w);
         if (url) enlarge(url, name, change);
-        else change();
+        else change?.();
       });
       if (!url) pin.bindTooltip(el("span", name));
     }
@@ -158,11 +160,12 @@ function setupTrailPage() {
         !shared &&
         !document.querySelector("dialog[open]") &&
         ((m === world && surface === "revise") ||
-          (m === map && surface === "trailPage" && current) ||
+          (m === map && surface === "trailPage" && ownsTrail(current)) ||
           (m === world &&
             surface === "browse" &&
             navWatch === null &&
-            !selected?.log))
+            !selected?.log &&
+            (!selected || ownsTrail(selected.r))))
       );
     }
     function launch(p) {
@@ -171,7 +174,7 @@ function setupTrailPage() {
       suppress = performance.now() + 750;
       if (surface === "revise") return planEdit.waypoint(p);
       if (m === map) return edit("waypoint", null, p);
-      const rows = selected ? [selected.r] : trails();
+      const rows = selected ? [selected.r] : trails().filter(ownsTrail);
       if (!rows.length) {
         $("notice").textContent =
           "Save a trail in Plan before adding waypoints.";
@@ -496,6 +499,7 @@ function setupTrailPage() {
     pins.clearLayers();
     list.replaceChildren();
     addMapPhotos(current, pins, jump);
+    const editable = ownsTrail(current);
     const points = pointsFor(current, segments);
     for (const w of points)
       if (course.total)
@@ -534,7 +538,8 @@ function setupTrailPage() {
       };
       row.onclick = () => {
         move();
-        if (src) enlarge(src, title, () => edit("waypoint", w));
+        if (src)
+          enlarge(src, title, editable ? () => edit("waypoint", w) : null);
         else {
           $("trailInset").scrollIntoView({ block: "center" });
           L.popup()
@@ -547,7 +552,8 @@ function setupTrailPage() {
         modify = el("button", "Edit", "pointEdit");
       modify.setAttribute("aria-label", "Edit " + title);
       modify.onclick = () => edit("waypoint", w);
-      entry.append(row, modify);
+      entry.append(row);
+      if (editable) entry.append(modify);
       list.append(entry);
     });
   }
@@ -689,6 +695,12 @@ function setupTrailPage() {
       return;
     }
     current = r;
+    const editable = ownsTrail(r);
+    $("editSaved").hidden = !editable || !r.gpx;
+    $("coverButton").hidden =
+      $("addWaypoint").hidden =
+      $("trailManage").hidden =
+        !editable;
     if (recordedDrive(r)) driveButton(r);
     text("detailHeading", recordedDrive(r) ? "Drive details" : "Trail details");
     $("exportTrack").hidden = !r.gpx;
@@ -767,6 +779,8 @@ function setupTrailPage() {
   function close() {
     generation++;
     current = null;
+    $("editSaved").hidden = true;
+    $("editSaved").onclick = null;
     dispose(map);
     map = null;
     pins = null;
@@ -1058,7 +1072,7 @@ function setupTrailPage() {
     if (outside) text("photoSource", "Photo GPS is beyond the map limits");
   }
   function edit(kind, w = null, at = null, r = current, track = segments) {
-    if (!r || !state.actor || shared || saving) return;
+    if (!ownsTrail(r) || saving) return;
     resetPhoto();
     editKind = kind;
     const point = kind === "waypoint";
@@ -1308,6 +1322,7 @@ function setupTrailPage() {
       saving ||
       !context ||
       context.actor !== state.actor ||
+      !ownsTrail(context.r) ||
       (remove && !context.w)
     )
       return;
@@ -1371,6 +1386,11 @@ function setupTrailPage() {
     close,
     notice,
     refresh: refreshPage,
+    canEdit(r) {
+      return (
+        surface === "trailPage" && current === r && !!r?.gpx && ownsTrail(r)
+      );
+    },
     cover,
     coverSource,
     renderComments,

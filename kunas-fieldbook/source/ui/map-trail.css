@@ -19,7 +19,7 @@
 }
 #sheet.peek:not(.folded) > .row:first-child {
   display: grid;
-  grid-template-columns: auto 1fr auto auto;
+  grid-template-columns: auto 1fr auto;
   grid-template-rows: auto 1fr;
   align-items: start;
   gap: 10px 7px;
@@ -73,14 +73,8 @@
 #sheet.peek:not(.folded) #foldSheet {
   grid-area: 1/1;
 }
-#sheet.peek:not(.folded) #atlasList {
-  grid-area: 1/3;
-  width: auto;
-  padding-inline: 15px;
-  font-size: 13px;
-}
 #sheet.peek:not(.folded) #closeTrail {
-  grid-area: 1/4;
+  grid-area: 1/3;
   font-size: 21px;
 }
 #sheet.peek:not(.folded) .trailHeading {
@@ -846,7 +840,7 @@
   #sheet.peek:not(.folded) > .row:first-child {
     min-height: 0;
     grid-template-rows: auto;
-    grid-template-columns: auto minmax(0, 1fr) auto auto;
+    grid-template-columns: auto minmax(0, 1fr) auto;
     align-items: center;
     gap: 5px;
     padding: 10px;
@@ -855,9 +849,6 @@
     grid-area: 1/2;
     min-width: 0;
     align-self: center;
-  }
-  #sheet.peek:not(.folded) #atlasList {
-    padding-inline: 9px;
   }
   #sheet.peek:not(.folded) #eyebrow {
     font-size: 8px;

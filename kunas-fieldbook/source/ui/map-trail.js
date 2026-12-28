@@ -341,6 +341,7 @@ function setupMapTrail() {
     const logs = $("mapLogs");
     logs.replaceChildren();
     text("mapLogTitle", meta.recorded ? "GPS recording" : "Trail log");
+    $("mapManage").hidden = !ownsTrail(r);
     text("mapManage", meta.recorded ? "Drive details" : "Log & sharing");
     const count = meta.rides.length + meta.logs.length;
     text("mapLogCount", meta.recorded ? "" : count);
@@ -414,12 +415,12 @@ function setupMapTrail() {
       points = trailView.pointsFor(r, segs);
     pins.replaceChildren();
     text("mapPointCount", points.length);
-    $("mapAddPoint").hidden = !course.total || !!item.log;
+    $("mapAddPoint").hidden = !ownsTrail(r) || !course.total || !!item.log;
     if (!points.length)
       pins.append(
         el(
           "p",
-          course.total && !item.log
+          !$("mapAddPoint").hidden
             ? "Press and hold the map to add a waypoint."
             : "No waypoints saved.",
         ),
@@ -444,7 +445,9 @@ function setupMapTrail() {
       const name = w.name || "Waypoint",
         card = el("div");
       card.className = "mapPinCard";
-      const edit = () => trailView.edit("waypoint", w, null, r, segs);
+      const edit = ownsTrail(r)
+        ? () => trailView.edit("waypoint", w, null, r, segs)
+        : null;
       const photos = (w.photos || []).filter(trailView.usable);
       const jump = () => {
         compass.detach();
@@ -460,7 +463,7 @@ function setupMapTrail() {
         jump();
         if (photos.length)
           trailView.enlarge(media("waypoints", w, photos[0]), name, edit);
-        else edit();
+        else edit?.();
       };
       card.append(entry);
       for (const file of photos) {

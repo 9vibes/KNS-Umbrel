@@ -14,6 +14,8 @@ Keep the green status dot in the header and label the offline state. Open the av
 
 Remember unit preferences on the server and apply them to the map scale, GPS accuracy, distances, filters and elevations. Keep tile URLs and keys separate. Store custom XYZ map and hillshade sources under the driver in the current browser. Only activate a new source when the driver selects it. A key stays in tab storage unless the driver opts to remember it. Require a fresh key when changing a keyed URL. Keep custom layers away from shared views.
 
+Accept [MapTiler hosted styles](https://docs.maptiler.com/cloud/api/maps/) under Maps & units. Convert a pasted style.json link to the corresponding 256 px raster template locally. Move the key to the masked field and clear it if the URL changes. Include MapTiler and OpenStreetMap attribution when active. Send only the site origin as the referrer for MapTiler browser keys.
+
 Trail data imports use the GPX checks and retry queue from Plan. Show per-file errors and export the original GPX bytes from the signed-in driver’s Trails. Use unique filenames in each archive. ZIP handling uses [fflate 0.8.3](https://github.com/101arrowz/fflate) with its [MIT license](source/ui/fflate-LICENSE.txt).
 
 ## Trails and Drives
@@ -58,7 +60,7 @@ Reuse the cover, location, unit settings and recorded statistics from Trail deta
 
 ## Editing in Plan
 
-Open a saved trail from the trail header, map selection or Plan picker. Reuse the floating controls and collapsing panel. The Route tab highlights one segment at a time. Limit visible handles at low zoom and offer both drag and tap positioning. Keep each segment separate. Preserve times and extensions on retained points, and clear a moved point’s old elevation. Leave the GPX untouched for metadata changes.
+Show **Edit trail** or **Edit drive** only on the cover of the dedicated details page for the signed-in owner. From the expanded map use **Details** to reach the cover. Plan opens directly to new trail creation. Reuse the floating controls and collapsing panel. The Route tab highlights one segment at a time. Limit visible handles at low zoom and offer both drag and tap positioning. Keep each segment separate. Preserve times and extensions on retained points, and clear a moved point’s old elevation. Leave the GPX untouched for metadata changes.
 
 Keep the save controls in reach when scrolling Details on phones. Label cover and waypoint saves separately. Check ownership and the previous filename, title, description and GPX waypoint overrides before replacing the line. Queue edits per driver with the original retry key.
 

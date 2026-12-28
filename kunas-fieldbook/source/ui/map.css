@@ -399,7 +399,7 @@
   padding: 8px 13px;
   border-radius: 26px;
 }
-#sheet #atlasList {
+#sheet #resumeDrive {
   padding: 8px 10px;
 }
 #sheet #notice {
@@ -413,9 +413,6 @@
 }
 #sheet #readout:empty {
   display: none;
-}
-#sheet #planExtras button {
-  margin-top: 6px;
 }
 #atlas .leaflet-control-scale {
   left: 4px;
@@ -684,9 +681,6 @@
     font-size: 12px;
     padding: 6px;
     min-height: 38px;
-  }
-  #sheet #planExtras button {
-    margin: 0 auto;
   }
   #sheet.mapGlass.folded {
     width: min(290px, 48vw);

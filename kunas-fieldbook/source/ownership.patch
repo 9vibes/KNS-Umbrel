@@ -1,0 +1,11 @@
+diff --git a/web/src/routes/api/v1/garage/+server.ts b/web/src/routes/api/v1/garage/+server.ts
+index 59a95f3..3ae3740 100644
+--- a/web/src/routes/api/v1/garage/+server.ts
++++ b/web/src/routes/api/v1/garage/+server.ts
+@@ -17,5 +17,5 @@ export const GET: RequestHandler = async ({ locals }) => {
+         filter,
+         sort: "-created",
+-        fields: "id,name,gpx,description,public,photos,thumbnail,created,date,distance,elevation_gain,location,lat,lon,duration,difficulty",
++        fields: "id,author,name,gpx,description,public,photos,thumbnail,created,date,distance,elevation_gain,location,lat,lon,duration,difficulty",
+       }),
+     pb
