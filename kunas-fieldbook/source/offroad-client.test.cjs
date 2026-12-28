@@ -159,7 +159,8 @@ test("map reads the assigned segment, clearance and access without parsing prose
     el: (_, value) => value,
   });
   const r = { description: "Drawn route\nDrivetrain: AWD", offroad: spec };
-  journal({ r, course: { legs: [] } }, trailSummary(r), surfaces);
+  journal({ r, course: { legs: [] } }, { ...trailSummary(r), rating: "Easy", label: "Forest" }, surfaces);
+  assert(!facts.some(([key]) => key === "Rating" || key === "Location"));
   assert.equal(display.mapDrive, "4x4");
   assert.equal(display.mapClearance, "8.5 in");
   assert.equal(display.trailSurface, "Rock");

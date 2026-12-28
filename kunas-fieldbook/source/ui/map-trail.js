@@ -293,9 +293,6 @@ function setupMapTrail() {
     );
     if (r.created)
       row("Saved", new Date(r.created.replace(" ", "T")).toLocaleDateString());
-    if (facts.rating && facts.rating !== facts.difficulty)
-      row("Rating", facts.rating);
-    row("Location", facts.label);
     const start = course.legs[0]?.a,
       end = course.legs.at(-1)?.b;
     const coords = (point) =>
