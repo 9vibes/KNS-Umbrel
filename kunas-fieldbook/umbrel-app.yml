@@ -3,7 +3,7 @@ id: kunas-fieldbook
 name: Fieldbook
 tagline: Map, plan and record private off-road trails
 category: productivity
-version: "0.11.0"
+version: "0.11.1"
 port: 28117
 storage:
   dataRoot: data
@@ -56,11 +56,11 @@ gallery:
   - https://raw.githubusercontent.com/9vibes/KNS-Umbrel/master/kunas-fieldbook/planner.png
   - https://raw.githubusercontent.com/9vibes/KNS-Umbrel/master/kunas-fieldbook/layers.png
 releaseNotes: >-
-  Tap your avatar for User profile, Settings and Sign out.
-  Change your username, email, password and units in Settings.
-  Add custom map tiles and hillshade overlays with separate API keys.
-  Import GPX files individually or in a ZIP and export all saved Trails as
-  one ZIP. Private GPS drives remain separate.
+  Fixes mobile sign-in when browser storage is full or restricted.
+  Email sign-in now handles capitalization changes from phone keyboards
+  when the address matches one account. Fieldbook checks that the browser
+  kept your session before opening your trails. Sign-in messages now
+  distinguish an incorrect login from a lost connection or blocked cookies.
 dependencies: []
 path: ""
 defaultUsername: ""
