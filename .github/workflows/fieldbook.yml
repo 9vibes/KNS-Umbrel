@@ -33,7 +33,7 @@ jobs:
           context: kunas-fieldbook/source/context
           platforms: linux/amd64
           load: true
-          tags: ghcr.io/9vibes/kunas-fieldbook:0.10.0
+          tags: ghcr.io/9vibes/kunas-fieldbook:0.11.0
           cache-from: type=gha,scope=fieldbook
           cache-to: type=gha,mode=min,scope=fieldbook
       - name: Check startup, GPX edits, terrain, photos, waypoints, retries and restart
@@ -43,4 +43,4 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      - run: docker push ghcr.io/9vibes/kunas-fieldbook:0.10.0
+      - run: docker push ghcr.io/9vibes/kunas-fieldbook:0.11.0

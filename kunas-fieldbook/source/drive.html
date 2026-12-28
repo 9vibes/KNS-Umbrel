@@ -1076,9 +1076,6 @@
     #atlas .leaflet-control-scale-line {
       font-size: 9px;
     }
-    #atlas .leaflet-control-scale-line:nth-child(2) {
-      display: none;
-    }
     @media (max-width: 920px) {
       #atlas .leaflet-control-scale {
         display: none;
@@ -1324,6 +1321,10 @@
   <link rel="stylesheet" href="/ui/compass.css" />
   <script src="/ui/journal.js"></script>
   <link rel="stylesheet" href="/ui/journal.css" />
+  <link rel="stylesheet" href="/ui/settings.css" />
+  <script src="/ui/fflate.js"></script>
+  <script src="/ui/transfer.js"></script>
+  <script src="/ui/settings.js"></script>
   <header>
     <div class="brand">
       <svg
@@ -1412,7 +1413,7 @@
       </button>
     </nav>
     <div class="row">
-      <span id="net">Connecting</span
+      <span id="net" role="status" aria-label="Connecting"></span
       ><button type="button" class="theme" aria-label="Change appearance">
         <svg
           class="moon"
@@ -1440,7 +1441,9 @@
             d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"
           />
         </svg></button
-      ><button id="account">Sign in</button>
+      ><button id="account" aria-controls="driverMenu" aria-expanded="false">
+        Sign in
+      </button>
     </div>
   </header>
   <section id="landing" class="screen" hidden>
@@ -2325,6 +2328,10 @@
           </svg>
         </button>
       </div>
+      <div id="extraSources" hidden>
+        <div class="layerOptions" id="extraBases"></div>
+        <div class="layerOptions" id="extraShades"></div>
+      </div>
     </section>
     <div class="float bottom mapGlass" id="sheet">
       <div class="row">
@@ -2749,6 +2756,282 @@
       </div>
     </section>
   </main>
+  <div id="driverMenu" role="group" aria-label="Account menu" hidden>
+    <button id="viewProfile">
+      <svg viewBox="0 0 24 24">
+        <circle cx="12" cy="8" r="4" />
+        <path d="M4 21v-2c0-3 4-5 8-5s8 2 8 5v2" /></svg
+      >User profile
+    </button>
+    <button id="openSettings">
+      <svg viewBox="0 0 24 24">
+        <path d="M4 7h4m5 0h7M4 17h7m5 0h4" />
+        <circle cx="10.5" cy="7" r="2.5" />
+        <circle cx="13.5" cy="17" r="2.5" /></svg
+      >Settings
+    </button>
+    <div></div>
+    <button id="menuLogout">
+      <svg viewBox="0 0 24 24">
+        <path
+          d="M10 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h5m5-14 5 5-5 5m-6-5h11"
+        /></svg
+      >Sign out
+    </button>
+  </div>
+  <dialog id="settings" aria-labelledby="settingsTitle">
+    <div class="settingsHead">
+      <div class="row">
+        <h2 id="settingsTitle">Settings</h2>
+        <button type="button" id="closeSettings" aria-label="Close settings">
+          <svg viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6" /></svg>
+        </button>
+      </div>
+      <div class="settingsTabs" role="group" aria-label="Settings sections">
+        <button data-panel="identityPanel" aria-pressed="true">
+          <svg viewBox="0 0 24 24">
+            <circle cx="12" cy="8" r="4" />
+            <path d="M4 21v-2c0-3 4-5 8-5s8 2 8 5v2" /></svg
+          >Account
+        </button>
+        <button data-panel="layersSettings" aria-pressed="false">
+          <svg viewBox="0 0 24 24">
+            <path d="m3 5 6-2 6 2 6-2v16l-6 2-6-2-6 2zM9 3v16m6-14v16" /></svg
+          >Maps &amp; units
+        </button>
+        <button data-panel="transferPanel" aria-pressed="false">
+          <svg viewBox="0 0 24 24"><path d="M4 8h15l-4-4m5 12H5l4 4" /></svg
+          >Trail data
+        </button>
+      </div>
+    </div>
+    <div id="settingsBody">
+      <section id="identityPanel">
+        <div class="accountHeading">
+          <b id="userBadge"></b>
+          <div>
+            <h3 id="userHeading"></h3>
+            <p id="accountSummary"></p>
+          </div>
+        </div>
+        <div class="prefList" id="identityList">
+          <button data-account="username">
+            <span>Username<small id="usernameValue"></small></span><b>Edit</b>
+          </button>
+          <button data-account="email">
+            <span>Email<small id="emailValue"></small></span><b>Edit</b>
+          </button>
+          <button data-account="password">
+            <span>Password<small>••••••••</small></span
+            ><b>Change</b>
+          </button>
+        </div>
+        <form id="accountEdit" hidden>
+          <h3 id="changeHeading"></h3>
+          <label
+            >New username<input
+              id="changeUsername"
+              type="text"
+              required
+              minlength="3"
+              maxlength="64"
+              autocapitalize="none"
+              autocomplete="username"
+              spellcheck="false"
+          /></label>
+          <label
+            >New email<input
+              id="changeEmail"
+              type="email"
+              required
+              maxlength="254"
+              autocomplete="email"
+              autocapitalize="none"
+          /></label>
+          <label
+            >Current password<input
+              id="currentPassword"
+              type="password"
+              autocomplete="current-password"
+              maxlength="72"
+              required
+          /></label>
+          <label
+            >New password<input
+              id="newPassword"
+              type="password"
+              autocomplete="new-password"
+              required
+              minlength="8"
+              maxlength="72"
+              placeholder="8 to 72 characters"
+          /></label>
+          <label
+            >Confirm new password<input
+              id="confirmPassword"
+              type="password"
+              autocomplete="new-password"
+              required
+              minlength="8"
+              maxlength="72"
+          /></label>
+          <div class="settingActions">
+            <button type="button" id="accountCancel">Cancel</button
+            ><button type="submit" class="primary" id="accountSave">
+              Save changes
+            </button>
+          </div>
+        </form>
+        <p role="status" id="accountStatus" class="prefStatus"></p>
+      </section>
+      <section id="layersSettings" hidden>
+        <div id="mapPreferences">
+          <div class="prefList">
+            <label class="unitRow"
+              ><span>Units</span
+              ><select id="units">
+                <option value="km">Metric · km, m</option>
+                <option value="mi">Imperial · mi, ft</option>
+              </select></label
+            >
+          </div>
+          <p id="unitStatus" role="status" class="prefStatus"></p>
+          <div class="providerHead">
+            <h3>Map tiles</h3>
+            <button id="addBase" class="prefPill">+ Add tiles</button>
+          </div>
+          <div class="prefList" id="baseProviders"></div>
+          <div class="providerHead">
+            <h3>Hillshade overlays</h3>
+            <button id="addShade" class="prefPill">+ Add shader</button>
+          </div>
+          <div class="prefList" id="shadeProviders"></div>
+          <p class="prefHelp">
+            Select a saved source in Map → Layers. Online providers receive the
+            area you view. Local grid keeps all online layers off.
+          </p>
+          <p role="status" id="providerStatus" class="prefStatus"></p>
+        </div>
+        <form id="editProvider" autocomplete="off" hidden>
+          <h3 id="providerTitle"></h3>
+          <label
+            >Name<input
+              id="providerName"
+              maxlength="54"
+              required
+              placeholder="Mountain terrain"
+          /></label>
+          <label
+            >XYZ tile URL<input
+              id="providerUrl"
+              type="text"
+              inputmode="url"
+              autocapitalize="none"
+              spellcheck="false"
+              autocomplete="off"
+              required
+              maxlength="1600"
+              placeholder="https://…/{z}/{x}/{y}.png?key={key}"
+          /></label>
+          <p class="prefHelp">
+            Use an HTTPS raster URL with {z}, {x} and {y}. Place {key} where
+            your provider expects the API key.
+          </p>
+          <label
+            >API key · optional<input
+              id="providerKey"
+              type="password"
+              autocomplete="off"
+              maxlength="2048"
+              spellcheck="false"
+              placeholder="Browser key for this provider"
+          /></label>
+          <label class="rememberKey"
+            ><input id="rememberKey" type="checkbox" />Remember key in this
+            browser</label
+          >
+          <p class="prefHelp">
+            Use a browser key, never a secret token. Remembered keys are stored
+            on this device. Other keys expire when you close the tab.
+          </p>
+          <label
+            >Attribution<input
+              id="providerCredit"
+              maxlength="110"
+              placeholder="© Map provider"
+          /></label>
+          <label
+            >Shading strength <output id="opacityValue"></output
+            ><input
+              id="providerOpacity"
+              type="range"
+              min="5"
+              max="100"
+              step="5"
+              value="40"
+          /></label>
+          <p role="alert" class="prefStatus" id="providerError"></p>
+          <div class="settingActions">
+            <button id="removeProvider" type="button">Remove</button
+            ><button type="button" id="providerCancel">Cancel</button
+            ><button class="primary" id="saveProvider">Save layer</button>
+          </div>
+        </form>
+      </section>
+      <section id="transferPanel" hidden>
+        <div class="transferCard">
+          <div class="transferIcon">
+            <svg viewBox="0 0 24 24">
+              <path d="M12 15V3m-5 7 5 5 5-5M4 16v3q0 2 2 2h12q2 0 2-2v-3" />
+            </svg>
+          </div>
+          <div>
+            <h3>Export all trails</h3>
+            <p id="exportSummary"></p>
+          </div>
+          <button class="primary" id="bulkExport">Export ZIP</button>
+        </div>
+        <div class="transferCard">
+          <div class="transferIcon">
+            <svg viewBox="0 0 24 24">
+              <path d="M12 15V3m-5 5 5-5 5 5M4 16v3q0 2 2 2h12q2 0 2-2v-3" />
+            </svg>
+          </div>
+          <div>
+            <h3>Import trails</h3>
+            <p>
+              Choose multiple GPX files or a ZIP. Each GPX becomes a new private
+              trail. Up to 12 MB per track.
+            </p>
+          </div>
+          <input
+            hidden
+            multiple
+            type="file"
+            id="bulkFiles"
+            accept=".gpx,.zip,application/gpx+xml,application/zip"
+          />
+          <button id="bulkPick">Choose files</button>
+          <div id="bulkSelection" hidden>
+            <span id="fileSummary"></span
+            ><button class="primary" id="bulkImport">Import</button>
+          </div>
+        </div>
+        <div id="transferResults" hidden>
+          <progress id="transferProgress" aria-label="File progress"></progress>
+          <p role="status" id="transferStatus"></p>
+          <ul id="transferIssues"></ul>
+          <a id="saveArchive" hidden>Download ZIP</a>
+          <button id="stopTransfer" hidden>Stop</button>
+        </div>
+        <p class="prefHelp">
+          The ZIP contains saved trail GPX files only. Drives, photos and
+          comments stay in Fieldbook. GPX files may contain precise locations
+          and timestamps.
+        </p>
+      </section>
+    </div>
+  </dialog>
   <dialog id="profile">
     <div class="row">
       <h2>Driver profile</h2>
@@ -2757,24 +3040,19 @@
     <div class="card">
       <small>Signed in as</small>
       <h2 id="driver"></h2>
+      <p id="driverEmail"></p>
       <div class="stats">
-        <div><small>Routes</small><b id="routeCount"></b></div>
+        <div><small>Trails</small><b id="routeCount"></b></div>
         <div><small>Drives</small><b id="driveCount"></b></div>
       </div>
     </div>
     <div class="card">
-      <label
-        >Distance units<select id="units">
-          <option value="km">Kilometers</option>
-          <option value="mi">Miles</option>
-        </select></label
-      >
       <p id="outbox" role="status"></p>
       <ul id="pendingUploads"></ul>
       <button class="wide" id="profileSignIn" hidden>Sign in again</button>
       <button class="wide" id="retryProfile" hidden>Retry uploads</button>
     </div>
-    <button class="wide primary" id="myRoutes">My routes</button>
+    <button class="wide primary" id="myRoutes">My trails</button>
     <button class="wide" id="logout">Sign out</button>
     <p style="text-align: center">
       <a
@@ -3221,12 +3499,9 @@
           fileBytes(selected).catch((error) => msg(error.message));
       });
     }
-    async function preview(file, kind = "Planned route") {
-      const n = ++sequence;
-      if (!file || file.size > 12000000)
-        throw Error("Choose a GPX under 12 MB.");
+    function readTrack(bytes) {
       const xml = new DOMParser().parseFromString(
-        new TextDecoder().decode(await fileBytes(file)),
+        new TextDecoder().decode(bytes),
         "application/xml",
       );
       const seg = [...xml.querySelectorAll("trkseg,rte")]
@@ -3249,6 +3524,14 @@
         pts.some(([x, y]) => !(Math.abs(x) <= 180 && Math.abs(y) <= 90))
       )
         throw Error("Invalid GPX. Choose a track with valid coordinates.");
+      return { xml, seg };
+    }
+    async function preview(file, kind = "Planned route") {
+      const n = ++sequence;
+      if (!file || file.size > 12000000)
+        throw Error("Choose a GPX under 12 MB.");
+      const { xml, seg } = readTrack(await fileBytes(file));
+      const pts = seg.flat();
       if (n !== sequence) return;
       detailSeg = seg;
       // A drive log can have its own track. Do not reuse the parent trail's
@@ -3315,7 +3598,14 @@
     }
     $("units").value =
       localStorage.getItem("fieldbook-distance") === "mi" ? "mi" : "km";
-    $("units").onchange = () => {
+    function updateScale() {
+      if (!world) return;
+      mapScale?.remove();
+      const imperial = $("units").value === "mi";
+      mapScale = L.control.scale({ metric: !imperial, imperial }).addTo(world);
+    }
+    function applyUnits() {
+      updateScale();
       trailView.units();
       trailFilters.units();
       driveFilters.units();
@@ -3323,7 +3613,7 @@
       if (surface === "drivesPage") renderDrives();
       if (selected?.course && navWatch === null) mapTrail.render(selected);
       if (editing()) updateDraft();
-      localStorage.setItem("fieldbook-distance", $("units").value);
+
       document
         .querySelectorAll("[data-km]")
         .forEach(
@@ -3331,7 +3621,7 @@
             (el.textContent =
               (el.id === "length" ? "≈ " : "") + measure(+el.dataset.km)),
         );
-    };
+    }
     $("back").onclick = () => $("profile").close();
     $("myRoutes").onclick = () => {
       $("profile").close();
@@ -3602,6 +3892,7 @@
     let page = "",
       surface = "",
       world,
+      mapScale,
       detail,
       detailGroup,
       detailSeg = [],
@@ -3697,36 +3988,52 @@
     const tracks = new Map(),
       summaries = new Map(),
       tiles = new Map();
-    let pref = shared ? "grid" : localStorage.getItem("fb-layer") || "grid",
+    function standardMap() {
+      const type = localStorage.getItem("fb-layer");
+      return !shared &&
+        ["street", "topo"].includes(type) &&
+        localStorage.getItem("fb-online") === "yes"
+        ? type
+        : "grid";
+    }
+    let pref = standardMap(),
       pendingLayer;
     const osm =
       '<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap</a>';
     function setTiles(map, mode) {
       if (!map) return;
       tiles.get(map)?.remove();
+      tiles.delete(map);
       if (mode === "grid") return;
+      const base = appSettings.sources.find(mode);
+      const shade = appSettings.sources.overlay();
       const topo = mode === "topo";
-      const layer = L.tileLayer(
-        topo
-          ? "https://tile.opentopomap.org/{z}/{x}/{y}.png"
-          : "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
-        {
-          referrerPolicy: "origin",
-          maxNativeZoom: topo ? 17 : 19,
-          maxZoom: 21,
-          attribution:
-            osm +
-            (topo
-              ? ' · SRTM · <a href="https://opentopomap.org" target="_blank" rel="noreferrer">© OpenTopoMap CC BY-SA</a>'
-              : ""),
-        },
-      );
-      layer.on("tileerror", () => {
-        if (map === world)
-          $("notice").textContent =
-            "Some tiles are unavailable. Tracks still work.";
-      });
-      tiles.set(map, layer.addTo(map));
+      const layer = base
+        ? appSettings.sources.layer(base)
+        : L.tileLayer(
+            topo
+              ? "https://tile.opentopomap.org/{z}/{x}/{y}.png"
+              : "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
+            {
+              referrerPolicy: "origin",
+              maxNativeZoom: topo ? 17 : 19,
+              maxZoom: 21,
+              attribution:
+                osm +
+                (topo
+                  ? ' · SRTM · <a href="https://opentopomap.org" target="_blank" rel="noreferrer">© OpenTopoMap CC BY-SA</a>'
+                  : ""),
+            },
+          );
+      const layers = [layer];
+      if (shade) layers.push(appSettings.sources.layer(shade));
+      for (const item of layers)
+        item.on("tileerror", () => {
+          if (map === world)
+            $("notice").textContent =
+              "Some tiles are unavailable. Check the layer or its key in Settings.";
+        });
+      tiles.set(map, L.layerGroup(layers).addTo(map));
     }
     function mapAt(id) {
       const map = L.map(id, {
@@ -3746,8 +4053,9 @@
     }
     function changeLayer(mode) {
       pref = mode;
-      localStorage.setItem("fb-layer", mode);
+      appSettings.sources.select(mode);
       mapTools.syncLayer(pref);
+      appSettings.sources.sync();
       $("notice").textContent = "";
       trailView.layer();
       setTiles(world, pref);
@@ -3755,6 +4063,8 @@
       showDetail();
     }
     function askLayer(mode) {
+      if (appSettings.sources.find(mode))
+        return appSettings.sources.activate(mode);
       if (mode !== "grid" && localStorage.getItem("fb-online") !== "yes") {
         pendingLayer = mode;
         $("permission").showModal();
@@ -3764,6 +4074,7 @@
     }
     $("permission").onclose = () => {
       mapTools.syncLayer(pref);
+      appSettings.sources.sync();
     };
     $("allow").onclick = () => {
       localStorage.setItem("fb-online", "yes");
@@ -3775,7 +4086,10 @@
       changeLayer("grid");
     };
     $("geoMode").value = pref;
-    $("geoMode").onchange = (e) => askLayer(e.target.value);
+    $("geoMode").onchange = (e) => {
+      askLayer(e.target.value);
+      e.target.value = pref;
+    };
     function showDetail() {
       if (main.hidden) return;
       const visible = pref !== "grid" && detailSeg.length;
@@ -4004,8 +4318,8 @@
       if (accuracy > 50) {
         $("notice").textContent =
           "Weak GPS signal · ±" +
-          Math.round(accuracy) +
-          " m. Waiting for a better fix.";
+          shortDistance(accuracy) +
+          ". Waiting for a better fix.";
         return;
       }
       position(p);
@@ -4035,8 +4349,8 @@
             compass.label();
       $("notice").textContent =
         "GPS ±" +
-        Math.round(accuracy) +
-        " m · " +
+        shortDistance(accuracy) +
+        " · " +
         (reverse ? "Reverse" : "Forward") +
         " · Keep screen awake";
       // The arrow shows the saved direction on the route, not a shortcut to it.
@@ -4591,7 +4905,7 @@
         trailView.bindHold(world);
         mapTools.bindMap(world);
         compass.bind(world);
-        L.control.scale().addTo(world);
+        updateScale();
         routesLayer = L.featureGroup().addTo(world);
         editLayer = L.featureGroup().addTo(world);
         guideLayer = L.featureGroup().addTo(world);
@@ -4619,6 +4933,7 @@
       overview(surface === "browse" && !skipPrompt);
       $("sheet").className = "float bottom mapGlass";
       mapTools.syncLayer(pref);
+      appSettings.sources.sync();
       for (const id of [
         "atlasList",
         "closeTrail",
@@ -4857,8 +5172,7 @@
       compass.fix(p);
       $("notice").textContent =
         "GPS ±" +
-        Math.round(accuracy) +
-        " m" +
+        shortDistance(accuracy) +
         (accuracy > 50
           ? " · Waiting for better accuracy"
           : " · " + compass.label());
@@ -5141,9 +5455,10 @@
       $("account").dataset.initial =
         Array.from(state.username || "")[0]?.toUpperCase() || "";
       $("account").title = state.username || "Sign in";
+      appSettings.load();
       $("account").setAttribute(
         "aria-label",
-        state.username ? "Driver profile, " + state.username : "Sign in",
+        state.username ? "Account menu, " + state.username : "Sign in",
       );
       if (surface === "revise") {
         planEdit.refresh();
@@ -5203,12 +5518,8 @@
       await choose("");
     });
     $("plan").onclick = wrap(() => display("trails", route));
-    $("account").onclick = wrap(async () => {
-      if (shared) {
-        location.assign("/drive.html");
-        return;
-      }
-      if (!state.actor) return $("login").showModal();
+    const openProfile = wrap(async () => {
+      $("driverEmail").textContent = state.email;
       $("driver").textContent = state.username;
       $("routeCount").textContent = trails().length;
       $("driveCount").textContent = journal().length;
@@ -5217,6 +5528,7 @@
       const jobs = await pendingJobs(actor);
       if (actor === state.actor) renderUploads(jobs);
     });
+    const appSettings = setupSettings(openProfile);
     function showPassword(visible) {
       $("password").type = visible ? "text" : "password";
       $("reveal").setAttribute(
@@ -5377,7 +5689,10 @@
     }
     function network() {
       document.body.classList.toggle("offline", !navigator.onLine);
-      $("net").textContent = navigator.onLine ? "Online" : "Offline";
+      const online = navigator.onLine;
+      $("net").textContent = online ? "" : "Offline";
+      $("net").title = online ? "Online" : "Offline";
+      $("net").setAttribute("aria-label", $("net").title);
     }
     let queuedReview = null;
     const uploadErrors = new Map();
@@ -5398,7 +5713,7 @@
       $("account").toggleAttribute("data-pending", !!jobs.length);
       $("account").setAttribute(
         "aria-label",
-        "Driver profile, " +
+        "Account menu, " +
           state.username +
           (jobs.length ? ", uploads pending" : ""),
       );
@@ -5533,7 +5848,12 @@
       const jobs = await pendingJobs(actor);
       for (const job of jobs) {
         if (state.actor !== actor) return;
-        if (onlyKey && onlyKey !== job.key) continue;
+        if (
+          onlyKey instanceof Set
+            ? !onlyKey.has(job.key)
+            : onlyKey && onlyKey !== job.key
+        )
+          continue;
         try {
           const form = new FormData();
           for (const [key, value] of Object.entries(job.fields))
@@ -5644,7 +5964,7 @@
         }
       }
     }
-    async function enqueue(path, fields) {
+    async function enqueue(path, fields, defer = false) {
       const actor = state.actor,
         submitted = fields.gpx,
         reviewSequence = sequence;
@@ -5677,6 +5997,7 @@
       }
       if (state.actor !== actor) return;
       $("retry").hidden = false;
+      if (defer) return key;
       if (!fields.kind) queued(submitted);
       msg(key === job.key ? "Queued on this device." : "Retrying this upload…");
       if (!fields.kind && sequence === reviewSequence)

@@ -1,0 +1,22 @@
+diff --git a/web/src/routes/api/v1/garage/+server.ts b/web/src/routes/api/v1/garage/+server.ts
+index 62ffc2d..59a95f3 100644
+--- a/web/src/routes/api/v1/garage/+server.ts
++++ b/web/src/routes/api/v1/garage/+server.ts
+@@ -58,7 +58,16 @@ export const GET: RequestHandler = async ({ locals }) => {
+     fields: "id,trail,token,permission",
+   });
+   return json(
+-    { actor, username: locals.user?.username, routes: visible, logs, links, waypoints, skipped, comments },
++    {
++      actor,
++      username: locals.user?.username,
++      // Only the authenticated owner receives these private account fields.
++      accountId: locals.user?.id,
++      email: locals.user?.email,
++      settingsId: locals.settings?.id,
++      unit: locals.settings?.unit,
++      routes: visible, logs, links, waypoints, skipped, comments,
++    },
+     opts,
+   );
+ };

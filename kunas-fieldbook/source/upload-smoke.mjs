@@ -29,7 +29,7 @@ async function api(path, method = "GET", data, key) {
       "Another app's cookies were changed",
     );
   }
-  if (path === "auth/login") {
+  if (res.headers.getSetCookie().some((c) => c.startsWith("fieldbook_auth="))) {
     cookie = res.headers
       .getSetCookie()
       .map((c) => c.split(";")[0])
@@ -303,4 +303,34 @@ assert.equal(afterCopy.waypoints.filter((w) => w.trail === copy.id).length, 1);
 assert(!afterCopy.comments.some((c) => c.trail === copy.id));
 console.log(
   "GPS-only promotion, recording protection, private copy and retry checks passed",
+);
+
+// Exercise settings on the disposable account. Re-authenticate and ensure
+// the actor and its saved collection have not changed with its credentials.
+const { accountId, settingsId } = await api("garage");
+assert(accountId && settingsId);
+const newName = username + "x",
+  nextMail = newName + "@example.com",
+  newPassword = randomUUID();
+const userPath = "user/" + accountId;
+await api("settings/" + settingsId, "POST", { unit: "imperial" });
+await api(userPath, "POST", { username: newName });
+await api(userPath + "/email", "POST", {
+  email: nextMail,
+  currentPassword: password,
+});
+await api(userPath, "POST", {
+  oldPassword: password,
+  password: newPassword,
+  passwordConfirm: newPassword,
+});
+cookie = "";
+await api("auth/login", "POST", { username: newName, password: newPassword });
+const changed = await api("garage");
+assert.equal(changed.actor, actor);
+assert.equal(changed.email, nextMail);
+assert.equal(changed.unit, "imperial");
+assert.equal(changed.routes.length, afterCopy.routes.length);
+console.log(
+  "Account, email, password, unit preferences and renewed login passed",
 );
