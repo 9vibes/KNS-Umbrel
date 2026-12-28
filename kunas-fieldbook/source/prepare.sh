@@ -16,6 +16,6 @@ git -C context apply ../saved-editor.patch
 cp -R fieldbook-terrain context/web/
 cp -R fieldbook-places context/web/
 cp -R leaflet ui context/web/static/
-cp drive.html ocala.svg fieldbook.svg fieldbook.png context/web/static/
+cp drive.html fieldbook.svg fieldbook.png context/web/static/
 cp Dockerfile boot.mjs context/
 printf '.git\n' >context/.dockerignore

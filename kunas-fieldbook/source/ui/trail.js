@@ -59,6 +59,12 @@ function setupTrailPage() {
       (w) => w.trail === r.id && w.photos?.some(usable),
     );
   }
+  function coverSource(r) {
+    const photo = cover(r);
+    if (photo) return media("trails", r, photo);
+    const pin = photoPoints(r)[0];
+    return pin ? media("waypoints", pin, pin.photos.find(usable)) : null;
+  }
   function enlarge(src, title, change) {
     $("editShownPoint").hidden = !change;
     $("editShownPoint").onclick = () => {
@@ -541,7 +547,7 @@ function setupTrailPage() {
     if (m) return m + "m" + (s ? " " + s + "s" : "");
     return s + "s";
   }
-  function trailFacts(r) {
+  function trailSummary(r) {
     const knownStart =
       r.gpx &&
       Number.isFinite(r.lat) &&
@@ -552,12 +558,6 @@ function setupTrailPage() {
     const label =
       r.location?.trim() ||
       (knownStart ? r.lat.toFixed(5) + ", " + r.lon.toFixed(5) : "");
-    const place = $("trailLocation");
-    place.textContent = label;
-    place.parentElement.hidden = !label;
-    place.parentElement.title = label.startsWith("Near ")
-      ? "Approximate trailhead location · GeoNames (CC BY 4.0)"
-      : "Trailhead location";
     const notes = r.description || "";
     const score = Number(
       notes.match(/^Difficulty\s+(10|[1-9])\s*\/\s*10\b/im)?.[1],
@@ -574,16 +574,32 @@ function setupTrailPage() {
       moderate: "Moderate",
       difficult: "Difficult",
     }[grade];
-    $("ratingCell").dataset.level = rating ? grade : "";
-    $("ratingCell").title = rating || "No difficulty rating";
-    text("statDifficulty", score ? score + "/10" : rating || "—");
-    text(
-      "statDrivetrain",
+    const drive =
       notes
         .match(/^Drivetrain:[ \t]*(4WD|AWD|2WD|4x4|4x2)\b/im)?.[1]
-        .toUpperCase() || "—",
-    );
-    text("statTime", elapsed(r.duration));
+        .toUpperCase() || "—";
+    return {
+      label,
+      grade: rating ? grade : "",
+      rating,
+      difficulty: score ? score + "/10" : rating || "—",
+      drive,
+      time: elapsed(r.duration),
+    };
+  }
+  function trailFacts(r) {
+    const { label, grade, rating, difficulty, drive, time } = trailSummary(r);
+    const place = $("trailLocation");
+    place.textContent = label;
+    place.parentElement.hidden = !label;
+    place.parentElement.title = label.startsWith("Near ")
+      ? "Approximate trailhead location · GeoNames (CC BY 4.0)"
+      : "Trailhead location";
+    $("ratingCell").dataset.level = grade;
+    $("ratingCell").title = rating || "No difficulty rating";
+    text("statDifficulty", difficulty);
+    text("statDrivetrain", drive);
+    text("statTime", time);
     $("statTime").title =
       r.duration > 0
         ? "Total recorded time across all segments"
@@ -603,14 +619,9 @@ function setupTrailPage() {
     current = r;
     text("trailName", r.name);
     trailFacts(r);
-    const photo = cover(r);
-    const fallback = photoPoints(r)[0],
-      coverImg = $("trailCover");
-    const src = photo
-      ? media("trails", r, photo)
-      : fallback
-        ? media("waypoints", fallback, fallback.photos.find(usable))
-        : null;
+    const photo = cover(r),
+      coverImg = $("trailCover"),
+      src = coverSource(r);
     text("coverLabel", photo ? "Change cover" : "Add cover");
     coverImg.hidden = !src;
     if (src) {
@@ -1246,6 +1257,9 @@ function setupTrailPage() {
     notice,
     refresh: refreshPage,
     cover,
+    coverSource,
+    trailSummary,
+    height,
     addMapPhotos,
     edit,
     pointsFor,

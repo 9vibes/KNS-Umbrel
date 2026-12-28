@@ -491,15 +491,6 @@
       font-size: 12px;
       font-weight: 600;
     }
-    #credit {
-      position: absolute;
-      bottom: 0;
-      right: 0;
-      background: #fffd;
-      padding: 2px 6px;
-      font-size: 11px;
-      color: #45516a;
-    }
     .focus .pane {
       display: none;
     }
@@ -1293,6 +1284,8 @@
   <script src="/ui/revise.js"></script>
   <link rel="stylesheet" href="/ui/revise.css" />
   <script src="/ui/trail.js"></script>
+  <script src="/ui/map-trail.js"></script>
+  <link rel="stylesheet" href="/ui/map-trail.css" />
   <script src="/ui/journal.js"></script>
   <link rel="stylesheet" href="/ui/journal.css" />
   <header>
@@ -1318,7 +1311,7 @@
           stroke-width="1.6"
         /></svg
       >fieldbook
-      <h1 id="name">Pine scrub loop</h1>
+      <h1 id="name">New trail</h1>
     </div>
     <nav aria-label="Workspace">
       <button id="home">
@@ -2226,6 +2219,7 @@
     </section>
     <div class="float bottom mapGlass" id="sheet">
       <div class="row">
+        <img id="mapCover" alt="" hidden />
         <button
           type="button"
           id="foldSheet"
@@ -2248,7 +2242,8 @@
         </button>
         <div class="trailHeading">
           <small id="eyebrow"></small
-          ><strong id="atlasTitle">Saved trails</strong>
+          ><strong id="atlasTitle">Saved trails</strong
+          ><span id="mapPlace"></span>
         </div>
         <button class="link" id="atlasList">Trails →</button>
         <button
@@ -2261,10 +2256,38 @@
         </button>
       </div>
       <p id="readout" role="status"></p>
-      <div id="trailStats" hidden>
-        <div><small>Distance</small><b id="trailLength"></b></div>
-        <div><small>Surface</small><b id="trailSurface"></b></div>
-        <div><small>Difficulty</small><b id="trailGrade"></b></div>
+      <div
+        id="trailStats"
+        hidden
+        tabindex="0"
+        role="region"
+        aria-label="Selected trail details"
+      >
+        <div class="mapNumbers">
+          <div><small>Distance</small><b id="trailLength"></b></div>
+          <div><small>Total time</small><b id="mapTime"></b></div>
+          <div><small>Difficulty</small><b id="trailGrade"></b></div>
+          <div><small>Ascent</small><b id="mapUp"></b></div>
+          <div><small>Descent</small><b id="mapDown"></b></div>
+          <div><small>High point</small><b id="mapHigh"></b></div>
+        </div>
+        <div id="mapSurface">
+          <span id="trailSurface"></span><span id="mapDrive"></span
+          ><span id="mapClearance"></span>
+        </div>
+        <div class="mapSub" id="segmentHeader">
+          <h3>Segments <span id="mapSegmentCount"></span></h3>
+          <button id="wholeTrail" type="button">Show all</button>
+        </div>
+        <div id="mapSegments" role="group" aria-label="Focus a segment"></div>
+        <p id="mapEstimate" hidden></p>
+        <div id="mapStops" hidden>
+          <div class="mapSub">
+            <h3>Waypoints <span id="mapPointCount"></span></h3>
+          </div>
+          <div id="mapPins"></div>
+        </div>
+        <p id="mapNotes"></p>
       </div>
       <div id="progressBox" hidden>
         <div id="progressTrack"><div id="progressBar"></div></div>
@@ -2304,7 +2327,6 @@
       <div id="reviseTools" hidden></div>
       <div id="planExtras" hidden>
         <button class="link" id="pickSaved" hidden>Edit saved trail</button>
-        <button class="link" id="samplePlan">Try the Ocala sample →</button>
       </div>
       <div class="actions" id="editing" hidden>
         <button id="discard">Discard</button><button id="undo">Undo</button>
@@ -2357,11 +2379,10 @@
       <div id="geo" hidden></div>
       <svg id="canvas" role="img" aria-label="GPX preview, north up">
         <g id="scene">
-          <g id="base"></g>
           <g id="path"></g>
         </g>
       </svg>
-      <div class="badge" id="region">Ocala • synthetic preview</div>
+      <div class="badge" id="region">Trail preview</div>
       <div class="tools">
         <select id="geoMode" aria-label="Route map layer">
           <option value="grid">Local</option>
@@ -2418,14 +2439,6 @@
           >Full map
         </button>
       </div>
-      <a
-        id="credit"
-        href="https://www.openstreetmap.org/copyright"
-        target="_blank"
-        rel="noreferrer"
-        hidden
-        >© OpenStreetMap contributors</a
-      >
     </section>
     <aside class="pane" id="editor">
       <div class="row">
@@ -2456,11 +2469,7 @@
           <h2>Route details</h2>
           <p>Review your track and add trail conditions before saving.</p>
           <label
-            >Route name<input
-              id="title"
-              required
-              maxlength="100"
-              value="Pine scrub loop"
+            >Route name<input id="title" required maxlength="100" value=""
           /></label>
 
           <div class="field">
@@ -2573,7 +2582,7 @@
           <div><small>Track</small><b id="segments"></b></div>
         </div>
         <div id="segmentList"></div>
-        <p id="hint">Synthetic track for testing only. Access unverified.</p>
+        <p id="hint">Track preview only. Verify access before driving.</p>
         <a id="download" download="route.gpx"
           ><svg
             viewBox="0 0 24 24"
@@ -2844,74 +2853,9 @@
         $("status").toggleAttribute("data-synced", synced);
         $("syncHome").textContent = $("status").textContent = s;
       };
-    const sample = [
-      [
-        [60, 220],
-        [82, 176],
-        [132, 165],
-        [144, 130],
-        [182, 118],
-        [221, 140],
-        [249, 123],
-        [272, 78],
-        [305, 65],
-        [351, 92],
-        [385, 87],
-        [422, 121],
-        [472, 134],
-        [503, 124],
-        [550, 151],
-        [572, 205],
-      ],
-      [
-        [572, 205],
-        [555, 234],
-        [508, 250],
-        [498, 296],
-        [462, 318],
-        [412, 305],
-        [385, 330],
-        [319, 320],
-        [281, 287],
-        [271, 250],
-        [231, 238],
-        [190, 266],
-        [162, 254],
-        [131, 278],
-        [97, 253],
-        [60, 220],
-      ],
-    ];
-    const demo = new File(
-      [
-        '<gpx version="1.1" creator="Synthetic preview" xmlns="http://www.topografix.com/GPX/1/1"><trk><name>Synthetic Ocala test</name>' +
-          sample
-            .map(
-              (s) =>
-                "<trkseg>" +
-                s
-                  .map(
-                    ([x, y]) =>
-                      '<trkpt lat="' +
-                      (29.18 - y / 10000).toFixed(5) +
-                      '" lon="' +
-                      (-81.823 + x / 10000).toFixed(5) +
-                      '"><ele>' +
-                      Math.round(25 + 12 * Math.sin(x / 47) + y / 24) +
-                      "</ele></trkpt>",
-                  )
-                  .join("") +
-                "</trkseg>",
-            )
-            .join("") +
-          "</trk></gpx>",
-      ],
-      "synthetic.gpx",
-      { type: "application/gpx+xml" },
-    );
     let state = {},
       route = null,
-      track = demo,
+      track = null,
       url,
       sequence = 0,
       busy = false;
@@ -2928,8 +2872,7 @@
       panX = 0,
       panY = 0,
       drag,
-      active = 0,
-      ocala = false;
+      active = 0;
     const canvas = $("canvas"),
       main = document.querySelector("main");
     function frame(reset = false) {
@@ -3048,21 +2991,7 @@
       $("record").scrollIntoView({ block: "center" });
     };
 
-    function paintMap(seg, xy, c, z, l, r, b, t, kind) {
-      ocala = l >= -81.91 && r <= -81.7 && b >= 29.11 && t <= 29.21;
-      $("credit").hidden = !ocala;
-      $("base").replaceChildren();
-      if (ocala) {
-        const [x, y] = xy([-81.91, 29.21]);
-        draw("base", "image", {
-          x,
-          y,
-          width: 0.21 * c * z,
-          height: 0.1 * z,
-          href: "/ocala.svg",
-          preserveAspectRatio: "none",
-        });
-      }
+    function paintMap(seg, xy, c, kind) {
       $("segmentList").replaceChildren();
       let km = 0;
       seg.forEach((s, j) => {
@@ -3142,7 +3071,6 @@
           fileBytes(selected).catch((error) => msg(error.message));
       });
     }
-    fileBytes(demo).catch((error) => msg(error.message));
     async function preview(file, kind = "Planned route") {
       const n = ++sequence;
       if (!file || file.size > 12000000)
@@ -3194,7 +3122,7 @@
           ...seg.map((s, i) => new Option("Segment " + (i + 1), i + 1)),
         );
       }
-      km = paintMap(seg, xy, c, z, l, r, b, t, kind);
+      km = paintMap(seg, xy, c, kind);
       if (!main.hidden) showDetail();
       $("kind").textContent = kind;
       if (route) $("region").textContent = route.name + " · " + kind;
@@ -3224,8 +3152,7 @@
       driveFilters.units();
       if (page === "library" && surface === "trailsPage") renderLists();
       if (surface === "drivesPage") renderDrives();
-      if (selected?.course)
-        $("trailLength").textContent = measure(selected.course.total / 1000);
+      if (selected?.course && navWatch === null) mapTrail.render(selected);
       if (editing()) updateDraft();
       localStorage.setItem("fieldbook-distance", $("units").value);
       document
@@ -3328,9 +3255,7 @@
       detailSeg = [];
       detailGroup?.clearLayers();
       $("path").replaceChildren();
-      $("base").replaceChildren();
       $("segmentList").replaceChildren();
-      $("credit").hidden = true;
       $("length").textContent = "";
       $("segments").textContent = "";
       $("download").hidden = true;
@@ -3380,16 +3305,19 @@
         ? route.public
           ? "Public route"
           : "Private route"
-        : track === demo
-          ? "Ocala • synthetic preview"
+        : track === prepared
+          ? mode === "gps"
+            ? "Recorded drive"
+            : "Drawn route"
           : "GPX import";
       $("hint").textContent =
-        (!route && track === demo) || route?.description?.includes("Synthetic")
-          ? "Synthetic track for testing only. Access unverified."
-          : "Track preview only. Verify access before driving.";
+        "Track preview only. Verify access before driving.";
       $("logs").textContent =
         "Save your planned route to start logging individual drives.";
-      if (!route) return preview(track);
+      if (!route) {
+        if (track) return preview(track);
+        return showPage("planner");
+      }
       $("summary").textContent = route.description || "No conditions recorded.";
       $("full").href = "#map";
       $("full").textContent = "Full map";
@@ -3479,6 +3407,7 @@
     }
     const trailView = setupTrailPage();
     const planEdit = setupPlanEdit();
+    const mapTrail = setupMapTrail();
     const pages = {
       home: "landing",
       library: "trailsPage",
@@ -3651,7 +3580,6 @@
       const visible = pref !== "grid" && detailSeg.length;
       $("geo").hidden = !visible;
       canvas.hidden = !!visible;
-      $("credit").hidden = !!visible || !ocala;
       if (!visible) {
         frame(true);
         return;
@@ -3704,6 +3632,7 @@
         updateDraft();
       }
       stopNavigation();
+      mapTrail.clear();
       selected = null;
       loadId++;
       page = key;
@@ -3766,7 +3695,6 @@
       detailSeg = [];
       detailGroup?.clearLayers();
       $("path").replaceChildren();
-      $("base").replaceChildren();
       panel(false);
     }
     async function reviewTrail(r, key, log = null) {
@@ -3787,18 +3715,6 @@
         msg(e.message);
       }
     }
-    function samplePlan() {
-      if (mode) {
-        resumeDraft();
-        return;
-      }
-      $("create").reset();
-      track = demo;
-      $("title").value = "Pine scrub loop";
-      $("file").value = "";
-      openReview("planner");
-      wrap(() => choose(""))();
-    }
     function importGPX() {
       if (mode) {
         resumeDraft();
@@ -3817,7 +3733,6 @@
         openWorld();
       } else showPage("planner");
     }
-    $("samplePlan").onclick = samplePlan;
     $("uploadNew").onclick = importGPX;
     // Navigation follows the saved polyline. Never connect gaps between GPX segments.
     function profile(segments, backwards) {
@@ -3956,6 +3871,7 @@
     function navigate() {
       if (!selected?.course?.total || navWatch !== null || !canLocate()) return;
       mapTools.reset();
+      mapTrail.clear();
       follow = true;
       $("readout").textContent = "Waiting for your position…";
       $("notice").textContent =
@@ -3995,8 +3911,7 @@
     function showSelection() {
       const { r, segs } = selected,
         course = (selected.course = profile(segs, reverse));
-      const info = r.description || "",
-        meta = activity(r);
+      const meta = activity(r);
       $("sheet").className = "float bottom mapGlass selected";
       mapTools.fold(false);
       $("atlasTitle").textContent = r.name;
@@ -4022,18 +3937,10 @@
           false;
       $("navigate").disabled = !course.total;
       $("reverseTrail").setAttribute("aria-pressed", reverse);
-      $("trailLength").textContent = course.total
-        ? measure(course.total / 1000)
-        : "—";
-      $("trailSurface").textContent =
-        info.match(/Segment \d+ • ([^\n•]+)/)?.[1]?.trim() || "Unknown";
-      $("trailGrade").textContent =
-        info.match(/Difficulty ([^\s•]+)/)?.[1] || "Unknown";
       $("readout").textContent = course.total
-        ? info.includes("Synthetic Ocala")
-          ? "Synthetic example · Access unverified"
-          : info.match(/Access: [^\n]*/)?.[0] || "Access unverified"
+        ? ""
         : "No readable track. Open Details for this trail.";
+      mapTrail.render(selected);
       guideLayer.clearLayers();
       waypointLayer.clearLayers();
       trailView.addMapPhotos(r, waypointLayer, null, segs);
@@ -4079,6 +3986,7 @@
       waypointLayer.clearLayers();
       guideLayer.clearLayers();
       mapTools.reset();
+      mapTrail.clear();
       const item = (selected = { r, segs: segments || [], log });
       reverse = false;
       $("atlasTitle").textContent = r.name;
@@ -4095,6 +4003,7 @@
     $("reverseTrail").onclick = () => {
       reverse = !reverse;
       showSelection();
+      fitWorld();
     };
     $("stopNav").onclick = endNavigation;
     $("centerNav").onclick = () => {
@@ -4205,9 +4114,7 @@
         ? "Drawn"
         : a.recorded
           ? "GPS recording"
-          : r.description?.includes("Synthetic Ocala")
-            ? "Sample"
-            : "Imported";
+          : "Imported";
       const count = a.logs.length;
       sub.textContent = personal
         ? [
@@ -4400,8 +4307,6 @@
           button(el.id, "No matches · Reset filters", trailFilters.clear);
         else
           button(el.id, "Create a trail in Plan →", () => showPage("planner"));
-        if (!all.length)
-          button(el.id, "Explore the Ocala sample →", samplePlan);
       }
       loadCollection(rows, false, home ? [] : all);
     }
@@ -4427,6 +4332,7 @@
       );
     }
     function fitWorld() {
+      if (selected && mapTrail.fit(selected)) return;
       const group = selected ? guideLayer : editing() ? editLayer : routesLayer;
       if (!group || !group.getBounds().isValid()) return;
       world.invalidateSize();
@@ -4529,8 +4435,9 @@
         $("atlasTitle").textContent = "Plan a new trail";
         $("readout").textContent =
           "Draw on the map or import a GPX file. Trails start private.";
-        $("planActions").hidden = $("planExtras").hidden = false;
-        $("pickSaved").hidden = !state.actor || !state.routes?.length;
+        $("planActions").hidden = false;
+        $("planExtras").hidden = $("pickSaved").hidden =
+          !state.actor || !state.routes?.length;
         if (mode === "gps") {
           $("planActions").hidden = $("planExtras").hidden = true;
           $("readout").textContent =
@@ -5065,6 +4972,13 @@
           )
             return;
           trailView.addMapPhotos(r, waypointLayer, null, segs);
+          if (focused?.course && navWatch === null) {
+            if (!focused.log && focused.segs !== segs) {
+              focused.segs = segs;
+              showSelection();
+              fitWorld();
+            } else mapTrail.render(focused);
+          }
         }
       } else if (surface === "browse" && !selected) openWorld();
     }
@@ -5076,12 +4990,9 @@
       $("create").reset();
       openReview("planner");
       track = $("file").files[0];
-      $("title").value =
-        track === demo ? "Pine scrub loop" : track.name.replace(/\.gpx$/i, "");
+      $("title").value = track.name.replace(/\.gpx$/i, "");
       $("path").replaceChildren();
-      $("base").replaceChildren();
       $("segmentList").replaceChildren();
-      $("credit").hidden = true;
       $("length").textContent = "";
       $("segments").textContent = "";
       $("download").hidden = true;
@@ -5578,13 +5489,11 @@
         $("segment").value = seg;
         selectPart($("segment").selectedIndex);
         const description = [
-          track === demo
-            ? "Synthetic Ocala test • no access implied"
-            : track === prepared
-              ? mode === "gps"
-                ? "Recorded GPS"
-                : "Drawn route"
-              : "Imported GPX",
+          track === prepared
+            ? mode === "gps"
+              ? "Recorded GPS"
+              : "Drawn route"
+            : "Imported GPX",
           "Segment " + seg + " • " + val("surface"),
           "Difficulty " +
             (val("score") ? val("score") + "/10" : "unknown") +

@@ -227,12 +227,9 @@ function setupPlanEdit() {
       const track = editableTrack(await parsed.original.text());
       if (!live()) return;
       const info = (r.description || "").split(/\r?\n/);
-      const source =
-        /^(Drawn route|Recorded GPS|Imported GPX|Synthetic Ocala test)/.test(
-          info[0],
-        )
-          ? info.shift()
-          : null;
+      const source = /^(Drawn route|Recorded GPS|Imported GPX)/.test(info[0])
+        ? info.shift()
+        : null;
       const notes = [],
         meta = {};
       for (const row of info) {

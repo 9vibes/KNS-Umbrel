@@ -260,8 +260,8 @@ function setupMapTools(actions) {
           "Decimal degrees · Example",
         );
         option(
-          { coords: [29.175, -81.795] },
-          "29°10′30″N 81°47′42″W",
+          { coords: [38.573, -109.55] },
+          "38°34′22.8″N 109°33′00″W",
           "Degrees, minutes, seconds · Example",
         );
       } else if (coordinateLike && !trails.length) {

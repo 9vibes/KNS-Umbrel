@@ -297,8 +297,7 @@ select:focus {
 #eyebrow,
 #trailStats small,
 #full,
-#plan,
-#credit {
+#plan {
   color: var(--muted);
 }
 .metrics {
@@ -467,8 +466,7 @@ dialog {
 #sheet .round,
 #reverseTrail,
 #progressTrack,
-#catalog .wide,
-#credit {
+#catalog .wide {
   background: var(--soft);
   border-color: var(--edge);
 }
@@ -505,8 +503,7 @@ dialog {
   color: var(--label);
   text-decoration: underline;
 }
-[data-theme="dark"] .leaflet-tile,
-[data-theme="dark"] #base image {
+[data-theme="dark"] .leaflet-tile {
   filter: brightness(0.73) saturate(0.82);
 }
 dialog:not(#login) {
@@ -771,7 +768,6 @@ dialog .card {
   position: relative;
 }
 .night {
-  order: 2;
   width: 54%;
   position: relative;
   display: flex;
