@@ -3,7 +3,7 @@ id: kunas-fieldbook
 name: TrailSpotr
 tagline: Map, plan and record private off-road trails
 category: productivity
-version: "0.16.0"
+version: "0.16.1"
 port: 28117
 storage:
   dataRoot: data
@@ -59,9 +59,7 @@ gallery:
   - https://raw.githubusercontent.com/9vibes/KNS-Umbrel/master/kunas-fieldbook/trail-data.png
   - https://raw.githubusercontent.com/9vibes/KNS-Umbrel/master/kunas-fieldbook/setup.png
 releaseNotes: >-
-  Trail specifications now use structured data. Existing descriptions are
-  preserved. Back up your TrailSpotr data before updating. Unrecognized
-  values stay unknown; review them in the editor before relying on them.
+  Maintenance update for TrailSpotr.
 dependencies: []
 path: ""
 defaultUsername: ""
