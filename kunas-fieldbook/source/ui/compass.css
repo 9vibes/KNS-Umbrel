@@ -8,30 +8,73 @@
 #atlas #mapDock .dockGroup {
   flex: none;
 }
+/* The dial shares the rail's exact footprint. The two semicircles have
+   extra invisible space outside the rim so the arrows are easy to tap. */
 #atlas #mapDock .compassGroup {
-  width: auto;
-  flex-direction: row;
-  gap: 0;
-  padding: 3px;
-  border-radius: 999px;
+  position: relative;
+  height: var(--rail);
+  padding: 0;
+  justify-content: center;
+  border-radius: 50%;
 }
 #mapDock .compassGroup button + button:before {
   display: none;
 }
-#mapDock .compassGroup button {
-  border-radius: 50%;
-  flex: none;
+#mapDock .compassGroup svg {
+  pointer-events: none;
 }
 #mapDock .compassGroup button:not(#northUp) {
-  width: calc(var(--key) - 4px);
+  position: absolute;
+  top: 0;
+  width: calc(50% + 9px);
+  height: 100%;
+  background: transparent;
+  color: #d93921;
+  touch-action: manipulation;
+}
+[data-theme="dark"] #mapDock .compassGroup button:not(#northUp) {
+  color: #ff5739;
+}
+#turnLeft {
+  right: 50%;
+  border-radius: 100% 0 0 100%;
+}
+#turnRight {
+  left: 50%;
+  border-radius: 0 100% 100% 0;
 }
 #mapDock .compassGroup button:not(#northUp) svg {
-  width: 18px;
-  height: 18px;
+  position: absolute;
+  top: 0;
+  width: auto;
+  height: 100%;
+  stroke-width: 1.65;
 }
-#atlas #northUp svg {
-  width: calc(var(--key) - 5px);
-  height: calc(var(--key) - 5px);
+#mapDock #turnLeft svg {
+  right: 0;
+}
+#mapDock #turnRight svg {
+  left: 0;
+}
+#mapDock
+  .compassGroup
+  button:not(#northUp):is(:hover, :focus-visible, :active)
+  svg {
+  stroke-width: 2.5;
+}
+#mapDock #northUp {
+  width: 24px;
+  height: 24px;
+  display: grid;
+  place-content: center;
+  z-index: 1;
+  overflow: visible;
+  border-radius: 50%;
+  touch-action: manipulation;
+}
+#mapDock #northUp svg {
+  width: calc((var(--rail) - 2px) * 0.75);
+  height: auto;
 }
 #northNeedle {
   transform-origin: 18px 18px;
