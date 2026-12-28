@@ -3,7 +3,7 @@ id: kunas-fieldbook
 name: Fieldbook
 tagline: Map, plan and record private off-road trails
 category: productivity
-version: "0.9.5"
+version: "0.9.6"
 port: 28117
 storage:
   dataRoot: data
@@ -50,10 +50,10 @@ gallery:
   - https://raw.githubusercontent.com/9vibes/KNS-Umbrel/master/kunas-fieldbook/planner.png
   - https://raw.githubusercontent.com/9vibes/KNS-Umbrel/master/kunas-fieldbook/layers.png
 releaseNotes: >-
-  Open a trail with View on map on desktop to find Layers, My location,
-  the compass, Fit and zoom centered at the bottom between the two panels.
-  The Layers menu opens above the controls. On phones the controls stay
-  on the right.
+  On phones, Fit trails, Zoom in and Zoom out now stack vertically below
+  the compass on Map and when viewing a saved trail. The trail panel leaves
+  room for all three buttons. The desktop trail toolbar stays centered at
+  the bottom.
 dependencies: []
 path: ""
 defaultUsername: ""

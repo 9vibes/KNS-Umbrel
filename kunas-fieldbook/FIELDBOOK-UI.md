@@ -8,7 +8,7 @@ The driver view is served at /drive.html. Home, Map, Trails, Plan and Drives sha
 
 ## Map and Plan
 
-Use the same floating search field in Map and Plan. Keep the search field clear of Layers, My location, the compass, Fit and zoom. These controls normally run down the right edge. Let the bottom panel collapse without ending the current drawing, navigation or recording. The map keeps its attribution visible. Allow room for a phone keyboard and respect reduced motion and transparency settings.
+Use the same floating search field in Map and Plan. Keep the search field clear of Layers, My location, the compass, Fit and zoom. On mobile, stack the controls in one column along the right edge. Place Fit, zoom in and zoom out in a single vertical group directly below the compass in portrait and landscape. Leave enough room for the whole column when a trail is open. Let the bottom panel collapse without ending the current drawing, navigation or recording. The map keeps its attribution visible. Allow room for a phone keyboard and respect reduced motion and transparency settings.
 
 Parse decimal and degrees, minutes and seconds (DMS) coordinates on the device. Search only the active driver's saved trails. A pin previews a location. Only **Start here** or **Add point** writes that location into the drawing. Dismissing the picker by tapping the map must leave the route untouched.
 

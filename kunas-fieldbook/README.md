@@ -31,7 +31,7 @@ Coordinate conversion and saved trail matching happen locally. Only **Search pla
 
 ## Browse and follow a trail
 
-**Map** shows every trail saved in your account with a readable GPX. **Fit trails** frames them together. Open **View on map** from a trail or tap its line or starting point on Map. Use **Trails** to choose by name when lines overlap. Desktop screens show trail details on the left and segments and waypoint photos on the right. On desktop, the map controls sit at the bottom between the two panels. Choose **Layers** to open the menu above them. On phones the controls stay on the right. Scroll through one panel with **Navigate** always in reach.
+**Map** shows every trail saved in your account with a readable GPX. **Fit trails** frames them together. Open **View on map** from a trail or tap its line or starting point on Map. Use **Trails** to choose by name when lines overlap. Desktop screens show trail details on the left and segments and waypoint photos on the right. On desktop, the map controls sit at the bottom between the two panels. Choose **Layers** to open the menu above them. On phones, **Fit trails**, **Zoom in** and **Zoom out** are stacked below the compass on the right. Scroll through one panel with **Navigate** always in reach.
 
 ![Expanded trail map with separate trail information and waypoint panels](map-trail.png)
 
@@ -156,7 +156,7 @@ From this directory in a fresh checkout on Linux AMD64 with Git and Docker, run 
 
 ```sh
 sh source/prepare.sh
-docker build -t ghcr.io/9vibes/kunas-fieldbook:0.9.5 source/context
+docker build -t ghcr.io/9vibes/kunas-fieldbook:0.9.6 source/context
 bash source/smoke.sh
 ```
 
