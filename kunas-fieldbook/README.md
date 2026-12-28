@@ -48,7 +48,7 @@ Coordinate conversion and saved trail matching happen locally. Only **Search pla
 
 1. Tap **My location** and allow location access. If Fieldbook already has a GPS fix during recording or navigation, skip this step.
 2. Tap the location arrow to enable **Heading up**. The road ahead stays at the top and your recorded path appears behind you. If the phone does not provide a heading, Fieldbook waits for enough movement to estimate it from successive GPS positions. The map holds its last direction while stopped.
-3. Tap the location arrow again to return to **North up**. You can also tap the center of the compass below it. The red needle always points north. The two curved arrows rotate the map by 15° per tap and switch off automatic rotation.
+3. Tap the location arrow again to return to **North up**. You can also tap the center of the compass below it. The red needle always points north. Tap the red arc along the left or right edge of the compass to rotate the map 15° in that direction and switch off automatic rotation.
 
 Heading is calculated on your device. It follows travel, so turning the phone in your hand will not change the map. Dragging the map leaves heading mode. Rotating or resetting the map does not end a recording.
 
@@ -154,7 +154,7 @@ From this directory in a fresh checkout on Linux AMD64 with Git and Docker, run 
 
 ```sh
 sh source/prepare.sh
-docker build -t ghcr.io/9vibes/kunas-fieldbook:0.9.2 source/context
+docker build -t ghcr.io/9vibes/kunas-fieldbook:0.9.3 source/context
 bash source/smoke.sh
 ```
 

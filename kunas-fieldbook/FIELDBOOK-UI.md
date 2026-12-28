@@ -16,7 +16,7 @@ A driver can explicitly send a place name via the server's search endpoint to [O
 
 ## Map orientation
 
-Place the compass immediately below My location. Use a red needle for north, two curved arrows for 15° rotation and a center button to reset north. After an accurate fix, the location button toggles between heading up and north up. In heading mode, position the driver below the center of the unobstructed map to show more of the route ahead. Keep the position arrow, waypoints, line and tap targets aligned at every bearing.
+Place the compass immediately below My location. Keep the dial the same width as My location. Wrap the red rotation arrows around its left and right edges. Give each arc a generous tap area and keep the center available to reset north. Each tap on an arc rotates the map 15°. The red needle points north. After an accurate fix, the location button toggles between heading up and north up. In heading mode, position the driver below the center of the unobstructed map to show more of the route ahead. Keep the position arrow, waypoints, line and tap targets aligned at every bearing.
 
 Use GPS course or the bearing between reliable fixes, holding the last course at a stop. Reuse the recording or navigation watch when active. End the separate foreground watch on manual rotation, reset, drag, exit or when the page is hidden.
 

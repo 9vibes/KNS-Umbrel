@@ -3,7 +3,7 @@ id: kunas-fieldbook
 name: Fieldbook
 tagline: Map, plan and record private off-road trails
 category: productivity
-version: "0.9.2"
+version: "0.9.3"
 port: 28117
 storage:
   dataRoot: data
@@ -49,18 +49,9 @@ gallery:
   - https://raw.githubusercontent.com/9vibes/KNS-Umbrel/master/kunas-fieldbook/planner.png
   - https://raw.githubusercontent.com/9vibes/KNS-Umbrel/master/kunas-fieldbook/layers.png
 releaseNotes: >-
-  Selected trail details now open on the left of Map. On narrow phones the
-  panel stays at the bottom to leave room for the trail.
-
-
-  Tap My location to find yourself, then tap it again to keep your direction
-  of travel at the top. The map leaves more space ahead as you drive.
-  Tap once more for a north-up overview. If you are already recording or
-  navigating with GPS, one tap starts following your heading.
-
-
-  Use the arrows under My location to rotate the map in 15° steps. The red
-  needle points north. Tap the center to return to north up.
+  The red rotation arrows now wrap around the compass, which sits in line
+  with the other map controls just below My location. Tap the left or right
+  edge to rotate by 15° or tap the center to return to north up.
 dependencies: []
 path: ""
 defaultUsername: ""
