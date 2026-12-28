@@ -15,6 +15,7 @@ git -C context apply ../trail-summary.patch
 git -C context apply ../saved-editor.patch
 git -C context apply ../drives.patch
 git -C context apply ../settings.patch
+git -C context apply ../mobile-login.patch
 cp -R fieldbook-terrain context/web/
 cp -R fieldbook-places context/web/
 cp -R leaflet ui context/web/static/

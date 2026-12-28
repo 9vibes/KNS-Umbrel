@@ -334,3 +334,20 @@ assert.equal(changed.routes.length, afterCopy.routes.length);
 console.log(
   "Account, email, password, unit preferences and renewed login passed",
 );
+
+// Phone autofill can change capitalization. Verify the browser cookie still
+// opens the same private library after an email change and a fresh login.
+cookie = "";
+const lateGuest = await fetch(root + "garage");
+assert.equal((await lateGuest.json()).actor, null);
+assert(!lateGuest.headers.getSetCookie().some(c => c.startsWith("fieldbook_auth=")));
+await api("auth/login", "POST", {
+  email: nextMail.toUpperCase(),
+  password: newPassword,
+  remember: false
+});
+const mobile = await api("garage");
+assert.equal(mobile.actor, actor);
+assert.equal(mobile.accountId, accountId);
+assert.equal(mobile.routes.length, changed.routes.length);
+console.log("Mobile email sign-in and saved trails passed");

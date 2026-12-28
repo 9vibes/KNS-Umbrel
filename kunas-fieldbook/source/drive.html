@@ -1302,7 +1302,7 @@
       }
     }
   </style>
-  <link rel="stylesheet" href="/ui/fieldbook.css" />
+  <link rel="stylesheet" href="/ui/fieldbook.css?v=0.11.1" />
   <link rel="stylesheet" href="/ui/map.css" />
   <script src="/ui/coordinates.js"></script>
   <script src="/ui/map-tools.js"></script>
@@ -1324,7 +1324,7 @@
   <link rel="stylesheet" href="/ui/settings.css" />
   <script src="/ui/fflate.js"></script>
   <script src="/ui/transfer.js"></script>
-  <script src="/ui/settings.js"></script>
+  <script src="/ui/settings.js?v=0.11.1"></script>
   <header>
     <div class="brand">
       <svg
@@ -3137,7 +3137,7 @@
               /></svg
             >fieldbook
           </div>
-          <form id="auth">
+          <form id="auth" method="post" autocomplete="on">
             <h2 id="authTitle" tabindex="-1" autofocus>Sign In</h2>
             <p id="intro">Welcome back</p>
             <div id="userRow">
@@ -3169,6 +3169,11 @@
                   <path d="M4 21v-2a6 6 0 0 1 6-5h4a6 6 0 0 1 6 5v2" /></svg
                 ><input
                   id="user"
+                  name="username"
+                  type="text"
+                  autocorrect="off"
+                  inputmode="email"
+                  enterkeyhint="next"
                   placeholder="your@email.com"
                   required
                   autocomplete="username"
@@ -3195,6 +3200,11 @@
                 ><input
                   type="email"
                   id="email"
+                  name="email"
+                  autocapitalize="none"
+                  autocorrect="off"
+                  spellcheck="false"
+                  enterkeyhint="next"
                   placeholder="your@email.com"
                   autocomplete="email"
                   disabled
@@ -3219,6 +3229,11 @@
                 ><input
                   type="password"
                   id="password"
+                  name="password"
+                  autocapitalize="none"
+                  autocorrect="off"
+                  spellcheck="false"
+                  enterkeyhint="go"
                   minlength="8"
                   maxlength="72"
                   required
@@ -3249,7 +3264,7 @@
                 me</label
               ><button id="forgot" type="button">Forgot password?</button>
             </div>
-            <p role="alert" id="error"></p>
+            <p role="alert" id="error" aria-live="polite"></p>
             <button class="primary wide" id="submit" type="submit">
               <svg
                 class=""
@@ -3596,8 +3611,16 @@
       const miles = $("units").value === "mi";
       return (km * (miles ? 0.621371 : 1)).toFixed(2) + (miles ? " mi" : " km");
     }
-    $("units").value =
-      localStorage.getItem("fieldbook-distance") === "mi" ? "mi" : "km";
+    // In private tabs even reading localStorage can throw. Optional preferences
+    // must not prevent boot or sign-in. Draft and outbox writes stay explicit.
+    function preference(key) {
+      try {
+        return localStorage.getItem(key);
+      } catch {
+        return null;
+      }
+    }
+    $("units").value = preference("fieldbook-distance") === "mi" ? "mi" : "km";
     function updateScale() {
       if (!world) return;
       mapScale?.remove();
@@ -3649,13 +3672,37 @@
         headers["Content-Type"] = "application/json";
         body = JSON.stringify(body);
       }
+      const signingIn =
+        path.startsWith("auth/") || path === "user" || path === "garage";
+      let timer, signal;
+      if (typeof AbortSignal.timeout === "function")
+        signal = AbortSignal.timeout(30000);
+      else {
+        const controller = new AbortController();
+        timer = setTimeout(() => controller.abort(), 30000);
+        signal = controller.signal;
+      }
       const res = await fetch(api + path, {
         method,
         headers,
         body,
         cache: "no-store",
-        signal: AbortSignal.timeout(30000),
-      });
+        credentials: "same-origin",
+        redirect: signingIn ? "manual" : "follow",
+        signal,
+      }).finally(() => clearTimeout(timer));
+      if (
+        signingIn &&
+        (res.type === "opaqueredirect" ||
+          res.redirected ||
+          (res.ok &&
+            res.status !== 204 &&
+            !res.headers.get("content-type")?.includes("application/json")))
+      )
+        throw Object.assign(
+          Error("Reopen Fieldbook from Umbrel and sign in again."),
+          { gateway: true },
+        );
       if (key) {
         if (
           res.redirected ||
@@ -3672,12 +3719,15 @@
           );
       }
       if (!res.ok)
-        throw Error(
-          res.status === 409
-            ? "Upload conflict. The original was kept."
-            : "Request failed (" +
-                res.status +
-                "). Check your account and input.",
+        throw Object.assign(
+          Error(
+            res.status === 409
+              ? "Upload conflict. The original was kept."
+              : "Request failed (" +
+                  res.status +
+                  "). Check your account and input.",
+          ),
+          { status: res.status },
         );
       return res.status === 204 ? null : res.json();
     }
@@ -3989,10 +4039,10 @@
       summaries = new Map(),
       tiles = new Map();
     function standardMap() {
-      const type = localStorage.getItem("fb-layer");
+      const type = preference("fb-layer");
       return !shared &&
         ["street", "topo"].includes(type) &&
-        localStorage.getItem("fb-online") === "yes"
+        preference("fb-online") === "yes"
         ? type
         : "grid";
     }
@@ -4065,7 +4115,7 @@
     function askLayer(mode) {
       if (appSettings.sources.find(mode))
         return appSettings.sources.activate(mode);
-      if (mode !== "grid" && localStorage.getItem("fb-online") !== "yes") {
+      if (mode !== "grid" && preference("fb-online") !== "yes") {
         pendingLayer = mode;
         $("permission").showModal();
         return;
@@ -4077,7 +4127,9 @@
       appSettings.sources.sync();
     };
     $("allow").onclick = () => {
-      localStorage.setItem("fb-online", "yes");
+      try {
+        localStorage.setItem("fb-online", "yes");
+      } catch {}
       changeLayer(pendingLayer);
       $("permission").close();
     };
@@ -4980,7 +5032,7 @@
       }
       if (
         (surface === "browse" || !skipPrompt) &&
-        !localStorage.getItem("fb-layer") &&
+        !preference("fb-layer") &&
         !$("permission").open
       )
         askLayer("street");
@@ -5062,7 +5114,7 @@
         draftOwner === "fb-draft-guest" &&
         mode === "draw" &&
         state.actor &&
-        !localStorage.getItem(draftKey())
+        !preference(draftKey())
       ) {
         draftOwner = draftKey();
         persist();
@@ -5266,7 +5318,7 @@
             { once: true },
           );
         else recordGPS();
-      } else if (!localStorage.getItem("fb-layer") && !$("permission").open)
+      } else if (!preference("fb-layer") && !$("permission").open)
         askLayer("street");
     }
     $("startPlan").onclick = $("planHere").onclick = () => showPage("planner");
@@ -5287,7 +5339,11 @@
     };
     function clearDraft() {
       stopGPS();
-      localStorage.removeItem(draftOwner);
+      try {
+        localStorage.removeItem(draftOwner);
+      } catch {
+        msg("Couldn’t remove the draft on this device.");
+      }
       mode = "";
       parts = [];
       targetId = "";
@@ -5422,9 +5478,36 @@
           "Recording paused when the screen was hidden. Tap Resume.";
       }
     });
-    async function refresh(id, keepReview = false, pointsChanged = false) {
+    async function refresh(
+      id,
+      keepReview = false,
+      pointsChanged = false,
+      signedInId = "",
+    ) {
       const currentSequence = sequence;
-      const nextGarage = await request("garage");
+      let nextGarage;
+      try {
+        nextGarage = await request("garage");
+      } catch (err) {
+        // Retry only the read after a brief connection drop, never the password.
+        if (
+          !signedInId ||
+          !navigator.onLine ||
+          !(err instanceof TypeError || err.status >= 500)
+        )
+          throw err;
+        await new Promise((resolve) => setTimeout(resolve, 450));
+        nextGarage = await request("garage");
+      }
+      // Credentials alone don't establish a browser session. Verify the
+      // account before showing private data or retrying pending uploads.
+      if (
+        signedInId &&
+        (!nextGarage?.actor || nextGarage.accountId !== signedInId)
+      )
+        throw Object.assign(Error("Session unavailable"), {
+          sessionMissing: true,
+        });
       if (state.actor !== nextGarage.actor) {
         indexedGarage = recordings = byGuide = null;
         trailFilters.reset();
@@ -5563,6 +5646,8 @@
           : "Welcome back";
       $("identity").textContent = reg ? "Username" : "Email or username";
       $("user").placeholder = reg ? "traildriver" : "your@email.com";
+      $("user").inputMode = reg ? "text" : "email";
+      $("email").enterKeyHint = reset ? "go" : "next";
       if (
         previous === "login" &&
         val("user").includes("@") &&
@@ -5576,7 +5661,7 @@
       $("mail").hidden = $("email").disabled = !reg && !reset;
       $("email").required = reg || reset;
       $("passwordRow").hidden = $("password").disabled = reset;
-      $("password").value = "";
+      if (previous !== next) $("password").value = "";
       $("password").autocomplete = reg ? "new-password" : "current-password";
       $("password").placeholder = reg ? "At least 8 characters" : "••••••••";
       showPassword(false);
@@ -5605,6 +5690,31 @@
     $("toggle").onclick = () =>
       accountForm(accountMode === "login" ? "register" : "login");
     $("forgot").onclick = () => accountForm("reset");
+    function authProblem(err, signedIn, reg, reset) {
+      if (err.gateway) return err.message;
+      if (err.sessionMissing)
+        return "This browser didn’t keep your Fieldbook session. Allow cookies for this site and open Fieldbook directly from Umbrel.";
+      if (signedIn)
+        return "Your password worked, but your trails couldn’t load. Reconnect to Umbrel and reload this page.";
+      if (
+        !navigator.onLine ||
+        err.name === "TimeoutError" ||
+        err.name === "AbortError" ||
+        err instanceof TypeError
+      )
+        return "Can’t reach Fieldbook. Check your connection to Umbrel and try again.";
+      if (err.status === 429)
+        return "Too many attempts. Wait a few minutes before trying again.";
+      if (err.status >= 500)
+        return "Fieldbook is temporarily unavailable. Try again in a moment.";
+      if (reset)
+        return "Couldn’t request a reset link. Check the email address and server mail settings.";
+      if (reg)
+        return "Couldn’t create an account. Check your details or try signing in.";
+      if ([400, 401].includes(err.status))
+        return "Check your Fieldbook username or email and password. Your Umbrel account is separate.";
+      return "Couldn’t complete sign-in. Open Fieldbook from Umbrel and try again.";
+    }
     $("auth").onsubmit = async (e) => {
       e.preventDefault();
       if ($("submit").disabled) return;
@@ -5624,7 +5734,16 @@
       const controls = ["submit", "toggle", "forgot", "close", "remember"];
       for (const id of controls) $(id).disabled = true;
       $("auth").setAttribute("aria-busy", "true");
-      let created = false;
+      let created = false,
+        signedIn = false;
+      const label = $("authAction").textContent;
+      $("authAction").textContent = reset
+        ? "Sending…"
+        : reg
+          ? "Creating account…"
+          : "Signing in…";
+      if ($("auth").contains(document.activeElement))
+        document.activeElement.blur();
       try {
         if (reset) {
           await request("auth/reset", "POST", { email });
@@ -5645,30 +5764,33 @@
         const identity = username.includes("@")
           ? { email: username }
           : { username };
-        await request("auth/login", "POST", {
+        const result = await request("auth/login", "POST", {
           ...identity,
           password,
           remember: !reg && $("remember").checked,
         });
+        const owner = result?.record?.id;
+        if (!owner) throw Error("No account returned");
+        signedIn = true;
         $("password").value = "";
-        await refresh("");
+        $("authAction").textContent = "Loading trails…";
+        await refresh("", false, false, owner);
         $("login").close();
-        await drain();
       } catch (err) {
         if (created) accountForm("login");
-        $("error").textContent = !navigator.onLine
-          ? "Reconnect to your Fieldbook server and try again."
-          : created
-            ? "Your account was created. Sign in to continue."
-            : reset
-              ? "Couldn't request a link. Check server email settings."
-              : reg
-                ? "Couldn't create an account. Check your details or try signing in."
-                : "Couldn't sign in. Check your Fieldbook details and connection.";
+        $("error").textContent =
+          (created && !signedIn ? "Account created. " : "") +
+          authProblem(err, signedIn, reg && !created, reset);
+        $("error").scrollIntoView({ block: "nearest" });
+        return;
       } finally {
+        if (!created || accountMode === "register")
+          $("authAction").textContent = label;
         $("auth").removeAttribute("aria-busy");
         for (const id of controls) $(id).disabled = false;
       }
+      // Outbox availability is independent of a successful sign-in.
+      await wrap(() => drain())();
     };
     // Store the original multipart fields, files and operation key together before sending.
     const database = new Promise((resolve, reject) => {
@@ -5677,9 +5799,13 @@
         req.result.createObjectStore("pending", { keyPath: "key" });
       req.onsuccess = () => resolve(req.result);
       req.onerror = () => reject(req.error);
-    });
+    }).catch(() => null);
     async function store(method, value) {
       const db = await database;
+      if (!db)
+        throw Error(
+          "Offline saves are unavailable. Allow site storage in this browser.",
+        );
       return new Promise((resolve, reject) => {
         const tx = db.transaction("pending", "readwrite"),
           req = tx.objectStore("pending")[method](value);
@@ -6117,7 +6243,11 @@
       try {
         await refresh();
       } finally {
-        showPage(Object.hasOwn(pages, initial) ? initial : "home");
+        showPage(
+          Object.prototype.hasOwnProperty.call(pages, initial)
+            ? initial
+            : "home",
+        );
         if (
           (!initial || ["login", "register", "reset"].includes(initial)) &&
           !state.actor &&

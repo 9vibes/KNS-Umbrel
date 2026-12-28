@@ -742,6 +742,7 @@ dialog .card {
   position: fixed;
   inset: 0;
   width: 100%;
+  height: 100vh;
   height: 100dvh;
   max-width: none;
   max-height: none;
@@ -1016,7 +1017,10 @@ dialog .card {
 }
 #login #error {
   margin-top: 14px;
-  font-size: 12px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--alert);
+  scroll-margin-block: 18px 80px;
 }
 #login #error.sent {
   color: var(--ok);

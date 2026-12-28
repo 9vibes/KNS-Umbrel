@@ -1,0 +1,118 @@
+diff --git a/db/hooks/user_registration.go b/db/hooks/user_registration.go
+index 8d0ec25..b049929 100644
+--- a/db/hooks/user_registration.go
++++ b/db/hooks/user_registration.go
+@@ -2,5 +2,9 @@ package hooks
+
+ import (
++	"slices"
++	"strings"
++
+ 	validation "github.com/go-ozzo/ozzo-validation/v4"
++	"github.com/pocketbase/dbx"
+ 	"github.com/pocketbase/pocketbase/core"
+ )
+@@ -16,2 +20,23 @@ func GenerateUserRecordIdentity() func(*core.RecordRequestEvent) error {
+ 	}
+ }
++
++// MatchLoginEmail preserves exact matches. Phones and password managers can
++// change the case of a saved address. Use the fallback only for a unique
++// match and let PocketBase perform its usual password and account checks.
++func MatchLoginEmail(e *core.RecordAuthWithPasswordRequestEvent) error {
++	if e.Record == nil && (e.IdentityField == "" || e.IdentityField == core.FieldNameEmail) &&
++		strings.Contains(e.Identity, "@") &&
++		slices.Contains(e.Collection.PasswordAuth.IdentityFields, core.FieldNameEmail) {
++		var matches []*core.Record
++		err := e.App.RecordQuery(e.Collection).
++			AndWhere(dbx.NewExp("[[email]] = {:email} COLLATE NOCASE", dbx.Params{"email": e.Identity})).
++			Limit(2).All(&matches)
++		if err != nil {
++			return e.InternalServerError("Unable to look up the account.", err)
++		}
++		if len(matches) == 1 {
++			e.Record = matches[0]
++		}
++	}
++	return e.Next()
++}
+diff --git a/db/main.go b/db/main.go
+index 3771cfe..51d2dc9 100644
+--- a/db/main.go
++++ b/db/main.go
+@@ -196,4 +196,5 @@ func setupEventHandlers(app *pocketbase.PocketBase, client meilisearch.ServiceMa
+ 	app.OnRecordAuthWithOAuth2Request().BindFunc(hooks.OAuth2EmailHandler(trustedOIDC))
+ 	app.OnRecordCreateRequest("users").BindFunc(hooks.GenerateUserRecordIdentity())
++	app.OnRecordAuthWithPasswordRequest("users").BindFunc(hooks.MatchLoginEmail)
+
+ 	app.OnRecordAfterCreateSuccess("users").BindFunc(hooks.CreateUserHandler(client))
+diff --git a/web/src/hooks.backend_outage.test.ts b/web/src/hooks.backend_outage.test.ts
+index e5e72fd..6863309 100644
+--- a/web/src/hooks.backend_outage.test.ts
++++ b/web/src/hooks.backend_outage.test.ts
+@@ -106,4 +106,22 @@ describe("auth hook with a failing backend", () => {
+     const session = { cookie: sessionCookie, meiliCookie: `search-token|${user.id}|1|${Date.now() + 3_600_000}` };
+
++    it("does not clear another tab's sign-in when a guest response arrives late", async () => {
++        const { event, resolve } = request({path: "/api/v1/garage"});
++        const response = await handle({event, resolve});
++        expect(response.status).toBe(200);
++        expect(response.headers.get("set-cookie")).toBeNull();
++    });
++
++    it("does not depend on an old session to start a password login", async () => {
++        frozen = [BACKEND_PATHS.refresh];
++        const { event, resolve } = request({...session, path: "/api/v1/auth/login"});
++        event.request = new Request(event.url, { method: "POST", headers: event.request.headers });
++        const response = await handle({event, resolve});
++        expect(response.status).toBe(200);
++        expect(event.locals.user).toBeFalsy();
++        expect(response.headers.get("set-cookie")).toBeNull();
++        expect(hung).toHaveLength(0);
++    });
++
+     // No response may authenticate or change cookies: neither the auth hook's
+     // own calls nor the export at its end.
+diff --git a/web/src/hooks.server.ts b/web/src/hooks.server.ts
+index 496ff27..c192d7e 100644
+--- a/web/src/hooks.server.ts
++++ b/web/src/hooks.server.ts
+@@ -113,4 +113,7 @@ const auth: Handle = async ({ event, resolve }) => {
+   const backendFetch: typeof fetch = (input, init) => settleOnAbort(event.fetch(input, init), signal);
+
++  // A fresh sign-in must work even with an expired session left in a mobile tab.
++  const signingIn = event.request.method === "POST" && url.pathname === "/api/v1/auth/login";
++  let receivedSession = false;
+   // Handle API token based auth for API requests
+   if (event.request.headers.has("Authorization") && url.pathname.startsWith("/api")) {
+@@ -145,7 +148,10 @@ const auth: Handle = async ({ event, resolve }) => {
+
+     }
+-  } else {
++  } else if (!signingIn) {
+     // Umbrel apps on other ports share this host. Leave Wanderer's cookies alone.
+-    pb.authStore.loadFromCookie(event.request.headers.get('cookie') || '', 'fieldbook_auth')
++    const cookies = event.request.headers.get('cookie') || '';
++    receivedSession = /(?:^|;\s*)fieldbook_auth=/.test(cookies);
++    pb.authStore.loadFromCookie(cookies, 'fieldbook_auth');
++    if (!pb.authStore.isValid) pb.authStore.clear();
+   }
+
+@@ -161,8 +167,6 @@ const auth: Handle = async ({ event, resolve }) => {
+     if (ownerId === currentUserId && Number(version) === SEARCH_TOKEN_VERSION && Number(expiresAtMs) > Date.now() + 60_000) {
+       meilisearchToken = token;
+-    } else {
+-      // Identity mismatch (e.g. just logged in/out), stale token version, or expired token
+-      event.cookies.delete('fieldbook_search', { path: '/' });
+     }
++    // On mismatch, replace the cookie only after the new token is available.
+   }
+
+@@ -259,4 +263,7 @@ const auth: Handle = async ({ event, resolve }) => {
+   const response = await resolve(event)
+
++  // A delayed guest response (e.g. another tab opening Home) must never
++  // send an expiry cookie that erases a concurrent successful login.
++  if (!pb.authStore.token && !receivedSession) return response;
+   // Preserve the browser session lifetime when refreshing a token.
+   // Preserve the SDK's expiry in the past for an empty or rejected token.

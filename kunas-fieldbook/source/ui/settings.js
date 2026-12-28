@@ -228,7 +228,7 @@ function setupSettings(openProfile) {
   async function syncUnits() {
     if (!actor || !state.settingsId || units.disabled) return;
     const owner = actor,
-      pending = localStorage.getItem(localUnit(owner));
+      pending = preference(localUnit(owner));
     if (!pending) return;
     units.disabled = true;
     try {
@@ -254,10 +254,19 @@ function setupSettings(openProfile) {
   units.onchange = () => {
     applyUnits();
     if (!actor) return;
-    localStorage.setItem(
-      localUnit(actor),
-      units.value === "mi" ? "imperial" : "metric",
-    );
+    try {
+      localStorage.setItem(
+        localUnit(actor),
+        units.value === "mi" ? "imperial" : "metric",
+      );
+    } catch {
+      message(
+        "unitStatus",
+        "Units changed for this tab. Allow site storage to save them.",
+        true,
+      );
+      return;
+    }
     syncUnits();
   };
   window.addEventListener("online", syncUnits);
@@ -269,19 +278,23 @@ function setupSettings(openProfile) {
       sources.load(actor);
       transfer.reset();
       if (actor) {
-        if (!localStorage.getItem("fb-units-initialized-" + actor)) {
-          if (
-            localStorage.getItem("fieldbook-distance") === "mi" &&
-            state.unit !== "imperial"
-          )
-            localStorage.setItem(localUnit(actor), "imperial");
-          localStorage.setItem("fb-units-initialized-" + actor, "yes");
+        try {
+          if (!localStorage.getItem("fb-units-initialized-" + actor)) {
+            if (
+              localStorage.getItem("fieldbook-distance") === "mi" &&
+              state.unit !== "imperial"
+            )
+              localStorage.setItem(localUnit(actor), "imperial");
+            localStorage.setItem("fb-units-initialized-" + actor, "yes");
+          }
+        } catch {
+          // Storage may be full or disabled. Use the saved server preference.
         }
-        if (localStorage.getItem(localUnit(actor))) syncUnits();
+        if (preference(localUnit(actor))) syncUnits();
       }
     }
     if (actor) {
-      const system = localStorage.getItem(localUnit(actor)) || state.unit;
+      const system = preference(localUnit(actor)) || state.unit;
       const value = system === "imperial" ? "mi" : "km";
       if (units.value !== value) {
         units.value = value;
@@ -365,9 +378,13 @@ function setupTileSources() {
     );
   }
   function select(mode) {
-    if (!find(mode)) localStorage.setItem("fb-layer", mode);
     if (mode === "grid") selectedShade = "";
-    if (storageId) persist(mode);
+    try {
+      if (!find(mode)) localStorage.setItem("fb-layer", mode);
+      if (storageId) persist(mode);
+    } catch {
+      // Keep the layer active for this visit even if preferences are blocked.
+    }
   }
   function load(owner) {
     providers = [];
