@@ -48,8 +48,9 @@ Open your avatar menu and choose **Settings**.
 ### Custom map sources
 
 1. Under **Maps & units**, select **Add tiles** for a base map or **Add shader** for a transparent hillshade overlay.
-2. Give the source a name. Paste your provider’s HTTPS raster XYZ template with the placeholders `{z}`, `{x}` and `{y}`. For a keyed service, put `{key}` in the path or query where the provider expects it and use the separate **API key** field. Add the required attribution. For hillshade, set the shading strength.
-3. Save the source and open **Map → Layers**. Choose a base map, then an optional overlay. Confirm the provider before enabling it. Tap the active overlay to turn it off. **Local grid** disables all online tiles.
+2. For MapTiler, paste the hosted style link into **Tile URL or MapTiler style URL**. For example, use `https://api.maptiler.com/maps/satellite-v4/style.json` and enter your browser key. TrailSpotr suggests a name and separates a key included in a pasted link. It uses the [matching 256 px raster tiles](https://docs.maptiler.com/cloud/api/maps/) and adds attribution. Choose a style available as raster tiles on your plan.
+3. For other providers, give the source a name and paste the HTTPS raster XYZ template with the placeholders `{z}`, `{x}` and `{y}`. For a keyed service, put `{key}` in the path or query where the provider expects it and use the separate **API key** field. Add the required attribution. For hillshade, set the shading strength.
+4. Save the source and open **Map → Layers**. Choose a base map, then an optional overlay. Confirm the provider before enabling it. Tap the active overlay to turn it off. **Local grid** disables all online tiles.
 
 Use a key intended for browser maps. The browser contacts the selected providers directly with tile coordinates and their respective keys. Layer definitions stay in this browser under your TrailSpotr account. Keys stay in tab storage unless you select **Remember key in this browser**, which saves them in local storage. Avoid remembering keys on a shared device. To remove a source and its stored key, use **Edit → Remove**.
 
@@ -105,7 +106,7 @@ Coordinate conversion and saved trail matching happen locally. Only **Search pla
 - Move across the elevation chart or use the arrow keys to follow the route on the map. The dot shows the position along the trail. The trail details include start and finish coordinates, access information, notes, drive logs and comments.
 - Tap a segment to highlight it, zoom to its bounds and explore its elevation. **Show all** restores the full trail. Navigation still follows the whole course.
 - Tap **Add** to place a waypoint at the current chart position or hold the map at the desired location. Open a waypoint photo to see it full size or edit its details. Waypoint distances follow the chosen direction of travel.
-- Use **Edit** in the header to open the trail in Plan. Collapse the panels with the arrow or close them with **×** to return to all saved trails.
+- To edit your trail, open **Details** and choose **Edit trail** on the cover. Collapse the panels with the arrow or close them with **×** to return to all saved trails.
 - **Details** opens the trail page. **Log & sharing** opens trail history, GPS recording, GPX export and link controls.
 - Use **⇄** before starting to swap the start and finish. **Navigate** follows your position and shows the direction of the saved line, approximate distance remaining and distance from the trail. Drag to look around or tap **Recenter** to follow again.
 - Navigation does not record a drive. It ends if you hide the page. The indicator uses the closest part of the track, so overlapping lines, crossings and poor GPS reception can affect progress. Gaps between segments are excluded. Enable optional routing to add matched directions and temporary detours. Check conditions and access separately.
@@ -169,7 +170,7 @@ Open **Plan** and choose **Draw trail** or **Import GPX**. Use the search bar fo
 
 ## Edit a saved trail
 
-Open **Trails → Edit trail** from the trail details, choose **Edit** on a selected map trail, or use **Plan → Edit saved trail**. Select **Details → Download current GPX** before changing the line if you want a backup.
+Open a trail in **Trails** or choose **Details** on the expanded map. Tap **Edit trail** on the cover to open the editor in Plan. Only the account that saved the trail can edit it. Shared links are read-only. Select **Details → Download current GPX** before changing the line if you want a backup.
 
 
 - **Route** lets you choose a segment. Drag a white handle, or tap the line and then the new position. Zoom in for more handles. **Insert** adds a point to the nearest leg and **Extend** continues from the segment end. Select a point to delete it. Undo and redo work across segments.
@@ -194,7 +195,7 @@ Keep your original GPX and the browser data on the device you used to import it.
 
 ## My drives
 
-**Drives** shows GPS rides recorded with your TrailSpotr account. Open a recording to see its cover, location, time, distance, difficulty, drivetrain, elevation, segments, waypoints and comments. **Edit drive** changes the details and waypoints while keeping your recorded line intact.
+**Drives** shows GPS rides recorded with your TrailSpotr account. Open a recording to see its cover, location, time, distance, difficulty, drivetrain, elevation, segments, waypoints and comments. **Edit drive** on the cover changes the details and waypoints while keeping your recorded line intact.
 
 
 - Tap **Promote to trail** to create a private, editable trail with the GPS track, details, cover and waypoints. Your original stays in Drives with its own comments and history. No sharing link is created. **View trail** reopens that same copy.
@@ -224,7 +225,7 @@ From this directory in a fresh checkout on Linux AMD64 with Git and Docker, run 
 
 ```sh
 sh source/prepare.sh
-docker build -t ghcr.io/9vibes/kunas-fieldbook:0.13.0 source/context
+docker build -t ghcr.io/9vibes/kunas-fieldbook:0.13.1 source/context
 bash source/smoke.sh
 ```
 

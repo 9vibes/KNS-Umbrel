@@ -3,7 +3,7 @@ id: kunas-fieldbook
 name: TrailSpotr
 tagline: Map, plan and record private off-road trails
 category: productivity
-version: "0.13.0"
+version: "0.13.1"
 port: 28117
 storage:
   dataRoot: data
@@ -13,7 +13,8 @@ description: >-
   location, stats and waypoints. Explore segments on the map or choose a
   direction and follow the trail using GPS. Keep your direction of travel
   at the top of the map or rotate it with the compass.
-  Draw and edit routes or import a shared GPX in Plan. Open Drives to see
+  Draw routes or import GPX files in Plan. Edit your own trails from their
+  details pages. Open Drives to see
   your own GPS recordings. Explore the same details on trails and drives,
   including location, difficulty, total time, drivetrain and elevation.
   Promote a drive to create an editable trail and keep the original GPS track.
@@ -56,12 +57,13 @@ gallery:
   - https://raw.githubusercontent.com/9vibes/KNS-Umbrel/master/kunas-fieldbook/trail-data.png
   - https://raw.githubusercontent.com/9vibes/KNS-Umbrel/master/kunas-fieldbook/setup.png
 releaseNotes: >-
-  Plan a leg in Freehand, Road or Off-road mode. Get directions for
-  matching trails and drive to the start. Optional rerouting preserves
-  the original GPX. Download regions under Settings → Routing. No separate
-  app, public port or routing subscription is required. For offline turns,
-  prepare directions and keep the tab open. A connection to Umbrel is
-  needed for new routes and rerouting. Background map images are separate.
+  Open a trail or drive and use the Edit button on its cover. Only the
+  account that saved the trail or recorded the drive can edit it. On Map,
+  tap Details to reach the cover. Plan opens to drawing and GPX import.
+  Under Settings → Maps & units → Add tiles, paste a MapTiler style.json
+  link to use the matching raster map. Choose the saved layer in Map → Layers.
+  Keys stay in the current tab unless you choose to remember them.
+  Includes the optional Valhalla routing introduced in 0.13.0.
   Update in place to keep your account, trails and drives.
 dependencies: []
 path: ""
