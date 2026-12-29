@@ -4,7 +4,7 @@ name: Kokoro GPU
 tagline: GPU-enabled OpenAI-compatible TTS for Umbrel/Open WebUI
 icon: https://getumbrel.github.io/umbrel-apps-gallery/kokoro/icon.svg
 category: ai
-version: "0.11.1"
+version: "0.11.1-gpu.1"
 # Keep this outside umbrelOS 2.0's 40000-49999 Machines reserved range.
 port: 28880
 path: /web/
@@ -21,6 +21,11 @@ description: >-
   This release uses the CUDA 12.6 GPU image. It requires an NVIDIA GPU,
   a compatible driver and the NVIDIA container runtime.
 
+  Kokoro uses GPU 0 by default. To select another card, put its numeric
+  index or full GPU UUID from nvidia-smi -L on the first line of
+  app-data/kunas-kokoro-fastapi/data/gpu-device under your Umbrel directory,
+  then stop and start Kokoro. An empty file restores GPU 0.
+
 developer: remsky
 website: https://github.com/remsky/Kokoro-FastAPI
 submitter: 9vibes
@@ -32,6 +37,6 @@ gallery:
   - https://getumbrel.github.io/umbrel-apps-gallery/kokoro/2.webp
   - https://getumbrel.github.io/umbrel-apps-gallery/kokoro/3.webp
 releaseNotes: |-
-  Updates Kokoro FastAPI from v0.1.4 to v0.11.1 with multilingual voices
-  and the updated web player. Keeps NVIDIA CUDA acceleration, port 28880,
-  the /web/ player and the OpenAI-compatible /v1/audio/speech endpoint.
+  Select one NVIDIA GPU per installation using a local gpu-device file.
+  Defaults to GPU 0 for single-card hosts. The Kokoro FastAPI engine
+  remains at v0.11.1 with CUDA 12.6 and port 28880.

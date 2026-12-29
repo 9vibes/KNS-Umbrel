@@ -21,5 +21,5 @@ services:
       DEVICE_TYPE: cuda
       DOWNLOAD_MODEL: "true"
       API_LOG_LEVEL: INFO
-      NVIDIA_VISIBLE_DEVICES: all
+      NVIDIA_VISIBLE_DEVICES: "${APP_KUNAS_KOKORO_GPU:-0}"
       NVIDIA_DRIVER_CAPABILITIES: compute,utility
