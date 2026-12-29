@@ -4,7 +4,7 @@ name: Kokoro GPU
 tagline: GPU-enabled OpenAI-compatible TTS for Umbrel/Open WebUI
 icon: https://getumbrel.github.io/umbrel-apps-gallery/kokoro/icon.svg
 category: ai
-version: "0.8.3"
+version: "0.11.1"
 # Keep this outside umbrelOS 2.0's 40000-49999 Machines reserved range.
 port: 28880
 path: /web/
@@ -18,10 +18,8 @@ description: >-
   /v1/audio/speech, making it suitable for apps like Open WebUI that can
   connect to an OpenAI-compatible TTS provider.
 
-  This GPU build pins ghcr.io/remsky/kokoro-fastapi-gpu:v0.1.4 because newer
-  multilingual GPU images require a newer NVIDIA driver than this Umbrel host
-  currently provides. This CUDA-compatible GPU build may have a smaller voice
-  inventory than the multilingual CPU package.
+  This release uses the CUDA 12.6 GPU image. It requires an NVIDIA GPU,
+  a compatible driver and the NVIDIA container runtime.
 
 developer: remsky
 website: https://github.com/remsky/Kokoro-FastAPI
@@ -30,13 +28,10 @@ submission: https://github.com/9vibes/KNS-Umbrel
 repo: https://github.com/remsky/Kokoro-FastAPI
 support: https://github.com/remsky/Kokoro-FastAPI/issues
 gallery:
-  - https://getumbrel.github.io/umbrel-apps-gallery/kokoro/1.jpg
-  - https://getumbrel.github.io/umbrel-apps-gallery/kokoro/2.jpg
-  - https://getumbrel.github.io/umbrel-apps-gallery/kokoro/3.jpg
+  - https://getumbrel.github.io/umbrel-apps-gallery/kokoro/1.webp
+  - https://getumbrel.github.io/umbrel-apps-gallery/kokoro/2.webp
+  - https://getumbrel.github.io/umbrel-apps-gallery/kokoro/3.webp
 releaseNotes: |-
-  What's new in 0.8.3
-
-  - Switches Kokoro from the CPU image to the NVIDIA GPU image.
-  - Enables the NVIDIA runtime and CUDA device visibility for the Kokoro server.
-  - Pins the CUDA-compatible ghcr.io/remsky/kokoro-fastapi-gpu:v0.1.4 image because newer multilingual GPU images require a newer host NVIDIA driver.
-  - Keeps the OpenAI-compatible /v1/audio/speech API and /web/ player launch path.
+  Updates Kokoro FastAPI from v0.1.4 to v0.11.1 with multilingual voices
+  and the updated web player. Keeps NVIDIA CUDA acceleration, port 28880,
+  the /web/ player and the OpenAI-compatible /v1/audio/speech endpoint.
