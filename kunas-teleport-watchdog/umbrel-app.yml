@@ -1,0 +1,69 @@
+manifestVersion: 1
+id: kunas-teleport-watchdog
+name: Teleport Watchdog
+tagline: Catch UniFi Teleport sessions and probe the VPN subnet live
+icon: https://raw.githubusercontent.com/9vibes/KNS-Umbrel/master/kunas-teleport-watchdog/icon.svg
+category: security
+version: "1.0.0"
+description: >-
+  Teleport Watchdog polls your UniFi Network controller system log for
+  Teleport client connect and disconnect events. The moment a remote session
+  starts it probes the Teleport client address (default 192.168.3.1) over TCP:
+  which ports answer, which refuse, which black-hole. It counts the
+  intrusion-alert bursts your gateway fires at that address during the session,
+  flags any alert to the address while no session is open, and writes every
+  finding to its app data log. Optionally sends real-time Telegram alerts on
+  session start and end.
+
+
+  Read-only: it never changes controller, firewall or IPS settings. The first
+  run seeds from the last ten minutes of events without alerting, so an
+  already-open session at install time is logged silently.
+developer: 9vibes
+website: https://github.com/9vibes/KNS-Umbrel
+submitter: 9vibes
+submission: https://github.com/9vibes/KNS-Umbrel
+repo: https://github.com/9vibes/KNS-Umbrel
+support: https://github.com/9vibes/KNS-Umbrel/issues
+gallery: []
+releaseNotes: |-
+  Initial release. Watches Teleport sessions via the controller system log,
+  probes the teleport client subnet on session start and end, counts threat
+  bursts to the target during sessions, flags out-of-session anomalies, and
+  optionally sends Telegram alerts. State and findings persist in app data.
+dependencies: []
+path: ""
+permissions: []
+environment:
+  - name: UNIFI_API_KEY
+    services: [server]
+    default: ""
+    note: UniFi Network controller API key (the X-API-KEY header value). Required for session detection; without it the app only heartbeats and logs an UNCONFIGURED notice.
+  - name: TARGET
+    services: [server]
+    default: 192.168.3.1
+    note: Address to probe when a session is detected. This is the gateway address of your Teleport subnet (the subnet_cidr setting on the controller).
+  - name: POLL_SECS
+    services: [server]
+    default: "60"
+    note: How often to poll the controller system log, in seconds. Minimum 15.
+  - name: PROBE_PORTS
+    services: [server]
+    default: "22 80 443 445 548 554 5900 32400 8080 9120"
+    note: Space-separated TCP ports to probe on TARGET at session start and end. refused means the host is up but the port is closed; timeout means no route or filtered.
+  - name: TG_BOT_TOKEN
+    services: [server]
+    default: ""
+    note: Optional. Telegram bot token for real-time alerts. Leave empty to disable Telegram.
+  - name: TG_CHAT_ID
+    services: [server]
+    default: ""
+    note: Optional. Telegram chat id that receives the alerts. Requires TG_BOT_TOKEN.
+  - name: UNIFI_URL
+    services: [server]
+    default: https://192.168.1.1/proxy/network
+    note: Controller base URL. Self-signed TLS certificates are accepted.
+  - name: SITE
+    services: [server]
+    default: default
+    note: UniFi site id to watch.
